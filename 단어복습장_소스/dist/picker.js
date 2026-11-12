@@ -1,6 +1,6 @@
 /* 빌드 결과물 — 고치려면 단어복습장_소스/picker/ 를 고치고 node build_app.js */
 (function(){
-const PICKER_CSS = "/* 예문 고르기 — 모든 규칙은 #picker 안에만 (단어복습장 스타일과 섞이지 않게) */\nhtml.picker-open, html.picker-open body{overflow:hidden}\n#picker{position:fixed;inset:0;z-index:1000;overflow:auto;color:#4b3b6b;\n  background-color:#e7e3f7;\n  background-image:linear-gradient(#d8d2ee 1px,transparent 1px),linear-gradient(90deg,#d8d2ee 1px,transparent 1px);\n  background-size:24px 24px}\n#picker[hidden]{display:none}\n#picker .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 24px;background:#fffdf7;border-bottom:3px solid #4b3b6b}\n#picker .bar h1{margin:0;font-family:var(--msi-font-body);font-size:23px;font-weight:700}\n#picker .bar .spacer{flex:1}\n#picker .btn{border:2px solid #4b3b6b;border-radius:10px;padding:8px 16px;background:#fffdf7;box-shadow:3px 3px 0 rgba(75,59,107,.15);\n  font-family:var(--msi-font-round);font-weight:700;font-size:14px;color:#4b3b6b;cursor:pointer}\n#picker .btn:active{transform:translate(3px,3px);box-shadow:none}\n#picker :focus-visible{outline:3px solid #4b3b6b;outline-offset:2px}\n";
+const PICKER_CSS = "/* 예문 고르기 — 단어복습장 안의 PC 화면. 예문고르기.html 의 <style> 을 #picker 안으로 옮긴 것. 글꼴은 단어복습장의 --msi-font-* 를 씀 */\n#picker{--ink:#4b3b6b; --ink-muted:#6b5b93; --ink-soft:#b3a8cc; --lav:#d6c4f5;\n  --paper:#fffdf7; --canvas:#e7e3f7; --grid:#d8d2ee; --panel:#f7f4fd; --input:#fdf6fa;\n  --submit:#9db2f2; --submit-ink:#26224a; --today:#ee9dbf;\n  --mark:#fbe6a2; --done:#6fc9b0;\n  --f-display:\"Segoe UI\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",sans-serif;\n  --f-head:var(--msi-font-round);\n  --f-body:var(--msi-font-body);\n  --f-label:var(--msi-font-pixel);\n  --b-thin:2px solid var(--ink); --b-base:3px solid var(--ink);\n  --sh-sm:3px 3px 0 rgba(75,59,107,.15); --sh-md:5px 5px 0 rgba(75,59,107,.18); --sh-lg:8px 8px 0 rgba(75,59,107,.22);}\n#picker *{box-sizing:border-box}\n#picker{margin:0;min-height:100%}\n#picker{color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;font-weight:300;\n  background-color:var(--canvas);\n  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);\n  background-size:24px 24px;}\n#picker button,#picker input{font:inherit;color:inherit}\n#picker button{cursor:pointer}\n#picker :focus-visible{outline:3px solid var(--ink);outline-offset:2px}\n#picker ::selection{background:var(--mark);color:var(--ink)}\n#picker input::placeholder,#picker textarea::placeholder{color:var(--ink-muted);opacity:1}\n#picker .tag{display:inline-block;background:var(--ink);color:var(--paper);padding:3px 12px;border-radius:6px;font-size:12px;font-family:var(--f-head);font-weight:700}\n#picker .btn{border:var(--b-thin);border-radius:10px;padding:8px 16px;background:var(--paper);box-shadow:var(--sh-sm);font-family:var(--f-head);font-weight:700;font-size:14px;transition:transform .08s,box-shadow .08s}\n#picker .btn:hover{background:var(--panel)}\n#picker .btn:active{transform:translate(3px,3px);box-shadow:none}\n#picker .btn.primary{background:var(--submit);color:var(--submit-ink)}\n#picker .btn.primary:hover{background:#b1c2f5}\n#picker .btn:disabled{opacity:.4;cursor:default;transform:none;box-shadow:none}\n#picker .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 24px;background:var(--paper);border-bottom:var(--b-base)}\n#picker .bar h1{font-family:var(--f-body);font-size:23px;font-weight:700;letter-spacing:0;margin:0 6px 0 0;line-height:1}\n#picker .bar .file{font-size:14px;color:var(--ink-muted)}\n#picker .bar .spacer{flex:1}\n#picker .progress{font-size:14px;color:var(--ink-muted)}\n#picker .progress b{font-family:var(--f-label);font-weight:400;color:var(--ink);font-size:15px}\n#picker .start{max-width:560px;margin:9vh auto;padding:0 20px}\n#picker .drop{background:var(--paper);border:var(--b-base);border-radius:16px;box-shadow:var(--sh-lg);overflow:hidden;text-align:center;transition:transform .12s}\n#picker .drop .win{background:var(--mark);border-bottom:var(--b-base);padding:10px 18px;text-align:left;font-family:var(--f-label);font-size:13px;display:flex;align-items:center;gap:8px}\n#picker .drop .win i{width:12px;height:12px;border-radius:50%;border:var(--b-thin);background:var(--paper);display:inline-block}\n#picker .drop .inner{padding:40px 32px 36px}\n#picker .drop.over{transform:rotate(-1deg) scale(1.01)}\n#picker .drop h2{font-family:var(--f-body);font-weight:700;letter-spacing:0;font-size:28px;margin:0 0 10px}\n#picker .drop p{margin:0 0 24px;color:var(--ink-muted)}\n#picker .dbstate{margin-top:20px;text-align:center;font-size:14px;color:var(--ink-muted)}\n#picker .dbstate.err{background:#fdf3f0;color:#8a4a3c;border:var(--b-thin);border-radius:11px;padding:14px 18px;text-align:left;box-shadow:var(--sh-sm)}\n#picker .work{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;max-width:1180px;margin:0 auto;padding:28px 24px 60px}\n#picker .side{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 110px);display:flex;flex-direction:column;gap:16px}\n#picker .settings{background:var(--paper);border:var(--b-thin);border-radius:14px;padding:14px;box-shadow:var(--sh-sm)}\n#picker .settings label{display:block;font-family:var(--f-head);font-weight:700;font-size:12px;margin:0 0 4px}\n#picker .settings input{width:100%;border:var(--b-thin);border-radius:10px;padding:6px 10px;font-size:13px;background:var(--input)}\n#picker .settings .row+.row{margin-top:10px}\n#picker .words{background:var(--panel);border:var(--b-thin);border-radius:14px;padding:6px;overflow:auto;list-style:none;margin:0;box-shadow:var(--sh-sm)}\n#picker .words li button{width:100%;display:flex;align-items:center;gap:10px;border:2px solid transparent;background:none;border-radius:9px;padding:5px 9px;text-align:left}\n#picker .words li button:hover{background:var(--paper)}\n#picker .words li button[aria-current=\"true\"]{background:var(--paper);border-color:var(--ink)}\n#picker .dot{flex:none;width:12px;height:12px;border-radius:50%;border:var(--b-thin);background:var(--paper)}\n#picker .dot.picked{background:var(--done)}\n#picker .dot.skipped{background:var(--ink-soft)}\n#picker .dot.none{border-style:dashed;border-color:var(--ink-soft)}\n#picker .words .w{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#picker .words .n{font-family:var(--f-label);font-size:11px;color:var(--ink-muted)}\n#picker .legend{font-size:12px;color:var(--ink-muted);display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 4px}\n#picker .legend span{display:inline-flex;align-items:center;gap:5px}\n#picker .legend .dot{width:10px;height:10px}\n#picker .main-card{background:var(--paper);border:var(--b-base);border-radius:16px;box-shadow:var(--sh-lg);overflow:hidden}\n#picker .main-card .win{background:var(--mark);border-bottom:var(--b-base);padding:8px 16px;display:flex;align-items:center;gap:8px;font-family:var(--f-label);font-size:12px}\n#picker .main-card .win i{width:11px;height:11px;border-radius:50%;border:var(--b-thin);background:var(--paper);display:inline-block}\n#picker .main-card .win .pos-n{margin-left:auto}\n#picker .body{padding:28px 30px 26px}\n#picker .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}\n#picker .word-text{font-family:var(--f-display);font-weight:800;letter-spacing:-1px;font-size:46px;line-height:1.1;margin:12px 0 0 2px;word-break:break-word}\n#picker .meaning{background:var(--panel);border:var(--b-thin);border-radius:11px;padding:14px 18px;margin-top:20px;font-family:var(--f-head);font-weight:700;font-size:20px}\n#picker .nav{display:flex;gap:8px}\n#picker .chosen{margin-top:14px;border:var(--b-thin);border-radius:11px;padding:12px 18px;background:#f1fbf7;box-shadow:var(--sh-sm)}\n#picker .chosen .src{display:block;font-size:13px;color:#3d7f6c;margin-top:4px}\n#picker .chosen.skip{background:var(--input);box-shadow:none;border-style:dashed;color:var(--ink-muted)}\n#picker .chosen b,#picker .cand .s b{font-weight:700;background:linear-gradient(transparent 55%,var(--mark) 55%);padding:0 2px}\n#picker .groups{margin-top:24px;display:flex;flex-direction:column;gap:18px}\n#picker .group{border:var(--b-thin);border-radius:14px;overflow:hidden;background:var(--g-body)}\n#picker .group-head{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--g-head);border-bottom:var(--b-thin)}\n#picker .group-head h3{font-family:var(--f-head);font-weight:700;font-size:16px;margin:0;color:var(--g-label)}\n#picker .group-head .cnt{font-family:var(--f-label);font-size:11px;color:var(--g-label)}\n#picker .group-head .more{margin-left:auto;border:var(--b-thin);background:var(--paper);border-radius:9px;padding:2px 10px;font-size:12px;font-family:var(--f-head);font-weight:700}\n#picker .group-head .more:active{transform:translate(2px,2px)}\n#picker .group-list{padding:10px;display:flex;flex-direction:column;gap:8px}\n#picker .cand{display:block;width:100%;text-align:left;background:var(--paper);border:2px solid var(--grid);border-radius:10px;padding:11px 15px;transition:transform .08s,box-shadow .08s,border-color .08s}\n#picker .cand:hover{border-color:var(--ink);box-shadow:var(--sh-sm)}\n#picker .cand:active{transform:translate(2px,2px);box-shadow:none}\n#picker .cand[aria-pressed=\"true\"]{border:var(--b-thin);box-shadow:1px 1px 0 rgba(75,59,107,.35);transform:translate(2px,2px)}\n#picker .cand .s{font-size:16px;line-height:1.6}\n#picker .cand .l{display:block;font-size:12px;color:var(--g-label);margin-top:3px}\n#picker .empty{margin-top:24px;padding:26px;border:2px dashed rgba(75,59,107,.3);border-radius:14px;text-align:center;color:var(--ink-muted)}\n#picker .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}\n#picker .keys{font-size:12px;color:var(--ink-muted);margin-top:14px;text-align:right}\n#picker kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(--paper);border:var(--b-thin);border-radius:5px;padding:0 5px;box-shadow:2px 2px 0 rgba(75,59,107,.15)}\n#picker .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--paper);border:var(--b-thin);padding:12px 20px;border-radius:11px;font-size:14px;transition:.2s;pointer-events:none;max-width:90vw;box-shadow:var(--sh-md)}\n#picker .toast.show{opacity:1;transform:translate(-50%,0)}\n#picker [hidden]{display:none!important}\n#picker .ai-set .keyrow,#picker .keyrow{display:flex;gap:6px}\n#picker .keyrow input{flex:1;min-width:0;width:auto!important}\n#picker .ai-set select{width:100%;border:var(--b-thin);border-radius:10px;padding:6px 8px;font-size:13px;background:var(--input)}\n#picker .mini{flex:none;border:var(--b-thin);border-radius:8px;background:var(--paper);font-size:11px;padding:0 8px;font-family:var(--f-head);font-weight:700}\n#picker .btn.wide{width:100%;margin-top:12px}\n#picker .ai-prog{font-size:12px;color:var(--ink-muted);margin-top:6px;min-height:1em}\n#picker .words .star{font-size:12px;color:#8a7132}\n#picker .pos{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 9px;margin-right:8px;vertical-align:middle;font-family:var(--f-body)}\n#picker .pos-noun{background:#c4d8f7;color:#3e5682}\n#picker .pos-verb{background:#d6c4f5;color:#574382}\n#picker .pos-adj{background:#bfe9dd;color:#2c6656}\n#picker .pos-adv{background:#fbe6a2;color:#6e5a22}\n#picker .pos-prep{background:#f7bfb2;color:#733a2e}\n#picker .pos-conj{background:#eec6ea;color:#7b3f74}\n#picker .pos-idiom{background:#fffdf7;color:#4b3b6b;box-shadow:inset 0 0 0 1.5px #4b3b6b}\n#picker .meaning .ml{display:block;line-height:1.9}\n#picker .aibox{margin-top:22px;border:var(--b-base);border-radius:14px;overflow:hidden;box-shadow:var(--sh-md);background:var(--paper)}\n#picker .aibox .ai-head{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--ink);color:var(--paper);font-family:var(--f-head);font-weight:700;font-size:15px}\n#picker .aibox .ai-head .again{margin-left:auto;border:2px solid var(--paper);background:transparent;color:var(--paper);border-radius:9px;padding:1px 10px;font-size:12px;font-family:var(--f-head);font-weight:700}\n#picker .aibox .ai-body{padding:10px;display:flex;flex-direction:column;gap:8px}\n#picker .aibox .note{padding:6px 6px 4px;color:var(--ink-muted);font-size:14px}\n#picker .aibox .note .btn{margin-top:10px}\n#picker .tbox .ai-head{background:#fbe6a2;color:var(--ink);border-bottom:var(--b-base)}\n#picker .tbox .cnt-t{font-family:var(--f-label);font-size:11px;margin-left:4px}\n#picker .cand .sense{display:inline-block;font-size:12px;background:var(--mark);border-radius:6px;padding:0 8px;margin-left:6px;color:#8a7132;font-family:var(--f-head);font-weight:700}\n#picker .cand .tr{display:block;font-size:14px;color:var(--ink-muted);margin-top:2px}\n#picker .cand.off{border-style:dashed;background:var(--panel)}\n#picker .cand.off .s{color:var(--ink-muted)}\n#picker .cand.off .l::after{content:\" · 뜻과 품사가 달라 보여요\"}\n#picker .chosen textarea{width:100%;margin-top:10px;border:var(--b-thin);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:var(--input);resize:vertical;min-height:44px}\n#picker .chosen .retr{margin-left:8px;padding:1px 8px;vertical-align:1px}\n#picker .chosen .trlab{display:block;font-size:12px;font-family:var(--f-head);font-weight:700;margin-top:10px}\n#picker .spin{display:inline-block;animation:pk-spin 1s linear infinite}\n@keyframes pk-spin{to{transform:rotate(360deg)}}\n#picker .fold{background:var(--paper);border:var(--b-thin);border-radius:14px;box-shadow:var(--sh-sm);overflow:hidden;flex:none}\n#picker .fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 14px;font-family:var(--f-head);font-weight:700;font-size:14px;background:var(--panel)}\n#picker .fold>summary::-webkit-details-marker{display:none}\n#picker .fold>summary::after{content:\"\";margin-left:auto;width:8px;height:8px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(-45deg);transition:transform .15s}\n#picker .fold[open]>summary::after{transform:rotate(45deg)}\n#picker .fold[open]>summary{border-bottom:var(--b-thin)}\n#picker .fold .sum-n{font-family:var(--f-label);font-size:11px;color:var(--ink-muted);font-weight:400}\n#picker .fold-body{padding:12px 14px 14px}\n#picker .fold-body label{display:block;font-family:var(--f-head);font-weight:700;font-size:12px;margin:0 0 4px}\n#picker .fold-body input{width:100%;border:var(--b-thin);border-radius:10px;padding:6px 10px;font-size:13px;background:var(--input)}\n#picker .fold-body select{width:100%;border:var(--b-thin);border-radius:10px;padding:6px 8px;font-size:13px;background:var(--input)}\n#picker .fold-body .row+.row{margin-top:10px}\n#picker .side{overflow-y:auto;scrollbar-width:thin}\n#picker .words-fold .words{border:0;border-radius:0;box-shadow:none;background:var(--panel);min-height:160px;max-height:50vh;overflow-y:auto}\n#picker .words-fold .legend{padding:8px 12px;border-top:2px dashed rgba(75,59,107,.3)}\n#picker{--rules:#fbe6a2; --rules-ac:#f0c95c; --rules-ink:#6e5a22;\n  --time:#c4d8f7;  --time-ac:#7fa9e8;  --time-ink:#3e5682;\n  --meal:#bfe9dd;  --meal-ac:#6fc9b0;  --meal-ink:#2c6656;\n  --sheet:#f9cade; --sheet-ac:#ee9dbf; --sheet-ink:#7b3f74;\n  --co1:#ffe0cc; --co1-ink:#8a5a35; --co2:#d8f0c4; --co2-ink:#3f6427; --co3:#cfeaf5; --co3-ink:#356b80;\n  --footer:var(--ink-muted);}\n#picker .drop .win{background:var(--rules)}\n#picker .main-card .win{background:var(--sheet)}\n#picker .tag{background:var(--ink)}\n#picker .fold[data-fold=\"deck\"]>summary{background:var(--meal)}\n#picker .fold[data-fold=\"ai\"]>summary{background:var(--time)}\n#picker .fold[data-fold=\"toeic\"]>summary{background:var(--rules)}\n#picker .fold[data-fold=\"words\"]>summary{background:var(--sheet)}\n#picker .words-fold .words{background:var(--paper)}\n#picker .words li button[aria-current=\"true\"]{background:#fdf2fc;border-color:var(--sheet-ac)}\n#picker .words li button:hover{background:var(--panel)}\n#picker .dot.picked{background:var(--meal-ac)}\n#picker .dot.skipped{background:var(--co1);border-color:var(--co1-ink)}\n#picker .words .star{color:var(--time-ink)}\n#picker #pk-btnToeicAll{background:var(--rules-ac);color:var(--ink)}\n#picker #pk-btnToeicAll:hover{background:var(--rules)}\n#picker #pk-btnAiAll{background:var(--time);color:var(--ink)}\n#picker #pk-btnAiAll:hover{background:#d6e4fa}\n#picker .btn.primary#pk-btnExport,#picker .btn.primary#pk-btnPick{background:var(--submit);color:var(--submit-ink)}\n#picker .meaning{background:var(--panel)}\n#picker .tbox .ai-head{background:var(--rules);color:var(--ink)}\n#picker .tbox .cand .sense{background:var(--rules);color:var(--rules-ink)}\n#picker .tbox .cand .l{color:var(--rules-ink)}\n#picker .aibox:not(.tbox) .ai-head{background:var(--time);color:var(--ink);border-bottom:var(--b-base)}\n#picker .aibox:not(.tbox) .ai-head .again{border-color:var(--ink);color:var(--ink);background:var(--paper)}\n#picker .aibox:not(.tbox) .cand .sense{background:var(--time);color:var(--time-ink)}\n#picker .aibox .note{color:var(--co3-ink)}\n#picker .group{background:var(--paper)}\n#picker .group-head{background:var(--panel)}\n#picker .group-head h3{color:var(--ink)}\n#picker .group-head h3::before{content:\"\";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--g-head);border:2px solid var(--ink);margin-right:8px;vertical-align:-1px}\n#picker .group-head .cnt{color:var(--ink-muted)}\n#picker .cand .l{color:var(--ink-muted)}\n#picker .group .cand .l{color:var(--g-label)}\n#picker .cand[aria-pressed=\"true\"]{background:#f6fbf1}\n#picker .chosen{background:var(--co2)}\n#picker .chosen .src{color:var(--co2-ink)}\n#picker .chosen.skip{background:var(--co1);color:var(--co1-ink);border-style:solid;box-shadow:none}\n#picker .chosen textarea{background:var(--paper)}\n#picker .chosen b,#picker .cand .s b{background:linear-gradient(transparent 55%,var(--rules) 55%)}\n#picker .empty{background:var(--co3);color:var(--co3-ink);border:2px dashed rgba(53,107,128,.35)}\n#picker .keys,#picker .legend,#picker .ai-prog,#picker .bar .file,#picker .progress{color:var(--footer)}\n#picker .dbstate{color:var(--footer)}\n#picker .toast{background:var(--ink)}\n#picker .deckpick .dp-body{padding:26px 28px 24px;text-align:left}\n#picker .deckpick h2{margin:0 0 6px}\n#picker .deckpick p{margin:0 0 16px;color:var(--footer);font-size:14px}\n#picker .start:has(#pk-deckPick:not([hidden])){max-width:720px}\n#picker .dtree,#picker .dtree ul{list-style:none;margin:0;padding:0}\n#picker .dtree{border:var(--b-thin);border-radius:12px;background:var(--panel);padding:6px;max-height:60vh;overflow:auto}\n#picker .drow{display:flex;align-items:center;gap:6px;padding:3px 6px 3px calc(6px + var(--d) * 22px);border-radius:9px}\n#picker .drow:hover{background:var(--paper)}\n#picker .dtog{width:24px;height:24px;border:0;background:none;font-size:13px;color:var(--ink)}\n#picker .dtog-sp{width:24px;display:inline-block}\n#picker .dname{flex:1;text-align:left;border:0;background:none;padding:6px 4px;font-family:var(--f-head);font-weight:700;font-size:15px;color:var(--ink)}\n#picker .dname:hover{text-decoration:underline;text-decoration-color:var(--sheet-ac);text-decoration-thickness:3px}\n#picker .dcnt{font-family:var(--f-label);font-size:11px;color:var(--footer);white-space:nowrap}\n#picker .dempty{padding:14px;color:var(--footer)}\n#picker .dp-actions{display:flex;justify-content:flex-end;margin-top:16px}\n#picker .dot.kept{background:var(--co3);border-color:var(--co3-ink)}\n#picker .chosen.kept{background:var(--co3);color:var(--ink)}\n#picker .chosen.kept .src{color:var(--co3-ink)}\n#picker .kept-ex{font-size:16px;line-height:1.6}\n#picker .kept-ex b{background:linear-gradient(transparent 55%,var(--rules) 55%);padding:0 2px}\n#picker .kept-tr{font-size:14px;color:var(--co3-ink);margin-top:4px}\n#picker .kept-note{display:block;font-size:12px;color:var(--co3-ink);margin-top:8px}\n#picker .chosen.kept .trlab{margin:0 0 4px}\n#picker .chk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px;line-height:1.45;cursor:pointer}\n#picker .chk input{width:auto!important;margin-top:3px;accent-color:var(--ink)}\n#picker .chk em{font-style:normal;font-family:var(--f-label);font-size:11px;color:var(--footer)}\n#picker .guide{border:var(--b-base);border-radius:16px;padding:0;background:var(--paper);color:var(--ink);box-shadow:var(--sh-lg);max-width:min(520px,92vw);width:100%}\n#picker .guide::backdrop{background:rgba(75,59,107,.35)}\n#picker .guide .win{background:var(--rules);border-bottom:var(--b-base);padding:9px 16px;display:flex;align-items:center;gap:8px;font-family:var(--f-label);font-size:12px}\n#picker .guide .win i{width:11px;height:11px;border-radius:50%;border:var(--b-thin);background:var(--paper);display:inline-block}\n#picker .g-body{padding:22px 24px 20px}\n#picker .g-body h2{font-family:var(--f-body);font-weight:700;font-size:22px;margin:0 0 8px}\n#picker .g-file{margin:0 0 14px;font-size:14px;color:var(--footer)}\n#picker .g-file b{color:var(--ink)}\n#picker .g-body ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:15px}\n#picker .g-note{margin:16px 0 0;padding:12px 14px;border-radius:11px;background:var(--co3);color:var(--co3-ink);font-size:13px}\n#picker .g-warn{background:var(--co1);color:var(--co1-ink)}\n#picker .g-actions{display:flex;justify-content:flex-end;margin-top:16px}\n#picker .side{gap:10px;overflow-y:auto;scrollbar-width:none;padding-bottom:6px}\n#picker .side::-webkit-scrollbar{display:none}\n#picker .fold>summary{padding:7px 12px;font-size:13px}\n#picker .fold-body{padding:10px 12px 12px}\n#picker .fold-body label{font-size:11px;margin:0 0 3px}\n#picker .fold-body input,#picker .fold-body select{padding:5px 9px;font-size:12.5px;border-radius:9px}\n#picker .fold-body .row+.row{margin-top:8px}\n#picker .btn.sm{padding:6px 12px;font-size:13px;border-radius:9px}\n#picker .btn.wide.sm{margin-top:10px}\n#picker .ai-row{display:flex;gap:6px;margin-top:8px}\n#picker .ai-row select{flex:1;min-width:0}\n#picker .ai-row .btn{flex:none;white-space:nowrap}\n#picker .keyrow .mini{padding:0 8px}\n#picker .ai-prog{min-height:0;margin-top:6px;font-size:11.5px;line-height:1.4}\n#picker .ai-prog:empty{display:none}\n#picker .deck-info{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35;word-break:break-all}\n#picker .deck-info span{font-size:11.5px;color:var(--footer)}\n#picker .chk{margin-top:8px;font-size:12px}\n#picker .words-fold .words{min-height:96px}\n#picker .words li button{padding:4px 9px}\n#picker .words-fold .legend{padding:6px 10px;font-size:11px;gap:2px 10px}\n#picker #pk-deckRows .row{display:flex;align-items:center;gap:8px}\n#picker #pk-deckRows label{flex:none;width:52px;margin:0}\n#picker #pk-deckRows input{flex:1;min-width:0}\n#picker #pk-deckRows .row+.row{margin-top:6px}\n#picker .side{position:static;max-height:none;overflow:visible}\n#picker .word-pane{align-self:start}\n#picker .word-pane .body{padding:20px 22px 18px}\n#picker .word-pane .word-text{margin:0;font-size:46px}\n#picker .word-pane .word-text.long{font-size:34px}\n#picker .word-pane .word-text.xlong{font-size:28px}\n#picker .word-pane .meaning{margin-top:14px;font-size:18px}\n#picker .word-pane .keys{text-align:left;line-height:2.1;margin-top:12px}\n#picker .pane-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}\n#picker .pane-actions .grow{flex:1}\n#picker .cands{display:flex;flex-direction:column;gap:18px;min-width:0}\n#picker .cands>*{margin-top:0!important}\n#picker .cands:focus{outline:none}\n@media (min-width:1200px){\n#picker .work{grid-template-columns:240px minmax(300px,350px) minmax(0,1fr);gap:24px;max-width:1480px}\n#picker .word-pane{position:sticky;top:86px;max-height:calc(100vh - 102px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}\n}\n@media (min-width:821px) and (max-width:1199px){\n#picker .work{grid-template-columns:250px minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start}\n#picker .side{grid-row:1 / span 2}\n#picker .word-pane,#picker .cands{grid-column:2}\n}\n#picker .receipt{border:var(--b-thin);border-radius:10px;padding:7px 8px 8px 12px;margin-bottom:16px;background:var(--co2);font-size:13px;line-height:1.45}\n#picker .receipt.skipped{background:var(--co1)}\n#picker .receipt .r-top{display:flex;align-items:center;gap:8px;min-height:30px}\n#picker .receipt .r-lab{font-family:var(--f-head);font-weight:700;font-size:12px}\n#picker .receipt .r-go{border:0;background:none;padding:2px 0;font-family:var(--f-display);font-weight:800;font-size:15px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#picker .receipt .r-undo{margin-left:auto;height:30px;display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:0 10px}\n#picker .receipt .r-undo:active{transform:translate(2px,2px)}\n#picker .receipt .r-sent{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#picker .receipt .r-tr{display:block;font-size:12px;color:var(--co2-ink)}\n#picker .receipt.skipped .r-what{color:var(--co1-ink)}\n#picker .cand{display:flex;align-items:flex-start;gap:12px}\n#picker .cand .cb{flex:1;min-width:0}\n#picker .cand .num{flex:none;width:26px;height:26px;margin-top:1px;border:var(--b-thin);border-radius:7px;background:var(--lav);font-family:var(--f-label);font-size:12px;line-height:1;display:grid;place-items:center;color:var(--ink)}\n#picker .cand .num.blank{visibility:hidden}\n#picker .cand[aria-pressed=\"true\"] .num{background:var(--meal-ac)}\n#picker .cand .got{display:inline-block;margin-left:8px;font-family:var(--f-head);font-weight:700;font-size:12px;color:var(--co2-ink)}\n#picker .ai-head .cnt-t,#picker .srcbox .cnt-t{font-family:var(--f-label);font-size:11px;font-weight:400;margin-left:2px}\n#picker .aibox .ai-head .again{padding:4px 12px;min-height:30px}\n#picker .aibox .skel{height:76px;border:2px dashed var(--grid);border-radius:10px;background:var(--panel)}\n#picker .aibox .more-ai{align-self:flex-start;margin:2px 0}\n#picker .word-pane .keys span{white-space:nowrap}\n#picker .srcbox{border:var(--b-base);border-radius:14px;background:var(--paper);box-shadow:var(--sh-md);overflow:hidden}\n#picker .srcbox>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:var(--panel);font-family:var(--f-head);font-weight:700;font-size:15px}\n#picker .srcbox>summary::-webkit-details-marker{display:none}\n#picker .srcbox>summary::after{content:\"\";margin-left:auto;width:8px;height:8px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(-45deg);transition:transform .15s}\n#picker .srcbox[open]>summary::after{transform:rotate(45deg)}\n#picker .srcbox[open]>summary{border-bottom:var(--b-base)}\n#picker .srcbox .hint{font-family:var(--f-body);font-weight:300;font-size:12.5px;color:var(--ink-muted)}\n#picker .srcbox>summary:focus-visible,#picker .fold>summary:focus-visible{outline-offset:-5px}\n#picker .src-body{padding:2px 10px 6px}\n#picker .src-body .group{border:0;border-radius:0;background:none;overflow:visible}\n#picker .src-body .group+.group{border-top:2px dashed rgba(75,59,107,.25)}\n#picker .src-body .group-head{background:none;border-bottom:0;padding:10px 4px 6px}\n#picker .src-body .group-list{padding:0 0 10px}\n#picker .group-head .more{padding:4px 10px;min-height:30px}\n#picker .group-head .more .pg{font-family:var(--f-label);font-size:10px;font-weight:400;margin-left:4px}\n#picker .skip-link{position:absolute;left:16px;top:-80px;z-index:20;background:var(--paper);border:var(--b-thin);border-radius:10px;padding:8px 14px;font-family:var(--f-head);font-weight:700;color:var(--ink);box-shadow:var(--sh-sm);text-decoration:none}\n#picker .skip-link:focus{top:12px}\n@media (max-width:820px){\n#picker .work{grid-template-columns:minmax(0,1fr);padding:16px}\n#picker .side{position:static;max-height:none}\n#picker .words-fold .words{max-height:240px}\n#picker .body{padding:22px 18px}\n#picker .word-text,#picker .word-pane .word-text{font-size:38px}\n}\n@media (prefers-reduced-motion:reduce){\n#picker *{transition:none!important}\n}\n\n/* ---- 단어복습장 안에서: 열려 있는 동안 단어복습장 창은 숨기고 이 화면이 페이지 스크롤을 씀 ---- */\nhtml.picker-open .app-root{display:none}\nhtml.picker-open,html.picker-open body{height:auto;min-height:100%}\n#picker{position:relative;min-height:100vh}\n#picker[hidden]{display:none}\n/* 대본 DB 올리기 판 */\n#picker .dbup-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}\n#picker .drop .warn{margin:20px auto 0;max-width:420px;padding:8px 12px;border:var(--b-thin);border-radius:10px;background:var(--co1);color:var(--co1-ink);font-size:13px;line-height:1.5}\n#picker .drop .ai-prog{margin-top:10px;min-height:1.5em}\n/* 화면 안 묻는 창 */\n#picker .ask{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px}\n#picker .ask-dim{position:absolute;inset:0;background:rgba(75,59,107,.35)}\n#picker .ask-box{position:relative;margin:0;overflow:hidden}\n#picker .ask-list{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}\n#picker .ask-list:empty{display:none}\n#picker .ask-row{width:100%;text-align:left}\n";
 /* ---- apkg.js ---- */
 /* ============ Anki 덱 패키지(.apkg) 읽기 ============
    - zip 풀기: 브라우저 내장 DecompressionStream 사용
@@ -418,6 +418,7 @@ async function uploadDb({assets, indexRef, sentencesText, toeicText, confirmDele
 
   const snap = await indexRef.get();
   let old = snap.exists ? snap.data() : null;
+  const prevVersion = (old && old.version) || 0;
   const oldList = old ? [...(old.sentences || []), ...(old.toeic || [])] : [];
   const oldBytes = oldList.reduce((n, p) => n + (p.bytes || 0), 0);
   const {usage} = await assets.list();
@@ -443,7 +444,7 @@ async function uploadDb({assets, indexRef, sentencesText, toeicText, confirmDele
     await deleteAll(assets, [...up.s, ...up.t]);       // 이번에 올린 것만 치우고 옛 목록은 그대로
     throw e;
   }
-  const index = {version: Date.now(), sentences: up.s, toeic: up.t,
+  const index = {version: Math.max(Date.now(), prevVersion + 1), sentences: up.s, toeic: up.t,   // 같은 밀리초에 다시 올려도 옛 캐시와 겹치지 않게
     works: new Set(db.sources.map(s => s[0])).size, rows: db.rows.length, toeicCount: toeic.length, uploadedAt: Date.now()};
   await indexRef.set(index);
   if (old) await deleteAll(assets, oldList);
@@ -608,42 +609,1209 @@ if (typeof module !== 'undefined') module.exports = {SYSTEM_PROMPT, CONTEXT_RULE
 /* ---- picker_app.js ---- */
 /* ============ 예문 고르기 — 단어복습장 안의 PC 작업 화면 ============
    단어복습장이 넓은 화면의 + 메뉴에서 이 파일을 불러와 VocaPicker.open(host) 를 부른다.
-   host = {Store, parseAnkiExport, use(name) -> Promise<namespace|null>, onClose() -> Promise} */
+   host = {Store, parseAnkiExport, use(name) -> Promise<namespace|null>, onClose() -> Promise}
+   열려 있는 동안 단어복습장 창(.app-root)은 숨기고 이 화면이 페이지 스크롤을 쓴다.
+   화면·동작은 로컬 예문고르기.html(2026-11-12)에서 옮겨 왔다. 바뀐 점: 대본 DB 는 아티팩트 저장소에서,
+   AI 는 Upstage 대신 Claude(sample), 내려받기는 downloads 기능, 묻는 창은 confirm() 대신 화면 안 창. */
 const VocaPicker = (() => {
-  let root = null, host = null;
+let root = null, host = null, booted = false;
+let sample = null, aiDenied = null, dbApi = null, uid = null, assetsApi = null, downloadsApi = null, dbIndex = null;
+const cache = idbCache();
+const $ = id => document.getElementById('pk-' + id);        // 단어복습장 쪽 id 와 겹치지 않게 모든 id 는 pk- 로 시작
+const aiReady = () => !!sample && !aiDenied;
 
-  function ensureStyle(){
-    if (document.getElementById('pickerStyle')) return;
-    const s = document.createElement('style');
-    s.id = 'pickerStyle';
-    s.textContent = PICKER_CSS;
-    document.head.appendChild(s);
-  }
+const MARKUP = `
+<a class="skip-link" href="#pk-panel">후보 문장으로 건너뛰기</a>
+<header class="bar">
+  <h1>예문 고르기</h1>
+  <span class="file" id="pk-fileName"></span>
+  <span class="spacer"></span>
+  <span class="progress" id="pk-progress" hidden></span>
+  <button class="btn" id="pk-btnNew" hidden>다른 파일 열기</button>
+  <button class="btn" id="pk-btnExport" hidden>Anki 파일 내려받기</button>
+  <button class="btn primary" id="pk-btnClose">단어복습장으로</button>
+</header>
 
-  function open(h){
-    host = h;
-    ensureStyle();
-    if (!root){
-      root = document.createElement('div');
-      root.id = 'picker';
-      root.setAttribute('role', 'dialog');
-      root.setAttribute('aria-label', '예문 고르기');
-      document.body.appendChild(root);
+<section class="start" id="pk-start">
+  <div class="drop" id="pk-dbUp" hidden>
+    <div class="win"><i></i><i></i><i></i>SENTENCES.JS</div>
+    <div class="inner">
+      <h2>대본 DB를 올려 주세요</h2>
+      <p>sentences.js 와 toeic.js 를 함께 끌어다 놓거나 골라 주세요. 한 번 올리면 어느 PC에서든 바로 써요.</p>
+      <div class="dbup-actions"><button class="btn primary" id="pk-dbPick">파일 고르기</button><button class="btn" id="pk-dbCancel" hidden>취소</button></div>
+      <input type="file" id="pk-dbInput" accept=".js" multiple hidden>
+      <p class="warn">올린 대본은 이 단어복습장을 공유받은 사람도 볼 수 있어요.</p>
+      <div class="ai-prog" id="pk-dbProg" role="status"></div>
+    </div>
+  </div>
+  <div class="drop" id="pk-drop" hidden>
+    <div class="win"><i></i><i></i><i></i>WORDLIST.TXT</div>
+    <div class="inner">
+      <h2>단어장 파일을 올려 주세요</h2>
+      <p>Anki 덱 패키지(.apkg)나 내보낸 txt 파일을 끌어다 놓거나 직접 선택하세요.</p>
+      <button class="btn primary" id="pk-btnPick">파일 선택</button>
+      <input type="file" id="pk-fileInput" accept=".apkg,.txt,.tsv,.csv" hidden>
+    </div>
+  </div>
+  <div class="dbstate" id="pk-dbState" role="status"></div>
+  <div class="drop deckpick" id="pk-deckPick" hidden>
+    <div class="win"><i></i><i></i><i></i><span id="pk-deckPickName">DECK.APKG</span></div>
+    <div class="dp-body">
+      <h2>덱을 골라주세요</h2>
+      <p>고른 덱과 그 아래 하위 덱의 단어로 예문을 골라요. 숫자는 <b>노트 수 · 예문 있는 노트 수</b>예요.</p>
+      <ul class="dtree" id="pk-deckTree"></ul>
+      <div class="dp-actions"><button class="btn" id="pk-btnOtherFile">다른 파일 올리기</button></div>
+    </div>
+  </div>
+</section>
+
+<div class="work" id="pk-work" hidden>
+  <aside class="side">
+    <details class="fold" data-fold="deck" open>
+      <summary>덱 설정</summary>
+      <div class="fold-body">
+        <div id="pk-deckRows">
+          <div class="row"><label for="pk-deck">덱</label><input id="pk-deck"></div>
+          <div class="row"><label for="pk-notetype">노트 유형</label><input id="pk-notetype"></div>
+        </div>
+        <div class="deck-info" id="pk-deckInfo" hidden></div>
+        <button class="btn wide sm" id="pk-btnDeckAgain" hidden>다른 덱 고르기</button>
+      </div>
+    </details>
+    <details class="fold words-fold" data-fold="words" open>
+      <summary>단어 목록 <span class="sum-n" id="pk-wordCount"></span></summary>
+      <ul class="words" id="pk-wordList"></ul>
+      <div class="legend">
+        <span><i class="dot picked"></i>선택함</span>
+        <span><i class="dot skipped"></i>건너뜀</span>
+        <span><i class="dot kept"></i>기존 예문</span>
+        <span><i class="dot none"></i>예문 없음</span>
+        <span><i class="dot"></i>아직</span>
+      </div>
+    </details>
+    <details class="fold" data-fold="ai" open>
+      <summary>AI 추천</summary>
+      <div class="fold-body">
+        <button class="btn primary wide sm" id="pk-btnAiAll" style="margin-top:0">전체 추천</button>
+        <label class="chk"><input type="checkbox" id="pk-aiAuto" checked><span>단어를 열면 자동으로 찾기</span></label>
+        <div class="ai-prog" id="pk-aiProg" role="status"></div>
+      </div>
+    </details>
+    <details class="fold" data-fold="toeic" open>
+      <summary>노랭이 예문 <span class="sum-n" id="pk-toeicCount"></span></summary>
+      <div class="fold-body">
+        <button class="btn primary wide sm" id="pk-btnToeicAll" style="margin-top:0">한 번에 채우기</button>
+        <div class="ai-prog" id="pk-toeicState"></div>
+      </div>
+    </details>
+    <details class="fold" data-fold="db">
+      <summary>대본 DB</summary>
+      <div class="fold-body">
+        <div class="deck-info" id="pk-dbInfo"></div>
+        <button class="btn wide sm" id="pk-btnDbAgain">DB 다시 올리기</button>
+      </div>
+    </details>
+  </aside>
+
+  <section class="main-card word-pane" id="pk-wordPane" aria-label="지금 단어"></section>
+  <main class="cands" id="pk-panel" tabindex="-1" aria-label="후보 문장"></main>
+</div>
+
+<dialog class="guide" id="pk-guide">
+  <div class="win"><i></i><i></i><i></i><span>ANKI에 올리기</span></div>
+  <div class="g-body">
+    <h2>파일을 내려받았어요</h2>
+    <p class="g-file"><b id="pk-gName"></b><br><span id="pk-gSummary"></span></p>
+    <ol>
+      <li><b>백업</b> · Anki에서 파일 → 백업 생성</li>
+      <li><b>가져오기</b> · 파일 → 가져오기 → 방금 받은 파일 선택</li>
+      <li><b>확인</b> · 노트 유형이 <b id="pk-gNotetype"></b>인지 보고, <b>기존 노트</b>를 <b>업데이트</b>로 바꾸기</li>
+      <li><b>가져오기</b> 누르기 · 결과에 <b>업데이트됨</b>만 나오면 끝</li>
+    </ol>
+    <p class="g-note g-warn" id="pk-gWarn" hidden></p>
+    <p class="g-note">파일에 카드마다 고유 번호(GUID)가 들어 있어서, 단어가 같아도 정확히 그 카드만 바뀌어요. 필드 순서도 노트 유형과 같게 맞춰져 있어서 필드 연결은 따로 안 건드려도 돼요.</p>
+    <div class="g-actions"><button class="btn primary" id="pk-gClose">확인</button></div>
+  </div>
+</dialog>
+
+<div class="ask" id="pk-ask" hidden role="dialog" aria-modal="true" aria-labelledby="pk-askTitle">
+  <div class="ask-dim"></div>
+  <div class="ask-box guide">
+    <div class="win"><i></i><i></i><i></i><span>QUESTION</span></div>
+    <div class="g-body">
+      <h2 id="pk-askTitle"></h2>
+      <p class="g-file" id="pk-askMsg"></p>
+      <div class="ask-list" id="pk-askList"></div>
+      <div class="g-actions" id="pk-askBtns"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="pk-toast" role="status"></div>`;
+
+/* 화면 안 묻는 창 (아티팩트 안에서는 confirm() 이 막힐 수 있음).
+   buttons: [[값, 글자, 'primary'?]], list: [[값, 글자]] (고르는 줄 — 누르면 그 값). Esc·바깥 = null */
+function askChoice({title, message = '', buttons = [], list = []}){
+  return new Promise(resolve => {
+    const box = $("ask");
+    $("askTitle").textContent = title;
+    $("askMsg").textContent = message; $("askMsg").hidden = !message;
+    $("askList").innerHTML = list.map(([v, label]) => `<button class="btn ask-row" data-v="${esc(v)}">${esc(label)}</button>`).join('');
+    $("askBtns").innerHTML = buttons.map(([v, label, kind]) => `<button class="btn${kind === 'primary' ? ' primary' : ''}" data-v="${esc(v)}">${esc(label)}</button>`).join('');
+    const done = v => { box.hidden = true; document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const onKey = e => { if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); done(null); } };
+    box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => done(b.dataset.v));
+    box.querySelector('.ask-dim').onclick = () => done(null);
+    document.addEventListener('keydown', onKey, true);
+    box.hidden = false;
+    const first = box.querySelector('.ask-row, .btn.primary, [data-v]'); if (first) first.focus();
+  });
+}
+const askOpen = () => !$("ask").hidden;
+
+/* ---------- 여기부터 예문고르기.html(2026-11-12) 에서 옮긴 코드. API 키 대신 Claude(sample), 내려받기는 downloads, 묻기는 askChoice ---------- */
+/* ============ 설정 ============ */
+const PER_SERIES = 3;               // 시리즈별로 보여줄 후보 수
+const PREF_MIN = 6, PREF_MAX = 20;  // 우선 보여줄 문장 길이(단어 수)
+const AI_PER_SERIES = 8, AI_MAX = 40; // AI에게 보낼 후보 수
+const DEFAULT_NOTETYPE = "노랭이 단어+";
+const KEY_STORE = "anki-example-picker";
+const POS_CLASS = {"명사":"pos-noun","동사":"pos-verb","형용사":"pos-adj","부사":"pos-adv","전치사":"pos-prep","접속사":"pos-conj","숙어":"pos-idiom"};
+
+/* 시리즈별 색: design-tokens의 activity 팔레트 */
+const SERIES_COLOR = {
+  "해리포터":    {head:"#d6c4f5", body:"#f8f4fe", label:"#6b559b"},
+  "스타워즈":    {head:"#c4d8f7", body:"#f4f8fe", label:"#4f6a96"},
+  "반지의 제왕": {head:"#fbe6a2", body:"#fffaee", label:"#8a7132"},
+  "매트릭스":    {head:"#bfe9dd", body:"#f1fbf7", label:"#3d7f6c"},
+  "마블":        {head:"#f7bfb2", body:"#fdf3f0", label:"#8a4a3c"},
+  "존 윅":       {head:"#eec6ea", body:"#fdf2fc", label:"#7b3f74"},
+  "닥터 후":     {head:"#a9dce4", body:"#eef9f8", label:"#2f6b78"},
+};
+const EXTRA_COLOR = [{head:"#ffe0cc", body:"#fffaf5", label:"#8a5a35"},{head:"#d8f0c4", body:"#f6fbf1", label:"#4f7a33"}];
+function colorOf(ser){ if (SERIES_COLOR[ser]) return SERIES_COLOR[ser]; const k=SERIES.indexOf(ser)%EXTRA_COLOR.length; return EXTRA_COLOR[k<0?0:k]; }
+
+/* 자주 쓰는 불규칙 동사 */
+const IRREG = {meet:["met"],find:["found"],give:["gave","given"],take:["took","taken"],make:["made"],leave:["left"],lead:["led"],
+hold:["held"],bring:["brought"],buy:["bought"],think:["thought"],teach:["taught"],catch:["caught"],seek:["sought"],sell:["sold"],
+tell:["told"],pay:["paid"],lay:["laid"],say:["said"],send:["sent"],spend:["spent"],build:["built"],lend:["lent"],keep:["kept"],
+feel:["felt"],win:["won"],begin:["began","begun"],write:["wrote","written"],drive:["drove","driven"],rise:["rose","risen"],
+arise:["arose","arisen"],choose:["chose","chosen"],speak:["spoke","spoken"],break:["broke","broken"],forget:["forgot","forgotten"],
+get:["got","gotten"],know:["knew","known"],grow:["grew","grown"],show:["shown"],draw:["drew","drawn"],go:["went","gone"],
+come:["came"],run:["ran"],see:["saw","seen"],do:["did","done"],have:["had"],understand:["understood"],stand:["stood"],
+withdraw:["withdrew","withdrawn"],undertake:["undertook","undertaken"],oversee:["oversaw","overseen"],fall:["fell","fallen"],
+wear:["wore","worn"],deal:["dealt"],mean:["meant"],hang:["hung"],fly:["flew","flown"],eat:["ate","eaten"],lose:["lost"],
+hear:["heard"],sit:["sat"],swim:["swam","swum"],sing:["sang","sung"],ride:["rode","ridden"],hide:["hid","hidden"],
+forgive:["forgave","forgiven"],overcome:["overcame"],mislead:["misled"],foresee:["foresaw","foreseen"],bear:["bore","borne"],
+shake:["shook","shaken"],steal:["stole","stolen"],strike:["struck"],weep:["wept"],sleep:["slept"],sweep:["swept"],bind:["bound"]};
+
+/* ============ 상태 ============ */
+let DB = null, NORM = [], SERIES = [];
+let file = null;   // {name, words:[{word, meaning}]}
+let state = [];    // 단어별 {status, idx, sentHtml, label, translation, ai:{meaning, picks:[{idx,sense,translation}], none, error}}
+let pools = [];    // 단어별 {pool:{series:[idx]}, offset, total, re, score:{idx:n}}
+let cur = 0;
+let aiBusy = new Set();
+let lastAction = null;   // 방금 고르거나 건너뛴 것 {k, prev} — "방금 고른 것" 띠와 되돌리기(Z)
+let renderedCur = -1;    // 지금 화면에 그려져 있는 단어 (같은 단어를 다시 그릴 때 스크롤·포커스 유지)
+let listCur = -1;        // 단어 목록이 마지막으로 맞춰 둔 단어
+
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const deaccent = s => { let o=""; for (const c of s){ const d=c.normalize("NFD").replace(/[\u0300-\u036f]/g,""); o += d.length===1 ? d : c; } return o; };
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3000); }
+
+
+/* ============ 단어 → 검색 패턴 ============ */
+function reEsc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+function cleanWord(word){ return deaccent(word).toLowerCase().replace(/\([^)]*\)/g," ").replace(/[~∼]/g," ").replace(/\s+/g," ").trim(); }
+function formsOf(w){
+  const f = new Set([w, w+"s", w+"es", w+"d", w+"ed", w+"ing", w+"er"]);
+  if (w.endsWith("e")) { const b=w.slice(0,-1); f.add(b+"ed"); f.add(b+"ing"); }
+  if (/[^aeiou]y$/.test(w)) { const b=w.slice(0,-1); f.add(b+"ies"); f.add(b+"ied"); }
+  if (/[^aeiou][aeiou][bdgklmnprt]$/.test(w)) { const l=w.slice(-1); f.add(w+l+"ed"); f.add(w+l+"ing"); }
+  if (w.endsWith("ize")) { const b=w.slice(0,-3)+"ise"; [b, b+"s", b+"d", b.slice(0,-1)+"ing"].forEach(x=>f.add(x)); }
+  (IRREG[w]||[]).forEach(x=>f.add(x));
+  return [...f];
+}
+function patternOf(word){
+  const w = cleanWord(word);
+  if (!w) return null;
+  const parts = w.split(" ");
+  const first = formsOf(parts[0]).sort((a,b)=>b.length-a.length).map(reEsc).join("|");
+  const rest = parts.slice(1).map(reEsc).join("\\s+");
+  return new RegExp("\\b(?:" + first + ")" + (rest ? "\\s+" + rest : "") + "\\b", "i");
+}
+
+/* ============ 규칙: 한글 뜻 → 품사 추측, 문장 속 쓰임 → 점수 ============ */
+const ADV_KO = ["매우","아주","대단히","몹시","항상","자주","곧","거의","이미","함께","다시","특히","주로","대략","즉시","미리","전적으로","상당히"];
+function guessPOS(meaning){
+  const set = new Set();
+  const m = meaning.replace(/\([^)]*\)/g," ").replace(/[~∼]/g," ");
+  for (const seg of m.split(/[,;·\/]+/)){
+    const s = seg.trim(); if (!s) continue;
+    if (/다$/.test(s)) { set.add("verb"); const head = s.split(/\s+/); if (head.length > 1 && !/[을를에이가와과로]$/.test(head[0]) && !/다$/.test(head[0])) set.add("noun"); continue; }
+    for (const tok of s.split(/\s+/)){
+      if (/[을를에]$/.test(tok)) continue;
+      if (/(한|인|의|운|는|된|있는|없는|로운|스러운|같은)$/.test(tok)) set.add("adj");
+      else if (/(히|게)$/.test(tok) || ADV_KO.includes(tok)) set.add("adv");
+      else if (/다$/.test(tok)) set.add("verb");
+      else set.add("noun");
     }
-    root.innerHTML = `<header class="bar"><h1>예문 고르기</h1><span class="spacer"></span><button class="btn" id="pkClose">단어복습장으로</button></header>`;
-    root.hidden = false;
-    document.documentElement.classList.add('picker-open');
-    root.querySelector('#pkClose').onclick = close;
   }
+  return set;
+}
+const DET = new Set(["a","an","the","his","her","my","your","our","their","its","this","that","these","those","some","any","no","every","each","another","one's"]);
+const VPREV = new Set(["to","will","would","can","could","should","must","may","might","did","do","does","don't","didn't","doesn't","won't","can't","cannot","i","you","we","they","he","she","let's","please","not","shall","never","always","just","also","only","we'll","i'll","you'll","they'll","he'll","she'll","i'd","you'd","we'd"]);
+function usageScore(normSent, re, wordClean, pos){
+  const nounOnly = pos.has("noun") && !pos.has("verb"), verbOnly = pos.has("verb") && !pos.has("noun");
+  if (!nounOnly && !verbOnly) return 0;
+  const m = normSent.match(re); if (!m) return 0;
+  const form = m[0].toLowerCase();
+  const before = normSent.slice(0, m.index).trim().split(/\s+/);
+  const prev = (before[before.length-1] || "").replace(/[^a-z']/g,"");
+  let verbEv = VPREV.has(prev) || (/ed$/.test(form) && !/ed$/.test(wordClean)) || (/ing$/.test(form) && !/ing$/.test(wordClean) && !DET.has(prev));
+  let nounEv = DET.has(prev) || /'s$/.test(prev);
+  if (nounEv && verbEv && DET.has(prev)) verbEv = false;
+  const ev = nounEv ? 1 : verbEv ? -1 : 0;   // +1 명사처럼, -1 동사처럼
+  return nounOnly ? ev : -ev;
+}
 
-  async function close(){
-    if (!root) return;
-    root.hidden = true;
-    document.documentElement.classList.remove('picker-open');
-    if (host && host.onClose) await host.onClose();
+/* 섞기: 단어마다 같은 순서가 나오게(다시 열어도 "좋은 문장은 셜록 쪽에 있었지"가 그대로) */
+function seedOf(s){ let h = 2166136261; for (const c of String(s)){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) || 1; }
+function shuffle(a, seed){
+  let x = seed || 1;
+  const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a;
+}
+
+/* ============ 노랭이(토익) 예문 DB ============ */
+let TOEIC = [];          // [영어, 품사, 뜻, 해석] — initDB 가 채움
+let TNORM = [];
+const sqz = s => String(s).replace(/[\s,;·.\/~()]/g, "");
+const items = s => String(s).split(/[,;]/).map(sqz).filter(Boolean);
+function toeicMatches(w, re){
+  if (!re || !TOEIC.length) return [];
+  const all = sqz(w.meaning), mine = new Set(items(w.meaning)), out = [];
+  TOEIC.forEach((e, j) => {
+    if (!re.test(TNORM[j])) return;
+    if (all.includes(sqz(e[2])) || items(e[2]).some(x => mine.has(x))) out.push(j);
+  });
+  return out.sort((a,b) => all.indexOf(sqz(TOEIC[a][2])) - all.indexOf(sqz(TOEIC[b][2])));
+}
+/* 교재 품사로 뜻 나누기: 나눈 뜻을 이어 붙였을 때 원래 뜻과 같을 때만 사용 */
+function toeicMeaning(w, list){
+  const seen = new Set(), parts = [];
+  for (const j of list){ const key = TOEIC[j][1] + "|" + TOEIC[j][2]; if (!seen.has(key)){ seen.add(key); parts.push({pos: TOEIC[j][1], text: TOEIC[j][2]}); } }
+  if (!parts.length || !parts.every(p => POS_CLASS[p.pos])) return null;
+  return parts.map(p => sqz(p.text)).join("") === sqz(w.meaning) ? parts : null;
+}
+
+/* 단어마다: 노랭이 예문은 바로(가벼움), 대본 검색은 필요할 때(무거움) */
+function makePool(w){
+  const re = patternOf(w.word), toeic = toeicMatches(w, re);
+  return {w, re, toeic, tMeaning: toeicMeaning(w, toeic), scanned:false, pool:null, offset:{}, score:{}, total:null};
+}
+function ensure(k){
+  const p = pools[k];
+  if (!p.scanned) Object.assign(p, buildPool(p.w), {scanned:true});
+  return p;
+}
+function buildPool(w){
+  const re = patternOf(w.word), pool = {}, offset = {}, score = {};
+  SERIES.forEach(s => { pool[s]=[]; offset[s]=0; });
+  if (!re) return {pool, offset, total:0, re, score};
+  const pos = guessPOS(w.meaning), wc = cleanWord(w.word);
+  let total = 0;
+  for (let i=0;i<NORM.length;i++){
+    if (re.test(NORM[i])) { pool[DB.sources[DB.rows[i][0]][0]].push(i); total++; }
   }
+  for (const s of SERIES){
+    const withKey = shuffle(pool[s], seedOf(wc + "|" + s)).map(i => {
+      const n = DB.rows[i][1].split(" ").length;
+      const sc = usageScore(NORM[i], re, wc, pos); score[i] = sc;
+      return {i, k: sc*10 + (n>=PREF_MIN && n<=PREF_MAX ? 1 : 0)};
+    });
+    withKey.sort((a,b) => b.k - a.k);
+    pool[s] = withKey.map(x => x.i);
+  }
+  return {pool, offset, total, re, score};
+}
 
-  return {open, close};
+function highlightText(orig, re){
+  const norm = deaccent(orig), m = re ? norm.match(re) : null;
+  if (!m) return esc(orig);
+  const a = m.index, b = a + m[0].length;
+  return esc(orig.slice(0,a)) + "<b>" + esc(orig.slice(a,b)) + "</b>" + esc(orig.slice(b));
+}
+function highlight(i, re){
+  const orig = DB.rows[i][1], norm = deaccent(orig);
+  const m = norm.match(re);
+  if (!m) return esc(orig);
+  const a = m.index, b = a + m[0].length;
+  return esc(orig.slice(0,a)) + "<b>" + esc(orig.slice(a,b)) + "</b>" + esc(orig.slice(b));
+}
+const labelOf = i => DB.sources[DB.rows[i][0]][1];
+
+/* AI에게 보낼 후보: 규칙 점수 순으로 시리즈별 앞쪽에서 */
+function aiCandidates(k){
+  const p = ensure(k), out = [];
+  for (const s of SERIES) out.push(...p.pool[s].slice(0, AI_PER_SERIES));
+  out.sort((a,b) => (p.score[b]||0) - (p.score[a]||0));
+  return out.slice(0, AI_MAX);
+}
+
+/* 뜻 나누기 검증: 한국어 표현이 바뀌지 않았는지 */
+const squash = s => s.replace(/[\s,;·.\/]/g,"");
+function validMeaning(parts, original){
+  if (!Array.isArray(parts) || !parts.length) return false;
+  if (!parts.every(p => POS_CLASS[p.pos] && typeof p.text === "string" && p.text.trim())) return false;
+  return squash(parts.map(p=>p.text).join("")) === squash(original);
+}
+
+/* 작품 원제 (AI가 작품 맥락과 한국어판 고유명사를 떠올리도록) */
+const TITLE_EN = {
+  "해리포터 1권":"Harry Potter and the Sorcerer's Stone","해리포터 2권":"Harry Potter and the Chamber of Secrets",
+  "해리포터 3권":"Harry Potter and the Prisoner of Azkaban","해리포터 4권":"Harry Potter and the Goblet of Fire",
+  "해리포터 5권":"Harry Potter and the Order of the Phoenix","해리포터 6권":"Harry Potter and the Half-Blood Prince",
+  "해리포터 7권":"Harry Potter and the Deathly Hallows",
+  "스타워즈 Ep1 보이지 않는 위험":"Star Wars: Episode I - The Phantom Menace","스타워즈 Ep2 클론의 습격":"Star Wars: Episode II - Attack of the Clones",
+  "스타워즈 Ep3 시스의 복수":"Star Wars: Episode III - Revenge of the Sith","스타워즈 Ep4 새로운 희망":"Star Wars: Episode IV - A New Hope",
+  "스타워즈 Ep5 제국의 역습":"Star Wars: Episode V - The Empire Strikes Back","스타워즈 Ep6 제다이의 귀환":"Star Wars: Episode VI - Return of the Jedi",
+  "스타워즈 Ep7 깨어난 포스":"Star Wars: Episode VII - The Force Awakens",
+  "반지의 제왕: 반지 원정대":"The Lord of the Rings: The Fellowship of the Ring","반지의 제왕: 두 개의 탑":"The Lord of the Rings: The Two Towers",
+  "반지의 제왕: 왕의 귀환":"The Lord of the Rings: The Return of the King",
+  "매트릭스 1":"The Matrix","매트릭스 2 리로디드":"The Matrix Reloaded","매트릭스 3 레볼루션":"The Matrix Revolutions",
+  "어벤져스 (2012)":"The Avengers (2012)","캡틴 아메리카: 퍼스트 어벤져":"Captain America: The First Avenger",
+  "캡틴 아메리카: 윈터 솔져":"Captain America: The Winter Soldier","캡틴 아메리카: 시빌 워":"Captain America: Civil War",
+  "닥터 스트레인지":"Doctor Strange","닥터 스트레인지: 대혼돈의 멀티버스":"Doctor Strange in the Multiverse of Madness",
+  "가디언즈 오브 갤럭시":"Guardians of the Galaxy","존 윅":"John Wick",
+};
+function workOf(i){
+  const src = DB.sources[DB.rows[i][0]], l = src[1];
+  const en = src[2] || TITLE_EN[l];      // DB에 원제가 들어 있으면 그걸 사용
+  return en && en !== l ? `${en} (${l})` : l;
+}
+/* 같은 작품 안의 앞뒤 문장 */
+function around(i, n){
+  const src = DB.rows[i][0], before = [], after = [];
+  for (let j=i-1; j>=0 && before.length<n && DB.rows[j][0]===src; j--) before.unshift(DB.rows[j][1]);
+  for (let j=i+1; j<DB.rows.length && after.length<n && DB.rows[j][0]===src; j++) after.push(DB.rows[j][1]);
+  return {before, after};
+}
+function contextBlock(i, n){
+  const c = around(i, n);
+  return [`작품: ${workOf(i)}`,
+    ...c.before.map(t => `  앞: ${t}`),
+    `  ▶ 문장: ${DB.rows[i][1]}`,
+    ...c.after.map(t => `  뒤: ${t}`)].join("\n");
+}
+/* ============ 파일 읽기·저장 ============ */
+function deckFromName(name){ return name.replace(/\.(txt|tsv|csv)$/i,"").replace(/__/g,"::"); }
+function parseFile(name, text){
+  const words = [];
+  for (const line of text.replace(/^\ufeff/,"").split(/\r?\n/)){
+    if (!line.trim() || line.startsWith("#")) continue;
+    const cols = line.split("\t");
+    if (!cols[0].trim()) continue;
+    /* 열 개수로 구조 판단: 6열 이상 = 단어·발음·뜻·예문·예문해석·출처, 5열 = 예전(발음 없음), 그 밖 = 단어·뜻 */
+    const names = cols.length >= 6 ? ["단어","발음","뜻","예문","예문해석","출처"] : cols.length === 5 ? ["단어","뜻","예문","예문해석","출처"] : ["단어","뜻"];
+    const c = {}; names.forEach((n, i) => c[n] = cols[i] || "");
+    words.push({word: htmlText(c["단어"]), meaning: meaningText(c["뜻"] || ""), cols: c,
+                existing: {ex: c["예문"] || "", tr: c["예문해석"] || "", src: c["출처"] || ""}});
+  }
+  return {name, words};
+}
+function storeKey(){ return "anki-example-picker:" + file.name; }
+function save(){
+  try { localStorage.setItem(storeKey(), JSON.stringify({state, cur, deck:$("deck").value, notetype:$("notetype").value})); } catch(e){}
+}
+function loadSaved(){ try { const v = localStorage.getItem(storeKey()); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
+
+let pkg = null;        // 올린 덱 패키지 {name, decks, notetypes, notes}
+let scanToken = 0;
+
+function openFile(f){
+  if (/\.(apkg|colpkg)$/i.test(f.name)) return openPackage(f);
+  const reader = new FileReader();
+  reader.onload = () => {
+    const parsed = parseFile(f.name, reader.result);
+    if (!parsed.words.length){ toast("단어를 찾지 못했어요. 탭으로 구분된 Anki 단어장 파일인지 확인하세요."); return; }
+    pkg = null;
+    startWork(Object.assign(parsed, {sourceName: f.name, deckName: deckFromName(f.name)}), deckFromName(f.name), DEFAULT_NOTETYPE);
+  };
+  reader.readAsText(f, "utf-8");
+}
+
+function startWork(parsed, deckName, notetypeName){
+  file = parsed;
+  showWork();
+  $("btnDeckAgain").hidden = !file.apkg;
+  $("deckRows").hidden = !!file.apkg; $("deckInfo").hidden = !file.apkg;
+  if (file.apkg) $("deckInfo").innerHTML = `<b>${esc(file.apkg.deck)}</b><span>${esc(file.apkg.notetype)} · ${file.words.length}개</span>`;
+
+  $("wordPane").innerHTML = "";
+  $("panel").innerHTML = '<div class="empty">예문을 찾는 중…</div>';
+  lastAction = null; renderedCur = -1; listCur = -1;
+  const token = ++scanToken;
+  setTimeout(() => {
+    pools = file.words.map(w => makePool(w));
+    if (file.words.length <= 200) pools.forEach((_,k) => ensure(k));   // 작은 덱은 바로 전부 검색
+    const saved = loadSaved();
+    const ok = saved && saved.state && saved.state.length === file.words.length;
+    state = file.words.map((w,k) => {
+      if (ok) return saved.state[k];
+      if (w.existing && w.existing.ex) return {status:"kept"};
+      return {status: hasAny(k) ? "pending" : "none"};
+    });
+    state.forEach(s => { delete s.translating; });
+    $("deck").value = (saved && saved.deck) || deckName;
+    $("notetype").value = (saved && saved.notetype) || notetypeName;
+    if (!file.apkg) file.deckName = $("deck").value.trim() || file.deckName;
+    cur = ok && typeof saved.cur === "number" && saved.cur < file.words.length ? saved.cur : 0;
+    if (ok) toast("이전에 고르던 내용을 이어서 불러왔어요.");
+    $("aiProg").textContent = "";
+    renderList(); renderPanel(); toeicStatus();
+    backgroundScan(token);
+  }, 30);
+}
+
+/* 큰 덱: 화면을 멈추지 않게 조금씩 대본 검색 */
+function backgroundScan(token){
+  let k = 0, last = Date.now();
+  (function step(){
+    if (token !== scanToken || !file) return;
+    const t0 = Date.now();
+    while (k < pools.length && Date.now() - t0 < 25){
+      ensure(k);
+      if (state[k].status === "pending" && !hasAny(k)) state[k].status = "none";
+      k++;
+    }
+    if (k >= pools.length || Date.now() - last > 800){ last = Date.now(); renderList(); }
+    if (k < pools.length) setTimeout(step, 0);
+  })();
+}
+
+/* ============ 덱 패키지 ============ */
+const stripSound = h => String(h||"").replace(/\[sound:[^\]]*\]/gi," ");   // Anki 소리 태그(발음 mp3)는 글자에서 빼기
+const htmlText = h => { const d = document.createElement("div"); d.innerHTML = stripSound(h).replace(/<br\s*\/?>/gi," "); return (d.textContent||"").replace(/\u00a0/g," ").replace(/\s+/g," ").trim(); };
+const meaningText = h => htmlText(String(h).replace(/<span[^>]*class="[^"]*\bpos\b[^"]*"[^>]*>[^<]*<\/span>/gi," "));
+function fieldIndex(names, want, fallback){ const i = names.indexOf(want); return i >= 0 ? i : fallback; }
+
+async function openPackage(f){
+  $("dbState").textContent = "덱 패키지를 여는 중…";
+  try{
+    const data = await APKG.read(await f.arrayBuffer());
+    pkg = Object.assign(data, {name: f.name});
+    showDeckPicker();
+  }catch(e){
+    console.error(e);
+    $("dbState").textContent = "";
+    toast(e.message || "덱 패키지를 읽지 못했어요.");
+  }
+}
+
+function deckTreeData(){
+  const root = {name:"", path:"", kids:{}, notes:0, withEx:0};
+  const node = path => { let n = root, acc = []; for (const seg of path.split("::")){ acc.push(seg); n = n.kids[seg] || (n.kids[seg] = {name:seg, path:acc.join("::"), kids:{}, notes:0, withEx:0}); } return n; };
+  Object.values(pkg.decks).forEach(node);
+  for (const n of pkg.notes){
+    const nt = pkg.notetypes[n.mid], exI = nt ? nt.fields.indexOf("예문") : -1;
+    const has = exI >= 0 && htmlText(n.flds[exI] || "") !== "";
+    let x = root, acc = [];
+    for (const seg of n.deck.split("::")){ acc.push(seg); x = x.kids[seg] || (x.kids[seg] = {name:seg, path:acc.join("::"), kids:{}, notes:0, withEx:0}); x.notes++; if (has) x.withEx++; }
+  }
+  return root;
+}
+function showDeckPicker(){
+  file = null; ++scanToken;
+  $("work").hidden = true; $("start").hidden = false;
+  ["progress","btnNew","btnExport"].forEach(id => $(id).hidden = true);
+  $("fileName").textContent = pkg.name;
+  $("drop").hidden = true; $("deckPick").hidden = false; $("dbState").textContent = "";
+  $("deckPickName").textContent = pkg.name.toUpperCase();
+  const root = deckTreeData(), ul = $("deckTree");
+  ul.innerHTML = "";
+  const kids = n => Object.values(n.kids).filter(c => c.notes > 0).sort((a,b) => a.name.localeCompare(b.name, "ko", {numeric:true}));
+  function add(n, parentUl, depth){
+    const li = document.createElement("li"), ch = kids(n);
+    li.innerHTML = `<div class="drow" style="--d:${depth}">
+        ${ch.length ? '<button class="dtog" aria-label="하위 덱 펼치기">▸</button>' : '<span class="dtog-sp"></span>'}
+        <button class="dname"></button><span class="dcnt">${n.notes} · ${n.withEx}</span></div>`;
+    li.querySelector(".dname").textContent = n.name;
+    li.querySelector(".dname").onclick = () => openDeck(n.path);
+    if (ch.length){
+      const sub = document.createElement("ul"); sub.hidden = depth >= 1;
+      ch.forEach(c => add(c, sub, depth + 1));
+      li.appendChild(sub);
+      const tog = li.querySelector(".dtog");
+      if (!sub.hidden) tog.textContent = "▾";
+      tog.onclick = () => { sub.hidden = !sub.hidden; tog.textContent = sub.hidden ? "▸" : "▾"; };
+    }
+    parentUl.appendChild(li);
+  }
+  kids(root).forEach(n => add(n, ul, 0));
+  if (!ul.children.length) ul.innerHTML = '<li class="dempty">노트가 들어 있는 덱이 없어요.</li>';
+}
+
+function openDeck(path){
+  const inDeck = n => n.deck === path || n.deck.startsWith(path + "::");
+  const count = {};
+  const list = pkg.notes.filter(inDeck).filter(n => { const nt = pkg.notetypes[n.mid]; return nt && nt.fields.length >= 2; });
+  if (!list.length){ toast("이 덱에는 쓸 수 있는 노트가 없어요."); return; }
+  list.forEach(n => count[n.mid] = (count[n.mid]||0) + 1);
+  const mainMid = Object.keys(count).sort((a,b) => count[b]-count[a])[0];
+  const nt = pkg.notetypes[mainMid];
+  const I = {w: fieldIndex(nt.fields,"단어",0), m: fieldIndex(nt.fields,"뜻",1), ex: nt.fields.indexOf("예문"), tr: nt.fields.indexOf("예문해석"), src: nt.fields.indexOf("출처")};
+  const others = list.length - count[mainMid];
+  const words = list.filter(n => String(n.mid) === String(mainMid)).map(n => ({
+    word: htmlText(n.flds[I.w] || ""), meaning: meaningText(n.flds[I.m] || ""),
+    guid: n.guid, deck: n.deck, flds: n.flds.slice(),
+    raw: {word: n.flds[I.w] || "", meaning: n.flds[I.m] || ""},
+    existing: {ex: I.ex >= 0 ? (n.flds[I.ex]||"") : "", tr: I.tr >= 0 ? (n.flds[I.tr]||"") : "", src: I.src >= 0 ? (n.flds[I.src]||"") : ""}
+  })).filter(w => w.word);
+  if (I.ex < 0) toast(`'${nt.name}' 노트 유형에 '예문' 필드가 없어요. 필드 이름을 확인하세요.`);
+  else if (others) toast(`다른 노트 유형의 노트 ${others}개는 빼고 '${nt.name}' 노트만 불러왔어요.`);
+  $("drop").hidden = false; $("deckPick").hidden = true;
+  startWork({name: `${pkg.name} › ${path}`, sourceName: pkg.name, words, apkg:{notetype: nt.name, fields: nt.fields, deck: path}}, path, nt.name);
+}
+function showWork(){
+  $("start").hidden = true; $("work").hidden = false; $("deckPick").hidden = true; $("drop").hidden = false;
+  ["progress","btnNew","btnExport"].forEach(id => $(id).hidden = false);
+  $("fileName").textContent = file.name;
+}
+
+/* ============ 화면 ============ */
+const safeHtml = h => stripSound(h).replace(/<\s*(script|style|iframe)[\s\S]*?<\/\s*\1\s*>/gi,"").replace(/\son\w+="[^"]*"/gi,"");
+const backStatus = k => (file.words[k].existing && file.words[k].existing.ex) ? "kept" : (hasAny(k) ? "pending" : "none");
+const hasAny = k => !pools[k].scanned || pools[k].total > 0 || pools[k].toeic.length > 0;
+function meaningParts(k){
+  const ai = state[k].ai;
+  return pools[k].tMeaning || (ai && ai.meaning) || null;   // 교재 품사 > AI 품사 > 원본
+}
+function meaningHtml(k){
+  const mp = meaningParts(k);
+  if (mp) return mp.map(p => `<span class="ml"><span class="pos ${POS_CLASS[p.pos]}">${esc(p.pos)}</span>${esc(p.text)}</span>`).join("");
+  return esc(file.words[k].meaning);
+}
+
+/* 단어 목록이 화면 아래까지 딱 맞게: 남은 높이만큼 스크롤 영역으로 */
+function fitWords(){
+  const ul = $("wordList"), fold = ul && ul.closest("details"), side = root.querySelector(".side");
+  if (!ul || !fold || !fold.open || $("work").hidden) return;
+  if (window.innerWidth <= 820){ ul.style.maxHeight = ""; ul.style.height = ""; return; }
+  const maxH = window.innerHeight - 110;
+  const gap = parseFloat(getComputedStyle(side).rowGap) || 10;
+  const others = [...side.children].filter(c => c !== fold && !c.hidden);
+  const used = others.reduce((a, c) => a + c.offsetHeight, 0) + gap * others.length;
+  const chrome = fold.offsetHeight - ul.offsetHeight;                     // 제목줄 + 범례
+  const base = Math.max(96, maxH - used - chrome - 8);                   // 예전: 남는 공간만큼
+  const h = Math.min(Math.max(base * 2, 192), Math.floor(window.innerHeight * 0.7));   // 지금: 그 2배
+  ul.style.height = h + "px"; ul.style.maxHeight = h + "px";
+}
+
+const STATUS_TEXT = {picked:"선택함", skipped:"건너뜀", kept:"기존 예문", none:"예문 없음"};
+/* 목록 안에서만 스크롤 (scrollIntoView 는 페이지 전체를 끌어올려서 읽던 자리가 튐) */
+function keepInList(ul, el){
+  const r = el.getBoundingClientRect(), u = ul.getBoundingClientRect();
+  if (!u.height) return;
+  if (r.top < u.top) ul.scrollTop -= u.top - r.top + 6;
+  else if (r.bottom > u.bottom) ul.scrollTop += r.bottom - u.bottom + 6;
+}
+function renderList(){
+  const ul = $("wordList"), keepTop = ul.scrollTop;
+  const focusAt = ul.contains(document.activeElement) ? [...ul.querySelectorAll("button")].indexOf(document.activeElement) : -1;
+  ul.innerHTML = "";
+  file.words.forEach((w,k) => {
+    const li = document.createElement("li");
+    const st = state[k].status, ai = state[k].ai;
+    const hasAi = ai && ai.picks && ai.picks.length;
+    const star = hasAi ? '<span class="star" aria-hidden="true">★</span>' : "";
+    li.innerHTML = `<button aria-current="${k===cur}" tabindex="${k===cur?0:-1}"><i class="dot ${st==="pending"?"":st}"></i><span class="w"></span>${star}<span class="n">${pools[k].scanned ? (pools[k].total||"") : "…"}</span></button>`;
+    const b = li.querySelector("button");
+    li.querySelector(".w").textContent = w.word;
+    b.setAttribute("aria-label", `${w.word}, ${STATUS_TEXT[st] || "아직"}${hasAi ? ", AI 추천 있음" : ""}`);
+    b.onclick = () => { cur=k; save(); renderList(); renderPanel(); window.scrollTo({top:0}); };
+    ul.appendChild(li);
+  });
+  const done = state.filter(s => s.status==="picked").length, kept = state.filter(s => s.status==="kept").length;
+  const left = state.filter(s => s.status==="pending").length;
+  $("progress").innerHTML = `선택 <b>${done}</b> · 남음 <b>${left}</b>${kept ? ` · 기존 ${kept}` : ""} · 전체 ${file.words.length}`;
+  $("wordCount").textContent = `${done}/${file.words.length}`;
+  fitWords();
+  ul.scrollTop = keepTop;                                   // 다시 그려도 목록 스크롤은 그대로
+  const btns = ul.querySelectorAll("button");
+  if (focusAt >= 0 && btns[focusAt]) btns[focusAt].focus({preventScroll:true});
+  if (listCur !== cur){                                     // 단어가 바뀌었을 때만 목록을 그 단어로
+    listCur = cur;
+    const act = ul.querySelector('[aria-current="true"]'); if (act) keepInList(ul, act);
+  }
+}
+
+const GOT = '<span class="got">✓ 고른 문장</span>';
+function candHtml(i, p, s, extra){
+  const on = s.status==="picked" && s.idx===i;
+  const off = !extra && (p.score[i]||0) < 0 ? " off" : "";
+  let inner = `<span class="s">${highlight(i,p.re)}</span>`;
+  if (extra) inner += `<span class="tr">${esc(extra.translation)}</span>`;
+  inner += `<span class="l">${esc(labelOf(i))}${extra && extra.sense ? `<span class="sense">${esc(extra.sense)}</span>` : ""}${on ? GOT : ""}</span>`;
+  return `<button class="cand${off}" data-i="${i}" data-key="i:${i}" aria-pressed="${on}"><span class="num" aria-hidden="true"></span><span class="cb">${inner}</span></button>`;
+}
+
+/* AI 추천: 처음엔 3개(불러오는 동안에도 같은 높이를 잡아 둬서 아래가 덜 밀림), 나머지는 "더 보기" */
+const AI_SHOW = 3;
+function aiSection(k){
+  const s = state[k], p = pools[k], ai = s.ai;
+  if (!p.total) return "";
+  const waiting = !ai && aiReady() && autoOn();
+  let cls = "aibox", extraHead = "", body = "";
+  if (aiBusy.has(k) || waiting){
+    cls += " loading";
+    body = `<div class="note"><span class="spin">◌</span> ${aiBusy.has(k) ? "단어장 뜻과 맞는 문장을 고르는 중…" : "곧 뜻에 맞는 예문을 찾기 시작해요…"}</div>` + '<div class="skel" aria-hidden="true"></div>'.repeat(AI_SHOW);
+  } else if (!ai){
+    body = aiReady()
+      ? `<div class="note">단어장 뜻과 같은 의미로 쓰인 문장을 AI가 골라줘요.<br><button class="btn primary" id="pk-aiOne">AI로 찾기</button></div>`
+      : `<div class="note">${esc(aiDenied ? aiErrorText(aiDenied) : "Claude를 쓸 수 없는 화면이에요.")} 지금은 품사 규칙으로만 정렬돼 있어요.</div>`;
+  } else if (ai.error){
+    body = `<div class="note">${esc(ai.error)}<br><button class="btn" id="pk-aiOne">다시 시도</button></div>`;
+  } else {
+    extraHead = `${ai.none ? "" : ` <span class="cnt-t">${ai.picks.length}</span>`}<button class="again" id="pk-aiOne">다시 찾기</button>`;
+    if (ai.none){
+      body = `<div class="note">단어장 뜻(${esc(file.words[k].meaning)})으로 쓰인 문장이 없어요. 건너뛰는 걸 추천해요.${s.status!=="skipped"?`<br><button class="btn" id="pk-aiSkip">이 단어 건너뛰기</button>`:""}</div>`;
+    } else {
+      const pickedAt = ai.picks.findIndex(x => s.status==="picked" && x.idx===s.idx);
+      const all = p.aiMore || ai.picks.length <= AI_SHOW + 1 || pickedAt >= AI_SHOW;
+      const shown = all ? ai.picks : ai.picks.slice(0, AI_SHOW);
+      body = shown.map(x => candHtml(x.idx, p, s, x)).join("");
+      if (!all) body += `<button class="btn sm more-ai" id="pk-aiMore">AI 추천 ${ai.picks.length - AI_SHOW}개 더 보기</button>`;
+    }
+    if (ai.meaningWarn) body += `<div class="note">품사 나누기 결과가 원래 뜻과 달라서 뜻은 원본 그대로 둘게요.</div>`;
+  }
+  return `<div class="${cls}"><div class="ai-head" data-key="h:ai">★ 뜻에 맞는 예문 (AI)${extraHead}</div><div class="ai-body">${body}</div></div>`;
+}
+
+function toeicSection(k){
+  const p = pools[k], s = state[k];
+  if (!p.toeic.length) return "";
+  const rows = p.toeic.map(j => {
+    const e = TOEIC[j], on = s.status==="picked" && s.toeic===j;
+    return `<button class="cand tcand" data-t="${j}" data-key="t:${j}" aria-pressed="${on}"><span class="num" aria-hidden="true"></span><span class="cb"><span class="s">${highlightText(e[0], p.re)}</span><span class="tr">${esc(e[3])}</span><span class="l">노랭이<span class="sense">${esc(e[1])} · ${esc(e[2])}</span>${on ? GOT : ""}</span></span></button>`;
+  }).join("");
+  return `<div class="aibox tbox"><div class="ai-head" data-key="h:toeic">노랭이 예문 <span class="cnt-t">${p.toeic.length}</span></div><div class="ai-body">${rows}</div></div>`;
+}
+
+/* 대본 문장: AI가 이미 위에 보여준 문장은 빼고, 작품별로 한 상자 안에. AI가 고를 예정이면 접어 둠 */
+function srcSection(k){
+  const p = pools[k], s = state[k];
+  const aiSet = new Set(s.ai && s.ai.picks ? s.ai.picks.map(x => x.idx) : []);
+  let groups = "", total = 0, nser = 0;
+  for (const ser of SERIES){
+    const list = aiSet.size ? p.pool[ser].filter(i => !aiSet.has(i)) : p.pool[ser];
+    if (!list.length) continue;
+    nser++; total += list.length;
+    const pages = Math.ceil(list.length / PER_SERIES), pg = Math.floor((p.offset[ser] || 0) / PER_SERIES) % pages;
+    const shown = list.slice(pg * PER_SERIES, pg * PER_SERIES + PER_SERIES);
+    const c = colorOf(ser);
+    groups += `<div class="group" style="--g-head:${c.head};--g-body:${c.body};--g-label:${c.label}">
+      <div class="group-head" data-key="g:${esc(ser)}"><h3>${esc(ser)}</h3><span class="cnt">${list.length}</span>
+      ${pages > 1 ? `<button class="more" data-ser="${esc(ser)}" data-key="m:${esc(ser)}">다른 문장 보기<span class="pg">${pg+1}/${pages}</span></button>` : ""}</div>
+      <div class="group-list">${shown.map(i => candHtml(i, p, s, null)).join("")}</div></div>`;
+  }
+  if (!nser) return "";
+  if (p.srcOpen === undefined){
+    const ai = s.ai, aiComing = aiReady() && !ai && (autoOn() || aiBusy.has(k));
+    p.srcOpen = !(aiComing || aiBusy.has(k) || (ai && ai.picks && ai.picks.length));
+  }
+  const hint = `작품 ${nser}개${aiSet.size ? " · AI 추천 말고 다른 문장" : ""}`;
+  return `<details class="srcbox" id="pk-srcBox" ${p.srcOpen ? "open" : ""}><summary data-key="h:src">대본 문장 <span class="cnt-t">${total}</span><span class="hint">${hint}</span></summary><div class="src-body">${groups}</div></details>`;
+}
+function pickToeic(k, j){
+  const prev = state[k], e = TOEIC[j];
+  state[k] = {status:"picked", toeic:j, sentHtml: highlightText(e[0], pools[k].re), label:"노랭이", translation:e[3], ai: prev.ai};
+}
+
+/* ---- 자동 AI 찾기: 단어를 열면 그 단어 하나만 (Claude 사용량은 보는 사람 몫이라 미리 찾지 않음) ---- */
+const autoOn = () => $("aiAuto").checked;
+function autoAI(k){
+  if (!file || !autoOn() || !aiReady() || k >= file.words.length) return;
+  const p = ensure(k), s = state[k];
+  if (p.total && !s.ai && !aiBusy.has(k)) runAI(k);     // 이미 받았거나 오류가 난 단어는 다시 부르지 않음
+}
+
+/* ---- 방금 고른 것 · 되돌리기(Z) ---- */
+function remember(k){ lastAction = {k, prev: state[k]}; }
+function undoLast(){
+  if (!lastAction) return;
+  const {k, prev} = lastAction; lastAction = null;
+  state[k] = prev; cur = k; save(); renderList(); renderPanel(); window.scrollTo({top:0});
+  toast(`'${file.words[k].word}' 되돌렸어요.`);
+}
+const plainText = h => { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").trim(); };
+function receiptHtml(){
+  const a = lastAction; if (!a || a.k === cur || !file.words[a.k]) return "";
+  const s = state[a.k];
+  if (s.status !== "picked" && s.status !== "skipped") return "";
+  const tr = s.translating ? '<span class="spin">◌</span> 해석 중' : (String(s.translation||"").trim() ? "해석 ✓" : "해석 없음");
+  const body = s.status === "skipped"
+    ? `<span class="r-what">건너뛰었어요</span>`
+    : `<span class="r-what r-sent">${esc(plainText(s.sentHtml))}</span><span class="r-tr">${esc(s.label || "")} · ${tr}</span>`;
+  return `<div class="receipt ${s.status}"><div class="r-top"><span class="r-lab">방금</span><button class="r-go" id="pk-rGo" title="이 단어로 가기">${esc(file.words[a.k].word)}</button><button class="mini r-undo" id="pk-undo">되돌리기 <kbd>Z</kbd></button></div>${body}</div>`;
+}
+
+/* ---- 왼쪽(넓은 화면에선 가운데) 단어 칸: 단어 · 뜻 · 고른 예문 · 이동 ---- */
+function paneHtml(){
+  const w = file.words[cur], s = state[cur], len = w.word.length;
+  let h = `<div class="win"><i></i><i></i><i></i><span class="pos-n">${cur+1} / ${file.words.length}</span></div><div class="body">`;
+  h += receiptHtml();
+  h += `<div class="word-text${len > 14 ? " xlong" : len > 11 ? " long" : ""}"></div><div class="meaning">${meaningHtml(cur)}</div>`;
+  if (s.status==="picked"){
+    h += `<div class="chosen">${s.sentHtml}<span class="src">${esc(s.label)}</span>
+      <span class="trlab">예문 해석 ${s.translating?'<span class="spin">◌</span>':(aiReady() && s.toeic===undefined ?'<button class="mini retr" id="pk-reTr">다시 해석</button>':"")}</span>
+      <textarea id="pk-trBox" placeholder="${aiReady()?"해석을 입력하거나 AI 해석을 기다리세요":"해석을 직접 입력할 수 있어요"}">${esc(s.translation||"")}</textarea></div>`;
+  } else if (s.status==="skipped"){
+    h += `<div class="chosen skip">건너뛴 단어예요. 예문 칸은 비워서 내보내요.</div>`;
+  } else if (s.status==="kept"){
+    const ex = w.existing || {};
+    h += `<div class="chosen kept"><span class="trlab">Anki에 있는 예문</span><div class="kept-ex">${safeHtml(ex.ex)}</div>${ex.tr ? `<div class="kept-tr">${safeHtml(ex.tr)}</div>` : ""}${ex.src ? `<span class="src">${esc(htmlText(ex.src))}</span>` : ""}<span class="kept-note">새 예문을 고르면 바뀌고, 고르지 않으면 그대로 둬요.</span></div>`;
+  }
+  const canSkip = hasAny(cur) && s.status!=="skipped" && s.status!=="kept";
+  h += `<div class="pane-actions">
+      <button class="btn" id="pk-prev" ${cur===0?"disabled":""}>이전</button>
+      <button class="btn" id="pk-next" ${cur===file.words.length-1?"disabled":""}>다음</button>
+      <span class="grow"></span>
+      ${(s.status==="picked"||s.status==="skipped") ? `<button class="btn" id="pk-reset">${w.existing && w.existing.ex ? "기존 예문으로 되돌리기" : "선택 취소"}</button>` : ""}
+      ${canSkip ? `<button class="btn" id="pk-skip">이 단어 건너뛰기</button>` : ""}
+    </div>
+    <div class="keys"><span><kbd>1</kbd>~<kbd>9</kbd> 고르기</span> · <span><kbd>S</kbd> 건너뛰기</span> · <span><kbd>Z</kbd> 되돌리기</span> · <span><kbd>←</kbd><kbd>→</kbd> 이전·다음</span></div>
+    </div>`;
+  return h;
+}
+
+/* ---- 후보 칸: 키가 있으면 AI 추천이 맨 위, 없으면 노랭이가 위 ---- */
+function candsHtml(){
+  const p = pools[cur], ai = aiSection(cur), toeic = toeicSection(cur);
+  let h = aiReady() ? ai + toeic : toeic + ai;
+  if (!p.total){
+    h += `<div class="empty" data-key="empty">대본에서 이 단어가 쓰인 문장을 찾지 못했어요.<br>예문 칸은 비워서 내보내요.</div>`;
+    if (aiReady() && !meaningParts(cur) && !aiBusy.has(cur)) h += `<div class="actions"><button class="btn" id="pk-aiOne">AI로 품사만 나누기</button></div>`;
+  } else h += srcSection(cur);
+  return h;
+}
+
+/* 같은 단어를 다시 그릴 때(AI 결과 도착 등): 보던 문장이 제자리에 있게, 포커스·입력 위치도 그대로 */
+function captureView(same){
+  const barH = root.querySelector(".bar").offsetHeight || 0;
+  let anchor = null;
+  if (same && window.scrollY > 2){
+    for (const el of $("panel").querySelectorAll("[data-key]")){
+      const r = el.getBoundingClientRect();
+      if (r.height && r.bottom > barH + 4){ anchor = {key: el.dataset.key, top: r.top}; break; }
+    }
+  }
+  const a = document.activeElement; let focus = null, fromCand = false;
+  if (a && a !== document.body && ($("wordPane").contains(a) || $("panel").contains(a))){
+    if (a.id) focus = {id: a.id, ss: a.selectionStart, se: a.selectionEnd};
+    else if (same && a.dataset && a.dataset.key) focus = {key: a.dataset.key};
+    else if (!same && a.closest(".cand")) fromCand = true;
+  }
+  return {anchor, focus, fromCand, paneTop: same ? $("wordPane").scrollTop : 0};
+}
+function restoreView(v){
+  const byKey = key => $("panel").querySelector(`[data-key="${CSS.escape(key)}"]`);
+  if (v.anchor){
+    const el = byKey(v.anchor.key);
+    if (el){ const d = el.getBoundingClientRect().top - v.anchor.top; if (Math.abs(d) > 1) window.scrollBy(0, d); }
+  }
+  $("wordPane").scrollTop = v.paneTop;
+  const el = v.focus ? (v.focus.id ? document.getElementById(v.focus.id) : byKey(v.focus.key))
+                     : (v.fromCand ? $("panel").querySelector(".cand") : null);   // 키보드로 고른 뒤엔 다음 단어의 첫 후보로
+  if (!el || el.disabled) return;
+  el.focus({preventScroll:true});
+  if (v.focus && v.focus.id && typeof v.focus.ss === "number" && el.setSelectionRange){ try { el.setSelectionRange(v.focus.ss, v.focus.se); } catch(e){} }
+}
+/* 보이는 후보 앞에서부터 1~9 번호 (접힌 대본 상자 안은 빼고) */
+function numberCands(){
+  let n = 0;
+  $("panel").querySelectorAll(".cand").forEach(b => {
+    const num = b.querySelector(".num"); if (!num) return;
+    if (n < 9 && !b.closest("details:not([open])")){ n++; num.textContent = n; num.classList.remove("blank"); b.dataset.n = n; b.setAttribute("aria-keyshortcuts", String(n)); }
+    else { num.textContent = ""; num.classList.add("blank"); delete b.dataset.n; b.removeAttribute("aria-keyshortcuts"); }
+  });
+}
+
+function renderPanel(){
+  const w = file.words[cur], p = ensure(cur), s = state[cur];
+  if (s.status==="pending" && !hasAny(cur)) s.status = "none";
+  const same = renderedCur === cur;
+  const view = captureView(same);
+  const pane = $("wordPane"), panel = $("panel");
+  pane.innerHTML = paneHtml();
+  pane.querySelector(".word-text").textContent = w.word;
+  panel.innerHTML = candsHtml();
+  renderedCur = cur;
+  numberCands();
+
+  const skipNow = () => { remember(cur); state[cur] = {status:"skipped", ai: s.ai}; afterChoice(); };
+  panel.querySelectorAll(".cand[data-i]").forEach(b => b.onclick = () => pick(+b.dataset.i));
+  panel.querySelectorAll(".cand[data-t]").forEach(b => b.onclick = () => { remember(cur); pickToeic(cur, +b.dataset.t); afterChoice(); });
+  panel.querySelectorAll(".more").forEach(b => b.onclick = () => { p.offset[b.dataset.ser] = (p.offset[b.dataset.ser] || 0) + PER_SERIES; renderPanel(); });
+  if ($("prev")) $("prev").onclick = () => go(-1);
+  if ($("next")) $("next").onclick = () => go(1);
+  if ($("skip")) $("skip").onclick = skipNow;
+  if ($("aiSkip")) $("aiSkip").onclick = skipNow;
+  if ($("reset")) $("reset").onclick = () => { state[cur] = {status: backStatus(cur), ai: s.ai}; save(); renderList(); renderPanel(); };
+  if ($("aiOne")) $("aiOne").onclick = () => { if (!aiReady()){ toast(aiDenied ? aiErrorText(aiDenied) : "이 화면에서는 Claude를 쓸 수 없어요."); return; } runAI(cur); };
+  if ($("aiMore")) $("aiMore").onclick = () => { p.aiMore = true; renderPanel(); const c = panel.querySelectorAll(".aibox:not(.tbox) .cand")[AI_SHOW]; if (c) c.focus({preventScroll:true}); };
+  if ($("trBox")) $("trBox").oninput = e => { state[cur].translation = e.target.value; save(); };
+  if ($("reTr")) $("reTr").onclick = () => translateOne(cur);
+  if ($("undo")) $("undo").onclick = undoLast;
+  if ($("rGo")) $("rGo").onclick = () => { if (lastAction) go(lastAction.k - cur); };
+  const sb = $("srcBox");
+  if (sb) sb.addEventListener("toggle", () => { p.srcOpen = sb.open; numberCands(); });
+
+  restoreView(view);
+  setTimeout(() => autoAI(cur), 0);
+}
+
+function pick(i){
+  const p = pools[cur], prev = state[cur];
+  remember(cur);
+  const aiPick = prev.ai && prev.ai.picks ? prev.ai.picks.find(x=>x.idx===i) : null;
+  state[cur] = {status:"picked", idx:i, sentHtml: highlight(i,p.re), label: labelOf(i), translation: aiPick ? aiPick.translation : "", ai: prev.ai};
+  const k = cur;
+  afterChoice();
+  if (!aiPick && aiReady()) translateOne(k);
+}
+function afterChoice(){
+  save();
+  const last = cur >= file.words.length - 1;
+  if (!last) cur++;                                   // 고르면 바로 다음 단어로
+  renderList(); renderPanel();
+  if (last) toast(state.some(s => s.status==="pending") ? "마지막 단어예요. 목록에서 아직 안 고른 단어를 확인하세요." : "마지막 단어까지 골랐어요.");
+  window.scrollTo({top:0});
+}
+function go(d){ const j=cur+d; if (j<0||j>=file.words.length) return; cur=j; save(); renderList(); renderPanel(); window.scrollTo({top:0}); }
+
+function toeicStatus(){
+  const el = $("toeicState"); if (!el) return;
+  $("btnToeicAll").disabled = !TOEIC.length;
+  if (!TOEIC.length){ el.textContent = "노랭이 예문이 비어 있어요. 사이드의 대본 DB에서 toeic.js 를 다시 올려 주세요."; return; }
+  if (!file){ el.textContent = ""; $("toeicCount").textContent = `${TOEIC.length.toLocaleString()}개`; return; }
+  const n = pools.filter(p => p.toeic.length).length, kept = state.filter(s => s.status === "kept").length;
+  $("toeicCount").textContent = `${n}/${file.words.length}`;
+  el.textContent = kept ? `기존 예문 ${kept}개는 건너뛰어요.` : "";
+}
+async function fillAllToeic(){
+  const targets = file.words.map((_,k)=>k).filter(k => pools[k].toeic.length && state[k].status !== "picked" && state[k].status !== "kept");
+  const picked = file.words.map((_,k)=>k).filter(k => pools[k].toeic.length && state[k].status === "picked" && state[k].toeic === undefined);
+  let over = false;
+  if (picked.length) over = (await askChoice({title: `이미 대본 예문을 고른 단어가 ${picked.length}개 있어요`, message: "이 단어들도 노랭이 예문으로 바꿀까요?",
+    buttons: [["over", "노랭이로 바꾸기"], ["keep", "고른 예문은 두기", "primary"]]})) === "over";
+  const list = over ? targets.concat(picked) : targets;
+  list.forEach(k => pickToeic(k, pools[k].toeic[0]));
+  save(); renderList(); renderPanel();
+  toast(`${list.length}개 단어를 노랭이 예문으로 채웠어요. 뜻이 여러 개인 단어는 다른 예문으로 바꿀 수 있어요.`);
+}
+
+/* ============ 내보내기 ============ */
+function exportMeaning(k){
+  const mp = meaningParts(k);
+  if (mp) return mp.map(p => `<span class="pos ${POS_CLASS[p.pos]}">${esc(p.pos)}</span>${esc(p.text)}`).join("<br>");
+  return file.words[k].meaning;
+}
+/* ============ 내보내기: 항상 단어 · 발음 · 뜻 · 예문 · 예문해석 · 출처 ============ */
+const FIELDS = ["단어", "발음", "뜻", "예문", "예문해석", "출처"];
+const SOUND_RE = /\[sound:[^\]]*\]/gi;
+/* 덱 이름 → 파일 이름: 파일 이름에는 ':'를 쓸 수 없어서 Anki처럼 '::'를 '__'로 */
+const deckFileName = deck => String(deck || "예문").split("::").map(x => x.replace(/[\\\/:*?"<>|]/g, "_").trim()).join("__");
+function splitSound(word, pron){
+  const w = String(word || ""), p = String(pron || "");
+  const tags = [...(w.match(SOUND_RE) || []), ...(p.match(SOUND_RE) || [])];
+  const uniq = [...new Set(tags)];
+  const extra = p.replace(SOUND_RE, "").trim();              // 발음 필드에 소리 태그 말고 다른 내용이 있으면 살림
+  return {word: w.replace(SOUND_RE, "").replace(/\s+/g, " ").trim(), pron: [extra, ...uniq].filter(Boolean).join(" "), moved: (w.match(SOUND_RE) || []).length > 0};
+}
+/* 내보낼 Anki txt 내용 만들기. opts.indices 가 있으면 그 단어들만 (DAY 저장용) */
+function buildExportText(opts = {}){
+  const only = opts.indices ? new Set(opts.indices) : null;
+  const isPkg = !!file.apkg;
+  const clean = v => String(v).replace(/[\t\r\n]+/g, " ");
+  const deck = isPkg ? file.apkg.deck : $("deck").value.trim();
+  const nt = isPkg ? file.apkg.notetype : $("notetype").value.trim();
+  const out = ["#separator:tab", "#html:true"];
+  if (nt) out.push("#notetype:" + nt);
+  if (isPkg) out.push("#guid column:1", "#columns:guid\t" + FIELDS.join("\t"));
+  else { if (deck) out.push("#deck:" + deck); out.push("#columns:" + FIELDS.join("\t")); }
+  const F = isPkg ? file.apkg.fields : [];
+  const old = (w, name) => { if (!isPkg) return (w.cols && w.cols[name]) || ""; const i = F.indexOf(name); return i >= 0 ? (w.flds[i] || "") : ""; };
+  let picked = 0, moved = 0;
+  file.words.forEach((w, k) => {
+    if (only && !only.has(k)) return;
+    const s = state[k], isPicked = s.status === "picked";
+    const wordRaw = old(w, "단어") || (isPkg ? w.raw.word : w.word);
+    const snd = splitSound(wordRaw, old(w, "발음"));
+    if (snd.moved) moved++;
+    let meaning = old(w, "뜻") || (isPkg ? w.raw.meaning : w.meaning);
+    if (!/class="[^"]*\bpos\b/.test(meaning) && meaningParts(k)) meaning = exportMeaning(k);
+    const row = {
+      "단어": snd.word, "발음": snd.pron, "뜻": meaning,
+      "예문": isPicked ? s.sentHtml : old(w, "예문"),
+      "예문해석": isPicked ? esc(s.translation || "") : old(w, "예문해석"),
+      "출처": isPicked ? s.label : old(w, "출처"),
+    };
+    if (isPicked) picked++;
+    out.push([...(isPkg ? [w.guid] : []), ...FIELDS.map(f => clean(row[f]))].join("\t"));
+  });
+  const missing = isPkg ? FIELDS.filter(f => !F.includes(f)) : [];
+  return {text: out.join("\n") + "\n", name: deckFileName(deck) + ".txt", deck, nt, picked, moved, missing, total: only ? only.size : file.words.length};
+}
+function showGuide(info){
+  $("gName").textContent = info.name;
+  $("gSummary").textContent = `${info.deck} · 카드 ${info.total}개 · 새 예문 ${info.picked}개` + (info.moved ? ` · 발음 옮김 ${info.moved}개` : "");
+  $("gWarn").hidden = !(info.missing && info.missing.length);
+  if (info.missing && info.missing.length) $("gWarn").textContent = `노트 유형에 ${info.missing.join(", ")} 필드가 없어요. Anki에서 필드를 추가하고 순서를 단어 · 발음 · 뜻 · 예문 · 예문해석 · 출처로 맞춘 뒤 가져오세요.`;
+  $("gNotetype").textContent = info.notetype;
+  $("guide").showModal();
+}
+
+
+/* ============ AI (Claude) ============ */
+function applyPick(k, cands, r){
+  const w = file.words[k];
+  const picks = ((r && r.picks) || []).filter(x => cands[x.no-1] !== undefined).slice(0,6)
+    .map(x => ({idx: cands[x.no-1], sense: String(x.sense||""), translation: String(x.translation||"")}));
+  const meaning = validMeaning(r && r.meaning, w.meaning) ? r.meaning.map(p=>({pos:p.pos, text:p.text.trim()})) : null;
+  state[k].ai = {meaning, picks, none: picks.length===0, meaningWarn: !meaning};
+  const s = state[k];
+  if (s.status==="picked" && !s.translation){ const hit = picks.find(p=>p.idx===s.idx); if (hit) s.translation = hit.translation; }
+}
+function aiFailed(k, e){
+  const code = e && e.code;
+  if (code === 'not_granted') aiDenied = code;               // 거절: 이 화면에서는 AI 없이
+  else state[k].ai = {error: aiErrorText(code)};
+}
+async function runAI(k){
+  if (aiBusy.has(k) || !aiReady()) return;
+  const w = file.words[k], cands = aiCandidates(k);
+  aiBusy.add(k); if (k===cur) renderPanel();
+  try { applyPick(k, cands, await askJson(sample, pickPrompt({word: w.word, meaning: w.meaning, blocks: cands.map(i => contextBlock(i, 1))}))); }
+  catch (e) { aiFailed(k, e); }
+  aiBusy.delete(k);
+  save();
+  if (k===cur) renderPanel();
+  renderList();
+}
+async function translateOne(k){
+  const s = state[k], w = file.words[k];
+  if (!aiReady() || s.status!=="picked" || s.toeic !== undefined) return;
+  const shows = () => k===cur || (lastAction && lastAction.k===k);   // 지금 단어이거나 "방금 고른 것" 띠에 보이는 단어
+  s.translating = true; if (shows()) renderPanel();
+  try {
+    const r = await askJson(sample, translatePrompt({word: w.word, meaning: w.meaning, block: contextBlock(s.idx, 2)}));
+    if (state[k].idx === s.idx) s.translation = String((r && r.translation) || "");
+  } catch (e) { if (e && e.code === 'not_granted') aiDenied = e.code; toast(aiErrorText(e && e.code)); }
+  s.translating = false; save();
+  if (shows()) renderPanel();
+}
+/* 전체 추천: 버튼을 눌렀을 때만. 여러 단어를 묶어 차례로, 한도·거절이면 멈추고 다시 시도하지 않음 */
+async function runAll(){
+  if (!aiReady()){ toast(aiDenied ? aiErrorText(aiDenied) : "이 화면에서는 Claude를 쓸 수 없어요."); return; }
+  const idx = file.words.map((_,k)=>k).filter(k => state[k].status !== "kept" && !aiBusy.has(k));
+  idx.forEach(ensure);
+  const todo = idx.filter(k => pools[k].total && !(state[k].ai && !state[k].ai.error));
+  const noEx = idx.filter(k => !pools[k].total && !(state[k].ai && state[k].ai.meaning));
+  const all = todo.concat(noEx);
+  if (!all.length){ $("aiProg").textContent = "모든 단어의 AI 추천이 끝났어요."; return; }
+  const items = all.map(k => { const c = aiCandidates(k); return {k, cands: c, word: file.words[k].word, meaning: file.words[k].meaning, blocks: c.map(i => contextBlock(i, 1))}; });
+  $("btnAiAll").disabled = true;
+  all.forEach(k => aiBusy.add(k)); renderPanel();
+  let done = 0; const total = all.length;
+  const tick = () => $("aiProg").innerHTML = `<span class="spin">◌</span> ${done} / ${total} 처리 중`;
+  tick();
+  const r = await runBatches({sample, batches: packBatches(items), onResult: (it, res) => {
+    aiBusy.delete(it.k);
+    if (res.error) state[it.k].ai = {error: res.error}; else applyPick(it.k, it.cands, res);
+    done++; tick();
+    if (it.k === cur) renderPanel();
+  }});
+  all.forEach(k => aiBusy.delete(k));
+  if (r.stoppedBy === 'not_granted') aiDenied = 'not_granted';
+  save(); renderList(); renderPanel();
+  const errs = all.filter(k => state[k].ai && state[k].ai.error).length;
+  $("aiProg").textContent = r.stoppedBy ? `${done} / ${total} 하고 멈췄어요. ${aiErrorText(r.stoppedBy)}`
+    : errs ? `완료 · ${errs}개는 오류가 났어요. 해당 단어에서 다시 찾기를 누르세요.` : "전체 AI 추천이 끝났어요.";
+  $("btnAiAll").disabled = false;
+}
+
+/* ============ 대본 DB ============ */
+const indexRef = () => dbApi.collection('data/users/' + uid).doc('pickerDb');
+function initDB(r){
+  DB = r.SENTENCE_DB;
+  NORM = DB.rows.map(x => deaccent(x[1]).toLowerCase());
+  SERIES = [...new Set(DB.sources.map(s => s[0]))];
+  SERIES.sort((a, b) => (a === "해리포터") - (b === "해리포터"));   // 해리포터는 예문 후보 중 가장 마지막 순서로
+  TOEIC = r.TOEIC_DB || [];
+  TNORM = TOEIC.map(e => deaccent(e[0]).toLowerCase());
+  dbIndex = r.index || dbIndex;
+  const d = dbIndex && dbIndex.uploadedAt ? new Date(dbIndex.uploadedAt) : null;
+  $("dbInfo").innerHTML = `<b>작품 ${SERIES.length} · 문장 ${DB.rows.length.toLocaleString()}</b><span>노랭이 예문 ${TOEIC.length.toLocaleString()}${d ? ` · ${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} 올림` : ""}</span>`;
+  toeicStatus();
+}
+function showDbUpload(){
+  $("start").hidden = false; $("work").hidden = true;
+  $("dbUp").hidden = false; $("drop").hidden = true; $("deckPick").hidden = true;
+  $("dbCancel").hidden = !DB; $("dbProg").textContent = ""; $("dbState").textContent = "";
+  ["progress","btnNew","btnExport"].forEach(id => $(id).hidden = true);
+}
+function showDeckDrop(){
+  $("dbUp").hidden = true; $("drop").hidden = false; $("deckPick").hidden = true;
+  $("dbState").textContent = `대본 DB 준비됨 · ${SERIES.length}개 작품 · ${DB.rows.length.toLocaleString()}문장`;
+}
+async function loadAndStart(){
+  if (!dbApi || !uid){
+    showDbUpload();
+    $("dbProg").textContent = "claude.ai 에 로그인한 단어복습장에서 열어야 대본 DB를 쓸 수 있어요.";
+    return;
+  }
+  $("dbUp").hidden = true; $("drop").hidden = true;
+  $("dbState").textContent = "대본 DB를 불러오는 중…";
+  try {
+    const r = await loadDb({indexRef: indexRef(), fetchText: blobText, cache});
+    if (!r){ showDbUpload(); return; }
+    initDB(r); showDeckDrop();
+  } catch (e) {
+    console.error(e);
+    $("dbState").textContent = "대본 DB를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.";
+  }
+}
+async function handleDbFiles(files){
+  const list = [...files], sf = list.find(f => /sentences/i.test(f.name)), tf = list.find(f => /toeic/i.test(f.name));
+  if (!sf || !tf){ $("dbProg").textContent = "sentences.js 와 toeic.js 두 파일을 함께 골라 주세요."; return; }
+  if (!assetsApi){ $("dbProg").textContent = "이 화면에서는 파일을 올릴 수 없어요. claude.ai 에서 단어복습장을 열고 다시 해 주세요."; return; }
+  $("dbPick").disabled = true;
+  $("dbProg").textContent = "파일을 읽는 중…";
+  try {
+    const sText = await sf.text(), tText = await tf.text();
+    const index = await uploadDb({assets: assetsApi, indexRef: indexRef(), sentencesText: sText, toeicText: tText,
+      confirmDeleteOld: async () => (await askChoice({title: '옛 DB를 먼저 지우고 올릴까요?', message: '저장 공간이 두 벌을 담기에 모자라요. 올리는 도중에 실패하면 다시 올려야 해요.',
+        buttons: [['no', '취소'], ['yes', '지우고 올리기', 'primary']]})) === 'yes',
+      onProgress: (d, t) => { $("dbProg").textContent = `올리는 중… ${d} / ${t}`; }});
+    const r = {SENTENCE_DB: stripJsWrapper(sText, 'SENTENCE_DB'), TOEIC_DB: stripJsWrapper(tText, 'TOEIC_DB'), index};
+    await cache.put({version: index.version, SENTENCE_DB: r.SENTENCE_DB, TOEIC_DB: r.TOEIC_DB});
+    const had = !!file;
+    initDB(r);
+    if (had) backToStart();                      // 열려 있던 단어의 후보 번호는 옛 DB 기준이라 새로 열어야 맞음
+    showDeckDrop();
+    if (had) toast("대본 DB를 바꿨어요. 단어장 파일을 다시 열어 주세요.");
+  } catch (e) {
+    $("dbProg").textContent = e.code === 'too_big' ? `DB가 저장 공간보다 ${Math.max(1, Math.ceil(e.overBytes / 1048576))}MB 커요.`
+      : e.code === 'cancelled' ? '올리지 않았어요.' : (e.message && /형식/.test(e.message) ? e.message : '올리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.');
+  }
+  $("dbPick").disabled = false;
+}
+
+/* ============ 내보내기 (Anki txt) ============ */
+async function exportFile(){
+  const noTr = state.filter(s => s.status === "picked" && !(s.translation||"").trim()).length;
+  if (noTr && (await askChoice({title: `해석이 없는 예문이 ${noTr}개 있어요`, message: '이대로 내보낼까요?', buttons: [['no', '취소'], ['ok', '내보내기', 'primary']]})) !== 'ok') return;
+  const ex = buildExportText();
+  if (!downloadsApi){ toast("이 화면에서는 파일을 내려받을 수 없어요."); return; }
+  try { await downloadsApi.save({filename: ex.name, data: ex.text}); }
+  catch (e) { if (e && e.code !== 'declined' && e.code !== 'not_granted') toast("파일을 내려받지 못했어요."); return; }
+  showGuide({name: ex.name, total: ex.total, picked: ex.picked, moved: ex.moved, notetype: ex.nt || "(가져오기 화면에서 선택)", deck: ex.deck, missing: ex.missing});
+}
+
+/* ============ 이벤트 ============ */
+function backToStart(){ ++scanToken; file = null; pkg = null; $("work").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; $("dbUp").hidden = true; ["progress","btnNew","btnExport"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; }
+function bindEvents(){
+  try { const v = localStorage.getItem(KEY_STORE + ":auto"); if (v !== null) $("aiAuto").checked = v === "1"; } catch(e){}
+  $("aiAuto").onchange = e => { try{ localStorage.setItem(KEY_STORE + ":auto", e.target.checked ? "1" : "0"); }catch(_){} if (file) renderPanel(); };
+  $("btnAiAll").onclick = () => { if (file) runAll(); else toast("먼저 단어장 파일을 올려주세요."); };
+  $("btnToeicAll").onclick = () => { if (file) fillAllToeic(); else toast("먼저 단어장 파일을 올려주세요."); };
+  root.querySelectorAll("details.fold").forEach(d => {
+    const key = "anki-example-picker:fold:" + d.dataset.fold;
+    try { const v = localStorage.getItem(key); if (v !== null) d.open = v === "1"; } catch(e){}
+    d.addEventListener("toggle", () => { try { localStorage.setItem(key, d.open ? "1" : "0"); } catch(e){} fitWords(); });
+  });
+  $("btnPick").onclick = () => $("fileInput").click();
+  $("fileInput").onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value=""; };
+  $("dbPick").onclick = () => $("dbInput").click();
+  $("dbInput").onchange = e => { if (e.target.files.length) handleDbFiles(e.target.files); e.target.value=""; };
+  $("dbCancel").onclick = () => { if (file) showWork(); else showDeckDrop(); };
+  $("btnDbAgain").onclick = showDbUpload;
+  [["drop", files => { if (DB && files[0]) openFile(files[0]); }], ["dbUp", files => { if (files.length) handleDbFiles(files); }]].forEach(([id, fn]) => {
+    const el = $(id);
+    ["dragenter","dragover"].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.add("over"); }));
+    ["dragleave","drop"].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.remove("over"); }));
+    el.addEventListener("drop", e => fn(e.dataTransfer.files));
+  });
+  $("btnExport").onclick = exportFile;
+  $("btnNew").onclick = backToStart;
+  $("btnOtherFile").onclick = backToStart;
+  $("btnDeckAgain").onclick = () => { if (pkg) showDeckPicker(); };
+  $("btnClose").onclick = close;
+  $("gClose").onclick = () => $("guide").close();
+  $("deck").oninput = () => { if (file && !file.apkg) file.deckName = $("deck").value.trim() || file.deckName; save(); };
+  $("notetype").oninput = save;
+  window.addEventListener("resize", fitWords);
+  /* 단축키: 1~9 고르기 · S 건너뛰기 · Z 되돌리기 · ←/→ 이전·다음 — e.code 로 판단 → 한글 입력 상태(ㄴ, ㅋ)여도 동작 */
+  document.addEventListener("keydown", e => {
+    if (!root || root.hidden || !file || $("work").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || root.querySelector("dialog[open]") || askOpen()) return;
+    const c = e.code, digit = (c.match(/^(?:Digit|Numpad)([1-9])$/) || [])[1];
+    if (e.key==="ArrowLeft"){ e.preventDefault(); go(-1); }
+    else if (e.key==="ArrowRight"){ e.preventDefault(); go(1); }
+    else if (digit){ const b = $("panel").querySelector(`.cand[data-n="${digit}"]`); if (b){ e.preventDefault(); b.click(); } }
+    else if (c==="KeyS"){ const b = $("skip") || $("aiSkip"); if (b){ e.preventDefault(); b.click(); } }
+    else if (c==="KeyZ"){ if (lastAction){ e.preventDefault(); undoLast(); } }
+  });
+  /* 단어 목록: Tab 한 번으로 들어가고 ↑/↓로 움직임 (Enter로 열기) */
+  $("wordList").addEventListener("keydown", e => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const btns = [...$("wordList").querySelectorAll("button")], i = btns.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const j = Math.max(0, Math.min(btns.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+    btns.forEach(b => b.tabIndex = -1); btns[j].tabIndex = 0;
+    btns[j].focus({preventScroll:true}); keepInList($("wordList"), btns[j]);
+  });
+}
+
+/* ============ 열기 · 닫기 ============ */
+function ensureStyle(){
+  if (document.getElementById('pickerStyle')) return;
+  const s = document.createElement('style'); s.id = 'pickerStyle'; s.textContent = PICKER_CSS;
+  document.head.appendChild(s);
+}
+async function open(h){
+  host = h;
+  ensureStyle();
+  if (!root){
+    root = document.createElement('div');
+    root.id = 'picker';
+    root.innerHTML = MARKUP;
+    document.body.appendChild(root);
+  }
+  root.hidden = false;
+  document.documentElement.classList.add('picker-open');
+  window.scrollTo({top: 0});
+  if (!booted){
+    booted = true;
+    bindEvents();
+    const use = n => Promise.resolve(host.use(n)).catch(() => null);
+    [sample, dbApi, assetsApi, downloadsApi] = await Promise.all(['sample', 'db', 'assets', 'downloads'].map(use));
+    const user = await use('user');
+    uid = user ? String(await user.id()) : null;
+  }
+  if (!DB) await loadAndStart();
+}
+async function close(){
+  if (!root) return;
+  root.hidden = true;
+  document.documentElement.classList.remove('picker-open');
+  window.scrollTo({top: 0});
+  if (host && host.onClose) await host.onClose();
+}
+
+return {open, close};
 })();
 window.VocaPicker = VocaPicker;
 
