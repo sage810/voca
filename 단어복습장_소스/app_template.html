@@ -559,7 +559,8 @@ function makeCloudBackend(dbApi, uid){
       await guard(async () => {
         const n = partsOf(d);
         if (!metaOnly) for (let j = 0; j < n; j++) await col.doc('d' + d.id + 'p' + j).set({words: d.words.slice(j * PART_WORDS, (j + 1) * PART_WORDS)});
-        await col.doc('d' + d.id).set({id: d.id, folderId: d.folderId, name: d.name, importedAt: d.importedAt, parts: n, count: d.words.length});
+        await col.doc('d' + d.id).set({id: d.id, folderId: d.folderId, name: d.name, importedAt: d.importedAt, parts: n, count: d.words.length,
+          ...(d.pickerSource ? {pickerSource: d.pickerSource} : {})});        // 예문고르기가 만든 단어장 표시(다시 고르면 이것으로 찾음)
       });
       decks.set(d.id, d);
     },
@@ -593,7 +594,16 @@ const Store = {
   addFolder: async (name, parentId) => { const f = {id:newId(), name, parentId: parentId||null, createdAt:Date.now()}; await backend.putFolder(f); return f.id; },
   allDecks: () => backend.decks(),
   decksOf: async folderId => (await Store.allDecks()).filter(d => d.folderId === folderId),
-  addDeck: async (folderId, name, words) => { const d = {id:newId(), folderId, name, words, importedAt:Date.now()}; await backend.putDeck(d); return d.id; },
+  addDeck: async (folderId, name, words, pickerSource) => {
+    const d = {id:newId(), folderId, name, words, importedAt:Date.now(), ...(pickerSource ? {pickerSource} : {})};
+    await backend.putDeck(d); return d.id;
+  },
+  /* 예문고르기가 같은 DAY 를 다시 저장할 때: 자리·이름은 두고 단어와 출처만 바꾼다 */
+  replaceDeckWords: async (id, words, pickerSource) => {
+    const d = (await Store.allDecks()).find(x => x.id === id);
+    if (!d) throw new Error('단어장을 찾지 못했어요');
+    await backend.putDeck({...d, words, pickerSource, importedAt: Math.max(Date.now(), (d.importedAt || 0) + 1)});
+  },
   deleteDeck: id => backend.delDeck(id),
   renameFolder: async (id, name) => { const f = await Store.folderById(id); if (f) await backend.putFolder({...f, name}); },
   renameDeck: async (id, name) => { const d = (await Store.allDecks()).find(x => x.id === id); if (d) await backend.putDeck({...d, name}, true); },
