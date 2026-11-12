@@ -1238,7 +1238,7 @@ function backupExtra(){
 $('fab').onclick = () => {
   if (!$('fabMenu').hidden) return closeMenu();
   const atRoot = !state.curFolder, hasFolders = !!(state.tree && state.tree.folders.length);
-  const wide = matchMedia('(min-width: 900px)').matches;   // 예문 고르기는 PC 화면에서만
+  const wide = matchMedia('(min-width: 900px) and (pointer: fine)').matches;   // 예문 고르기는 PC 화면에서만
   if (atRoot && !hasFolders && !wide) return askNewFolder();     // 폴더가 하나도 없으면 바로 새 폴더 만들기
   $('menuPick').hidden = !wide;
   $('menuImport').hidden = atRoot;                      // 파일은 폴더 안에서만 가져올 수 있음

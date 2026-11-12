@@ -122,3 +122,41 @@ test('같은 밀리초에 다시 올려도 version 은 늘 새 값 (옛 캐시�
     assert.ok(b.version > a.version);
   } finally { Date.now = realNow; }
 });
+
+// 최종 검토 I1: 실패·중단된 올리기가 저장소에 조각을 남겨 용량을 영영 잡아먹지 않게
+function flakyRef(failSets = 1){
+  const r = fakeRef(), set = r.set;
+  r.set = async d => { if (failSets > 0){ failSets--; throw Object.assign(new Error('db down'), {code: 'network'}); } return set(d); };
+  return r;
+}
+test('목록 문서 쓰기가 실패하면 이번에 올린 조각을 치우고, 다시 올리면 된다', async () => {
+  const probe = fakeAssets(), pref = fakeRef();
+  await uploadDb({assets: probe, indexRef: pref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300});
+  const one = [...probe.store.values()].reduce((a, x) => a + x.size, 0);
+  const assets = fakeAssets({maxBytes: one + Math.floor(one / 2)}), ref = flakyRef(1);
+  await assert.rejects(uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300}));
+  assert.equal(assets.store.size, 0);
+  const idx = await uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300});
+  assert.ok(idx.sentences.length >= 1);
+});
+test('올리는 중 창이 닫혀 남은 조각은 다음 올리기 때 치운다 (pendingRef 에 적어 둔 것만)', async () => {
+  const probe = fakeAssets(), pref = fakeRef();
+  await uploadDb({assets: probe, indexRef: pref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300});
+  const one = [...probe.store.values()].reduce((a, x) => a + x.size, 0);
+  const assets = fakeAssets({maxBytes: one + Math.floor(one / 2)}), ref = fakeRef(), pending = fakeRef();
+  // 올리는 도중에는 올린 조각 id 가 pending 에 적혀 있어야 함
+  const seen = [];
+  await uploadDb({assets, indexRef: fakeRef(), pendingRef: pending, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo,
+    onProgress(i){ seen.push(pending.value ? pending.value.ids.length : 0); }, maxPart: 300});
+  assert.ok(seen.every((n, i) => n === i + 1), '조각마다 pending 에 적힘: ' + seen);
+  assert.equal(pending.value, null, '끝나면 pending 을 지움');
+  // 창이 닫힌 것처럼: 조각은 저장소에 있고 pending 에만 적혀 있음 (목록 문서 없음)
+  const crashed = [...assets.store.keys()];
+  await pending.set({ids: crashed});
+  const other = await assets.upload(new Blob(['{"x":1}'], {type: 'application/json'}));   // 다른 사람·다른 용도 파일은 건드리지 않음
+  const idx = await uploadDb({assets, indexRef: ref, pendingRef: pending, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300});
+  assert.ok(crashed.every(id => !assets.store.has(id)), '남은 조각을 치움');
+  assert.ok(assets.store.has(other.id), '적혀 있지 않은 파일은 그대로');
+  assert.ok(idx.sentences.length >= 1);
+  assert.equal(pending.value, null);
+});

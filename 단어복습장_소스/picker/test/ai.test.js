@@ -74,3 +74,13 @@ test('runBatches: invalid_json 묶음은 오류로 두고 다음 묶음은 계�
   assert.ok(got[0][1].error && got[1][1].error);
   assert.ok(!got[2][1].error);
 });
+
+// 최종 검토 I2: '다시 찾기'·'다시 해석'은 5분 저장된 답을 다시 받지 않게 cache:false
+test('askJson: fresh 면 cache:false, 아니면 기본(저장된 답 재사용 허용)', async () => {
+  const seen = [];
+  const sample = {json: async (p, o) => { seen.push(o); return {}; }};
+  await askJson(sample, 'P', {fresh: true});
+  await askJson(sample, 'P');
+  assert.deepEqual(seen[0], {modelTier: 'default', cache: false});
+  assert.deepEqual(seen[1], {modelTier: 'default'});
+});

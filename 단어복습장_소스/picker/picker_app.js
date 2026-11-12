@@ -31,6 +31,7 @@ const MARKUP = `
       <p>sentences.js 와 toeic.js 를 함께 끌어다 놓거나 골라 주세요. 한 번 올리면 어느 PC에서든 바로 써요.</p>
       <div class="dbup-actions"><button class="btn primary" id="pk-dbPick">파일 고르기</button><button class="btn" id="pk-dbCancel" hidden>취소</button></div>
       <input type="file" id="pk-dbInput" accept=".js" multiple hidden>
+      <p class="space" id="pk-dbSpace"></p>
       <p class="warn">올린 대본은 이 단어복습장을 공유받은 사람도 볼 수 있어요.</p>
       <div class="ai-prog" id="pk-dbProg" role="status"></div>
     </div>
@@ -859,14 +860,14 @@ function renderPanel(){
   if ($("skip")) $("skip").onclick = skipNow;
   if ($("aiSkip")) $("aiSkip").onclick = skipNow;
   if ($("reset")) $("reset").onclick = () => { const k = cur; state[k] = {status: backStatus(k), ai: s.ai}; touched.add(k); save(); renderList(); renderPanel(); checkDay(k); };
-  if ($("aiOne")) $("aiOne").onclick = () => { if (!aiReady()){ toast(aiDenied ? aiErrorText(aiDenied) : "이 화면에서는 Claude를 쓸 수 없어요."); return; } runAI(cur); };
+  if ($("aiOne")) $("aiOne").onclick = () => { if (!aiReady()){ toast(aiDenied ? aiErrorText(aiDenied) : "이 화면에서는 Claude를 쓸 수 없어요."); return; } runAI(cur, !!(state[cur].ai && !state[cur].ai.error)); };   // 이미 받은 답이 있으면 '다시 찾기' → 새로 묻기
   if ($("aiMore")) $("aiMore").onclick = () => { p.aiMore = true; renderPanel(); const c = panel.querySelectorAll(".aibox:not(.tbox) .cand")[AI_SHOW]; if (c) c.focus({preventScroll:true}); };
   if ($("trBox")){
     const k = cur;
     $("trBox").oninput = e => { state[k].translation = e.target.value; touched.add(k); save(); };
     $("trBox").onchange = () => checkDay(k);            // 다 쓰고 나가면(포커스가 떠나면) 저장본에도
   }
-  if ($("reTr")) $("reTr").onclick = () => translateOne(cur);
+  if ($("reTr")) $("reTr").onclick = () => translateOne(cur, true);
   if ($("undo")) $("undo").onclick = undoLast;
   if ($("rGo")) $("rGo").onclick = () => { if (lastAction) go(lastAction.k - cur); };
   const sb = $("srcBox");
@@ -997,24 +998,24 @@ function aiFailed(k, e){
   if (code === 'not_granted') aiDenied = code;               // 거절: 이 화면에서는 AI 없이
   else state[k].ai = {error: aiErrorText(code)};
 }
-async function runAI(k){
+async function runAI(k, fresh){
   if (aiBusy.has(k) || !aiReady()) return;
   const w = file.words[k], cands = aiCandidates(k);
   aiBusy.add(k); if (k===cur) renderPanel();
-  try { applyPick(k, cands, await askJson(sample, pickPrompt({word: w.word, meaning: w.meaning, blocks: cands.map(i => contextBlock(i, 1))}))); }
+  try { applyPick(k, cands, await askJson(sample, pickPrompt({word: w.word, meaning: w.meaning, blocks: cands.map(i => contextBlock(i, 1))}), {fresh})); }
   catch (e) { aiFailed(k, e); }
   aiBusy.delete(k);
   save();
   if (k===cur) renderPanel();
   renderList();
 }
-async function translateOne(k){
+async function translateOne(k, fresh){
   const s = state[k], w = file.words[k];
   if (!aiReady() || s.status!=="picked" || s.toeic !== undefined) return;
   const shows = () => k===cur || (lastAction && lastAction.k===k);   // 지금 단어이거나 "방금 고른 것" 띠에 보이는 단어
   s.translating = true; if (shows()) renderPanel();
   try {
-    const r = await askJson(sample, translatePrompt({word: w.word, meaning: w.meaning, block: contextBlock(s.idx, 2)}));
+    const r = await askJson(sample, translatePrompt({word: w.word, meaning: w.meaning, block: contextBlock(s.idx, 2)}), {fresh});
     if (state[k].idx === s.idx) s.translation = String((r && r.translation) || "");
   } catch (e) { if (e && e.code === 'not_granted') aiDenied = e.code; toast(aiErrorText(e && e.code)); }
   s.translating = false; save();
@@ -1036,14 +1037,17 @@ async function runAll(){
   let done = 0; const total = all.length;
   const tick = () => $("aiProg").innerHTML = `<span class="spin">◌</span> ${done} / ${total} 처리 중`;
   tick();
+  const got = new Set();
   const r = await runBatches({sample, batches: packBatches(items), onResult: (it, res) => {
-    aiBusy.delete(it.k);
+    aiBusy.delete(it.k); got.add(it.k);
     if (res.error) state[it.k].ai = {error: res.error}; else applyPick(it.k, it.cands, res);
     done++; tick();
     if (it.k === cur) renderPanel();
   }});
   all.forEach(k => aiBusy.delete(k));
   if (r.stoppedBy === 'not_granted') aiDenied = 'not_granted';
+  /* 멈췄으면 못 받은 단어에 그 까닭을 남김 → 그 단어를 열어도 저절로 다시 묻지 않고 '다시 시도' 버튼만 */
+  if (r.stoppedBy) all.forEach(k => { if (!got.has(k) && !(state[k].ai && !state[k].ai.error)) state[k].ai = {error: aiErrorText(r.stoppedBy)}; });
   save(); renderList(); renderPanel();
   const errs = all.filter(k => state[k].ai && state[k].ai.error).length;
   $("aiProg").textContent = r.stoppedBy ? `${done} / ${total} 하고 멈췄어요. ${aiErrorText(r.stoppedBy)}`
@@ -1070,6 +1074,18 @@ function showDbUpload(){
   $("dbUp").hidden = false; $("drop").hidden = true; $("deckPick").hidden = true;
   $("dbCancel").hidden = !DB; $("dbProg").textContent = ""; $("dbState").textContent = "";
   ["progress","btnNew","btnExport"].forEach(id => $(id).hidden = true);
+  showSpace();
+}
+/* 올리기 전에 남은 저장 공간 (지금 DB 가 차지한 만큼은 다시 올리면 비워짐) */
+const mb = n => (n / 1048576).toFixed(n < 10 * 1048576 ? 1 : 0);
+async function showSpace(){
+  const el = $("dbSpace"); el.textContent = "";
+  if (!assetsApi) return;
+  try {
+    const {usage} = await assetsApi.list();
+    const mine = dbIndex ? [...(dbIndex.sentences || []), ...(dbIndex.toeic || [])].reduce((n, p) => n + (p.bytes || 0), 0) : 0;
+    el.textContent = `남은 저장 공간 ${mb(Math.max(0, usage.maxBytes - usage.bytes))}MB / 전체 ${mb(usage.maxBytes)}MB` + (mine ? ` · 지금 대본 DB ${mb(mine)}MB` : "");
+  } catch (e) {}
 }
 function showDeckDrop(){
   $("dbUp").hidden = true; $("drop").hidden = false; $("deckPick").hidden = true;
@@ -1100,7 +1116,7 @@ async function handleDbFiles(files){
   $("dbProg").textContent = "파일을 읽는 중…";
   try {
     const sText = await sf.text(), tText = await tf.text();
-    const index = await uploadDb({assets: assetsApi, indexRef: indexRef(), sentencesText: sText, toeicText: tText,
+    const index = await uploadDb({assets: assetsApi, indexRef: indexRef(), pendingRef: dbApi.collection('data/users/' + uid).doc('pickerUpload'), sentencesText: sText, toeicText: tText,
       confirmDeleteOld: async () => (await askChoice({title: '옛 DB를 먼저 지우고 올릴까요?', message: '저장 공간이 두 벌을 담기에 모자라요. 올리는 도중에 실패하면 다시 올려야 해요.',
         buttons: [['no', '취소'], ['yes', '지우고 올리기', 'primary']]})) === 'yes',
       onProgress: (d, t) => { $("dbProg").textContent = `올리는 중… ${d} / ${t}`; }});

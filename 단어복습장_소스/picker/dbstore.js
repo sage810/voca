@@ -44,7 +44,9 @@ const chunkArray = (arr, maxBytes) => chunkItems(arr, '[', '[', ']', maxBytes);
 
 async function deleteAll(assets, list){ for (const p of list) { try { await assets.delete(p.id); } catch (e) {} } }
 
-async function uploadDb({assets, indexRef, sentencesText, toeicText, confirmDeleteOld, onProgress, maxPart = MAX_PART}){
+/* pendingRef(있으면): 올리는 동안 이번에 올린 조각 id 를 적어 두는 문서. 창이 닫히거나 멈춰 목록 문서까지 못 가면
+   다음 올리기 때 거기 적힌 조각만 지운다 (저장소 전체를 훑어 지우지 않음 — 다른 편집자의 파일일 수 있으므로). */
+async function uploadDb({assets, indexRef, pendingRef, sentencesText, toeicText, confirmDeleteOld, onProgress, maxPart = MAX_PART}){
   const db = stripJsWrapper(sentencesText, 'SENTENCE_DB'), toeic = stripJsWrapper(toeicText, 'TOEIC_DB');
   if (!db || !Array.isArray(db.sources) || !Array.isArray(db.rows)) throw new Error('sentences.js 형식이 아니에요');
   if (!Array.isArray(toeic)) throw new Error('toeic.js 형식이 아니에요');
@@ -57,6 +59,12 @@ async function uploadDb({assets, indexRef, sentencesText, toeicText, confirmDele
   const prevVersion = (old && old.version) || 0;
   const oldList = old ? [...(old.sentences || []), ...(old.toeic || [])] : [];
   const oldBytes = oldList.reduce((n, p) => n + (p.bytes || 0), 0);
+  if (pendingRef){                                       // 지난번에 끝나지 못한 올리기의 조각 치우기
+    const ps = await pendingRef.get(), keep = new Set(oldList.map(p => p.id));
+    const left = ps.exists ? ((ps.data() || {}).ids || []).filter(id => !keep.has(id)) : [];
+    if (left.length) await deleteAll(assets, left.map(id => ({id})));
+    if (ps.exists) await pendingRef.delete();
+  }
   const {usage} = await assets.list();
   const free = usage.maxBytes - usage.bytes, freeFiles = usage.maxFiles - usage.files;
   if (need > free || all.length > freeFiles){
@@ -69,20 +77,24 @@ async function uploadDb({assets, indexRef, sentencesText, toeicText, confirmDele
   }
 
   const up = {s: [], t: []};
+  let index;
   try {
     for (let i = 0; i < all.length; i++){
       const [kind, part] = all[i];
       const r = await assets.upload(new Blob([part], {type: 'application/json'}));
       up[kind].push({id: r.id, bytes: r.sizeBytes || utf8Len(part)});
+      if (pendingRef) await pendingRef.set({ids: [...up.s, ...up.t].map(p => p.id)});
       if (onProgress) onProgress(i + 1, all.length);
     }
+    index = {version: Math.max(Date.now(), prevVersion + 1), sentences: up.s, toeic: up.t,   // 같은 밀리초에 다시 올려도 옛 캐시와 겹치지 않게
+      works: new Set(db.sources.map(s => s[0])).size, rows: db.rows.length, toeicCount: toeic.length, uploadedAt: Date.now()};
+    await indexRef.set(index);
   } catch (e) {
-    await deleteAll(assets, [...up.s, ...up.t]);       // 이번에 올린 것만 치우고 옛 목록은 그대로
+    await deleteAll(assets, [...up.s, ...up.t]);       // 이번에 올린 것만 치우고 옛 목록은 그대로 (목록 문서 쓰기 실패도)
+    if (pendingRef) { try { await pendingRef.delete(); } catch (_) {} }
     throw e;
   }
-  const index = {version: Math.max(Date.now(), prevVersion + 1), sentences: up.s, toeic: up.t,   // 같은 밀리초에 다시 올려도 옛 캐시와 겹치지 않게
-    works: new Set(db.sources.map(s => s[0])).size, rows: db.rows.length, toeicCount: toeic.length, uploadedAt: Date.now()};
-  await indexRef.set(index);
+  if (pendingRef) { try { await pendingRef.delete(); } catch (_) {} }
   if (old) await deleteAll(assets, oldList);
   return index;
 }

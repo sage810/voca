@@ -1,6 +1,6 @@
 /* 테스트용 가짜 window.claude — 브라우저 e2e 에서만 addInitScript 로 넣는다(게시물에는 들어가지 않음).
    db · user · assets · sample · downloads 를 메모리에 흉내 내고, 새로고침해도 이어지게 localStorage('__mockClaude')에 남긴다.
-   테스트가 바꿀 수 있는 손잡이: __mock.maxBytes, __mock.failUploadAt(n번째 올리기 실패), __mock.sampleError('rate_limited' 등),
+   테스트가 바꿀 수 있는 손잡이: __mock.maxBytes, __mock.failUploadAt(n번째 올리기 실패), __mock.sampleError('rate_limited' 등), __mock.sampleDelay(ms), __mock.lastSampleOpts(마지막 sample 옵션),
    window.__mockSampleAnswer(prompt) -> 답(JSON 값). /_blob/<id> fetch 는 여기서 답하고 __mock.blobFetches 를 센다. */
 (() => {
   const KEY = '__mockClaude';
@@ -54,8 +54,9 @@
   };
 
   const sample = Object.assign(async () => ({text: '', truncated: false}), {
-    json: async prompt => {
-      st.samples++; persist();
+    json: async (prompt, opts) => {
+      st.samples++; st.lastSampleOpts = opts || null; persist();
+      if (st.sampleDelay) await new Promise(r => setTimeout(r, st.sampleDelay));
       if (st.sampleError) throw {code: st.sampleError, message: st.sampleError};
       return window.__mockSampleAnswer ? window.__mockSampleAnswer(String(prompt)) : {};
     },

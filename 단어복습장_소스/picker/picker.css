@@ -336,6 +336,8 @@ html.picker-open,html.picker-open body{height:auto;min-height:100%}
 /* 대본 DB 올리기 판 */
 #picker .dbup-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #picker .drop .warn{margin:20px auto 0;max-width:420px;padding:8px 12px;border:var(--b-thin);border-radius:10px;background:var(--co1);color:var(--co1-ink);font-size:13px;line-height:1.5}
+#picker .drop .space{margin:14px 0 0;font-size:13px;color:var(--ink-muted)}
+#picker .drop .space:empty{display:none}
 #picker .drop .ai-prog{margin-top:10px;min-height:1.5em}
 /* 화면 안 묻는 창 */
 #picker .ask{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px}

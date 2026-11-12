@@ -75,7 +75,8 @@ function packBatches(items, maxBytes = 200000, maxWords = 6){
   return out;
 }
 
-const askJson = (sample, prompt) => sample.json(prompt, {modelTier: 'default'});
+/* fresh: 사용자가 '다시 찾기'·'다시 해석'을 누른 것 — 5분 안의 같은 질문이라도 저장된 답을 재사용하지 않음 */
+const askJson = (sample, prompt, {fresh} = {}) => sample.json(prompt, fresh ? {modelTier: 'default', cache: false} : {modelTier: 'default'});
 
 const AI_ERRORS = {
   not_granted: 'Claude 사용을 허용하지 않아서 AI 없이 골라요. 페이지를 다시 열면 다시 물어봐요.',
