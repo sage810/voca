@@ -12,8 +12,19 @@ if (process.argv.includes('--latest')){
   html = html.replace('/*__TOKENS__*/', () => tokens).replace('/*__COMPONENTS__*/', () => comps);
 } else {
   const snap = fs.readFileSync(__dirname + '/design_snapshot_2026-10-05.css', 'utf8');
-  html = html.replace('/*__TOKENS__*/\n/*__COMPONENTS__*/', () => snap);
+  html = html.replace(/\/\*__TOKENS__\*\/\r?\n\/\*__COMPONENTS__\*\//, () => snap);   // 윈도우에서 받은 템플릿은 줄 끝이 CRLF
 }
 if (html.includes('/*__TOKENS__*/') || html.includes('/*__COMPONENTS__*/')) throw new Error('디자인 CSS 자리를 채우지 못했어요');
 fs.writeFileSync(__dirname + '/../단어복습장.html', html);
 console.log('built', (html.length/1e6).toFixed(2) + 'MB', process.argv.includes('--latest') ? '(최신 공용 CSS)' : '(10-05 스냅샷)');
+
+/* 예문 고르기(PC) — picker/ 의 파일들을 한 파일로 묶어 dist/picker.js 로. 단어복습장은 넓은 화면에서 들어갈 때 이 파일을 불러온다.
+   게시할 때 files: {"picker.js": "단어복습장_소스/dist/picker.js"} 로 함께 올린다. */
+const P = __dirname + '/picker/';
+const PICKER_FILES = ['apkg.js', 'save_day.js', 'dbstore.js', 'ai.js', 'picker_app.js'];
+const pickerCss = fs.existsSync(P + 'picker.css') ? fs.readFileSync(P + 'picker.css', 'utf8') : '';
+const pickerParts = PICKER_FILES.filter(f => fs.existsSync(P + f)).map(f => `/* ---- ${f} ---- */\n` + fs.readFileSync(P + f, 'utf8'));
+const pickerJs = `/* 빌드 결과물 — 고치려면 단어복습장_소스/picker/ 를 고치고 node build_app.js */\n(function(){\nconst PICKER_CSS = ${JSON.stringify(pickerCss)};\n${pickerParts.join('\n')}\n})();\n`;
+fs.mkdirSync(__dirname + '/dist', {recursive: true});
+fs.writeFileSync(__dirname + '/dist/picker.js', pickerJs);
+console.log('built picker.js', (pickerJs.length/1e3).toFixed(0) + 'KB', '(' + pickerParts.length + '개 파일)');

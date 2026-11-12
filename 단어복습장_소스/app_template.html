@@ -310,6 +310,7 @@ select.msi-field{width:100%;min-height:46px}
     <div id="fabMenu" hidden>
       <div class="dim" id="fabDim"></div>
       <div class="menu">
+        <button id="menuPick" hidden><span>✍️</span>예문 골라 단어장 만들기</button>
         <button id="menuFolder"><span>📁</span>새 폴더 추가</button>
         <button id="menuRename"><span>✏️</span>폴더 이름 수정</button>
         <button id="menuDelete"><span>🗑</span>폴더 삭제</button>
@@ -1237,7 +1238,9 @@ function backupExtra(){
 $('fab').onclick = () => {
   if (!$('fabMenu').hidden) return closeMenu();
   const atRoot = !state.curFolder, hasFolders = !!(state.tree && state.tree.folders.length);
-  if (atRoot && !hasFolders) return askNewFolder();     // 폴더가 하나도 없으면 바로 새 폴더 만들기
+  const wide = matchMedia('(min-width: 900px)').matches;   // 예문 고르기는 PC 화면에서만
+  if (atRoot && !hasFolders && !wide) return askNewFolder();     // 폴더가 하나도 없으면 바로 새 폴더 만들기
+  $('menuPick').hidden = !wide;
   $('menuImport').hidden = atRoot;                      // 파일은 폴더 안에서만 가져올 수 있음
   $('menuRename').hidden = $('menuDelete').hidden = !atRoot;   // 폴더 이름 수정·삭제는 첫 페이지에서
   $('fabMenu').hidden = false;
@@ -1249,6 +1252,29 @@ $('menuFolder').onclick = () => { closeMenu(); askNewFolder(); };
 $('menuRename').onclick = () => { closeMenu(); askRenameFolder(); };
 $('menuDelete').onclick = () => { closeMenu(); askDeleteFolder(); };
 $('menuImport').onclick = () => { closeMenu(); $('fileInput').click(); };
+$('menuPick').onclick = () => { closeMenu(); openPicker(); };
+
+/* ----- 예문 고르기 (PC) — 고르기 코드(picker.js)는 들어갈 때 처음 불러온다(휴대폰은 받지 않음) ----- */
+let pickerLoading = null;
+function loadPickerScript(){
+  if (window.VocaPicker) return Promise.resolve();
+  return pickerLoading || (pickerLoading = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'picker.js';
+    s.onload = () => ok();
+    s.onerror = () => { pickerLoading = null; s.remove(); no(new Error('picker.js 를 불러오지 못함')); };
+    document.head.appendChild(s);
+  }));
+}
+async function openPicker(){
+  try { await loadPickerScript(); }
+  catch (e) { notice('예문 고르기를 열지 못했어요', '인터넷 연결을 확인하고 다시 눌러 주세요.'); return; }
+  window.VocaPicker.open({
+    Store, parseAnkiExport,
+    use: name => (window.claude && window.claude.use) ? window.claude.use(name) : Promise.resolve(null),
+    onClose: () => refreshView(),
+  });
+}
 
 $('fileInput').onchange = () => {
   const f = $('fileInput').files[0];

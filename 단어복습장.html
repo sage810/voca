@@ -565,6 +565,7 @@ select.msi-field{width:100%;min-height:46px}
     <div id="fabMenu" hidden>
       <div class="dim" id="fabDim"></div>
       <div class="menu">
+        <button id="menuPick" hidden><span>✍️</span>예문 골라 단어장 만들기</button>
         <button id="menuFolder"><span>📁</span>새 폴더 추가</button>
         <button id="menuRename"><span>✏️</span>폴더 이름 수정</button>
         <button id="menuDelete"><span>🗑</span>폴더 삭제</button>
@@ -814,7 +815,8 @@ function makeCloudBackend(dbApi, uid){
       await guard(async () => {
         const n = partsOf(d);
         if (!metaOnly) for (let j = 0; j < n; j++) await col.doc('d' + d.id + 'p' + j).set({words: d.words.slice(j * PART_WORDS, (j + 1) * PART_WORDS)});
-        await col.doc('d' + d.id).set({id: d.id, folderId: d.folderId, name: d.name, importedAt: d.importedAt, parts: n, count: d.words.length});
+        await col.doc('d' + d.id).set({id: d.id, folderId: d.folderId, name: d.name, importedAt: d.importedAt, parts: n, count: d.words.length,
+          ...(d.pickerSource ? {pickerSource: d.pickerSource} : {})});        // 예문고르기가 만든 단어장 표시(다시 고르면 이것으로 찾음)
       });
       decks.set(d.id, d);
     },
@@ -848,7 +850,16 @@ const Store = {
   addFolder: async (name, parentId) => { const f = {id:newId(), name, parentId: parentId||null, createdAt:Date.now()}; await backend.putFolder(f); return f.id; },
   allDecks: () => backend.decks(),
   decksOf: async folderId => (await Store.allDecks()).filter(d => d.folderId === folderId),
-  addDeck: async (folderId, name, words) => { const d = {id:newId(), folderId, name, words, importedAt:Date.now()}; await backend.putDeck(d); return d.id; },
+  addDeck: async (folderId, name, words, pickerSource) => {
+    const d = {id:newId(), folderId, name, words, importedAt:Date.now(), ...(pickerSource ? {pickerSource} : {})};
+    await backend.putDeck(d); return d.id;
+  },
+  /* 예문고르기가 같은 DAY 를 다시 저장할 때: 자리·이름은 두고 단어와 출처만 바꾼다 */
+  replaceDeckWords: async (id, words, pickerSource) => {
+    const d = (await Store.allDecks()).find(x => x.id === id);
+    if (!d) throw new Error('단어장을 찾지 못했어요');
+    await backend.putDeck({...d, words, pickerSource, importedAt: Math.max(Date.now(), (d.importedAt || 0) + 1)});
+  },
   deleteDeck: id => backend.delDeck(id),
   renameFolder: async (id, name) => { const f = await Store.folderById(id); if (f) await backend.putFolder({...f, name}); },
   renameDeck: async (id, name) => { const d = (await Store.allDecks()).find(x => x.id === id); if (d) await backend.putDeck({...d, name}, true); },
@@ -1482,7 +1493,9 @@ function backupExtra(){
 $('fab').onclick = () => {
   if (!$('fabMenu').hidden) return closeMenu();
   const atRoot = !state.curFolder, hasFolders = !!(state.tree && state.tree.folders.length);
-  if (atRoot && !hasFolders) return askNewFolder();     // 폴더가 하나도 없으면 바로 새 폴더 만들기
+  const wide = matchMedia('(min-width: 900px)').matches;   // 예문 고르기는 PC 화면에서만
+  if (atRoot && !hasFolders && !wide) return askNewFolder();     // 폴더가 하나도 없으면 바로 새 폴더 만들기
+  $('menuPick').hidden = !wide;
   $('menuImport').hidden = atRoot;                      // 파일은 폴더 안에서만 가져올 수 있음
   $('menuRename').hidden = $('menuDelete').hidden = !atRoot;   // 폴더 이름 수정·삭제는 첫 페이지에서
   $('fabMenu').hidden = false;
@@ -1494,6 +1507,29 @@ $('menuFolder').onclick = () => { closeMenu(); askNewFolder(); };
 $('menuRename').onclick = () => { closeMenu(); askRenameFolder(); };
 $('menuDelete').onclick = () => { closeMenu(); askDeleteFolder(); };
 $('menuImport').onclick = () => { closeMenu(); $('fileInput').click(); };
+$('menuPick').onclick = () => { closeMenu(); openPicker(); };
+
+/* ----- 예문 고르기 (PC) — 고르기 코드(picker.js)는 들어갈 때 처음 불러온다(휴대폰은 받지 않음) ----- */
+let pickerLoading = null;
+function loadPickerScript(){
+  if (window.VocaPicker) return Promise.resolve();
+  return pickerLoading || (pickerLoading = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'picker.js';
+    s.onload = () => ok();
+    s.onerror = () => { pickerLoading = null; s.remove(); no(new Error('picker.js 를 불러오지 못함')); };
+    document.head.appendChild(s);
+  }));
+}
+async function openPicker(){
+  try { await loadPickerScript(); }
+  catch (e) { notice('예문 고르기를 열지 못했어요', '인터넷 연결을 확인하고 다시 눌러 주세요.'); return; }
+  window.VocaPicker.open({
+    Store, parseAnkiExport,
+    use: name => (window.claude && window.claude.use) ? window.claude.use(name) : Promise.resolve(null),
+    onClose: () => refreshView(),
+  });
+}
 
 $('fileInput').onchange = () => {
   const f = $('fileInput').files[0];

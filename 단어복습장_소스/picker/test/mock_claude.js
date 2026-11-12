@@ -1,0 +1,68 @@
+/* 테스트용 가짜 window.claude — 브라우저 e2e 에서만 addInitScript 로 넣는다(게시물에는 들어가지 않음).
+   db · user · assets · sample · downloads 를 메모리에 흉내 내고, 새로고침해도 이어지게 localStorage('__mockClaude')에 남긴다.
+   테스트가 바꿀 수 있는 손잡이: __mock.maxBytes, __mock.failUploadAt(n번째 올리기 실패), __mock.sampleError('rate_limited' 등),
+   window.__mockSampleAnswer(prompt) -> 답(JSON 값). /_blob/<id> fetch 는 여기서 답하고 __mock.blobFetches 를 센다. */
+(() => {
+  const KEY = '__mockClaude';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  const st = Object.assign({docs: {}, assets: {}, downloads: [], samples: 0, blobFetches: 0, maxBytes: 50 * 1024 * 1024, maxFiles: 100}, saved);
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  window.__mock = st;
+  window.__mockPersist = persist;
+  const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+  const bytes = s => new TextEncoder().encode(s).length;
+
+  const docRef = p => ({
+    id: p.split('/').pop(),
+    get: async () => ({id: p.split('/').pop(), exists: p in st.docs, data: () => clone(st.docs[p])}),
+    set: async d => {
+      if (Object.values(d).some(v => v === undefined)) throw {code: 'invalid_argument', message: 'undefined 값'};
+      st.docs[p] = clone(d); persist();
+    },
+    delete: async () => { delete st.docs[p]; persist(); },
+  });
+  const collection = c => ({
+    doc: id => docRef(c + '/' + id),
+    limit: () => ({get: async () => ({docs: Object.keys(st.docs)
+      .filter(p => p.startsWith(c + '/') && !p.slice(c.length + 1).includes('/'))
+      .map(p => ({id: p.slice(c.length + 1), exists: true, data: () => clone(st.docs[p])}))})}),
+  });
+  const db = {collection, doc: docRef};
+  const user = {id: async () => 'u-test', isOwner: () => true, canEdit: () => true};
+
+  const usage = () => ({files: Object.keys(st.assets).length, bytes: Object.values(st.assets).reduce((n, a) => n + a.size, 0), maxFiles: st.maxFiles, maxBytes: st.maxBytes});
+  const assets = {
+    upload: async blob => {
+      if (st.failUploadAt && --st.failUploadAt === 0){ persist(); throw {code: 'network', message: '가짜 올리기 실패'}; }
+      const text = await blob.text(), size = bytes(text), u = usage();
+      if (u.bytes + size > st.maxBytes || u.files + 1 > st.maxFiles) throw {code: 'quota_or_state', message: '가득 참'};
+      const id = (Date.now().toString(16) + Math.random().toString(16).slice(2)).padEnd(32, '0').slice(0, 32);
+      st.assets[id] = {text, size, type: blob.type || 'application/json'}; persist();
+      return {id, url: '/_blob/' + id, sizeBytes: size, contentType: st.assets[id].type};
+    },
+    list: async () => ({assets: Object.entries(st.assets).map(([id, a]) => ({id, url: '/_blob/' + id, contentType: a.type, sizeBytes: a.size, createdAt: ''})), usage: usage()}),
+    delete: async id => { const had = id in st.assets; delete st.assets[id]; persist(); return {deleted: had}; },
+  };
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (url, opts) => {
+    const m = String(url).match(/\/_blob\/([0-9a-z]+)/);
+    if (!m) return realFetch(url, opts);
+    st.blobFetches++; persist();
+    const a = st.assets[m[1]];
+    return a ? new Response(a.text, {status: 200, headers: {'content-type': a.type}}) : new Response('', {status: 404});
+  };
+
+  const sample = Object.assign(async () => ({text: '', truncated: false}), {
+    json: async prompt => {
+      st.samples++; persist();
+      if (st.sampleError) throw {code: st.sampleError, message: st.sampleError};
+      return window.__mockSampleAnswer ? window.__mockSampleAnswer(String(prompt)) : {};
+    },
+    limits: async () => ({maxPromptBytes: 262144}),
+  });
+  const downloads = {save: async ({filename, data}) => { st.downloads.push({filename, size: String(data).length, head: String(data).slice(0, 200)}); persist(); return {saved: true}; }};
+
+  const spaces = {db, user, assets, sample, downloads};
+  window.claude = {use: async name => spaces[name] || null};
+})();
