@@ -750,7 +750,13 @@ const MARKUP = `
 
 /* 화면 안 묻는 창 (아티팩트 안에서는 confirm() 이 막힐 수 있음).
    buttons: [[값, 글자, 'primary'?]], list: [[값, 글자]] (고르는 줄 — 누르면 그 값). Esc·바깥 = null */
-function askChoice({title, message = '', buttons = [], list = []}){
+let askChain = Promise.resolve();
+function askChoice(opts){                 // 한 번에 하나씩 (DAY 두 개가 함께 물어도 앞 창이 덮이지 않게)
+  const p = askChain.then(() => askOnce(opts));
+  askChain = p.catch(() => {});
+  return p;
+}
+function askOnce({title, message = '', buttons = [], list = []}){
   return new Promise(resolve => {
     const box = $("ask");
     $("askTitle").textContent = title;
@@ -763,7 +769,8 @@ function askChoice({title, message = '', buttons = [], list = []}){
     box.querySelector('.ask-dim').onclick = () => done(null);
     document.addEventListener('keydown', onKey, true);
     box.hidden = false;
-    const first = box.querySelector('.ask-row, .btn.primary, [data-v]'); if (first) first.focus();
+    const first = box.querySelector('.ask-row') || box.querySelector('.btn.primary') || box.querySelector('[data-v]');   // 고르는 줄 → 주 버튼 → 아무 버튼 순
+    if (first) first.focus();
   });
 }
 const askOpen = () => !$("ask").hidden;
@@ -811,6 +818,7 @@ let state = [];    // 단어별 {status, idx, sentHtml, label, translation, ai:{
 let pools = [];    // 단어별 {pool:{series:[idx]}, offset, total, re, score:{idx:n}}
 let cur = 0;
 let aiBusy = new Set();
+let touched = new Set();  // 사용자가 직접 바꾼 단어 (고르기·건너뛰기·되돌리기·한 번에 채우기·해석 고치기) — 열기만 한 DAY 는 저장하지 않으려고
 let lastAction = null;   // 방금 고르거나 건너뛴 것 {k, prev} — "방금 고른 것" 띠와 되돌리기(Z)
 let renderedCur = -1;    // 지금 화면에 그려져 있는 단어 (같은 단어를 다시 그릴 때 스크롤·포커스 유지)
 let listCur = -1;        // 단어 목록이 마지막으로 맞춰 둔 단어
@@ -1022,7 +1030,7 @@ function parseFile(name, text){
 }
 function storeKey(){ return "anki-example-picker:" + file.name; }
 function save(){
-  try { localStorage.setItem(storeKey(), JSON.stringify({state, cur, deck:$("deck").value, notetype:$("notetype").value})); } catch(e){}
+  try { localStorage.setItem(storeKey(), JSON.stringify({state, cur, deck:$("deck").value, notetype:$("notetype").value, touched:[...touched]})); } catch(e){}
 }
 function loadSaved(){ try { const v = localStorage.getItem(storeKey()); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
 
@@ -1063,6 +1071,7 @@ function startWork(parsed, deckName, notetypeName){
       return {status: hasAny(k) ? "pending" : "none"};
     });
     state.forEach(s => { delete s.translating; });
+    touched = new Set(ok && Array.isArray(saved.touched) ? saved.touched : []);
     $("deck").value = (saved && saved.deck) || deckName;
     $("notetype").value = (saved && saved.notetype) || notetypeName;
     if (!file.apkg) file.deckName = $("deck").value.trim() || file.deckName;
@@ -1337,12 +1346,13 @@ function autoAI(k){
 }
 
 /* ---- 방금 고른 것 · 되돌리기(Z) ---- */
-function remember(k){ lastAction = {k, prev: state[k]}; }
+function remember(k){ lastAction = {k, prev: state[k]}; touched.add(k); }
 function undoLast(){
   if (!lastAction) return;
   const {k, prev} = lastAction; lastAction = null;
-  state[k] = prev; cur = k; save(); renderList(); renderPanel(); window.scrollTo({top:0});
+  state[k] = prev; cur = k; touched.add(k); save(); renderList(); renderPanel(); window.scrollTo({top:0});
   toast(`'${file.words[k].word}' 되돌렸어요.`);
+  checkDay(k);                                          // 되돌려도 DAY 가 다 정해져 있으면 저장본도 맞춤
 }
 const plainText = h => { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").trim(); };
 function receiptHtml(){
@@ -1457,10 +1467,14 @@ function renderPanel(){
   if ($("next")) $("next").onclick = () => go(1);
   if ($("skip")) $("skip").onclick = skipNow;
   if ($("aiSkip")) $("aiSkip").onclick = skipNow;
-  if ($("reset")) $("reset").onclick = () => { state[cur] = {status: backStatus(cur), ai: s.ai}; save(); renderList(); renderPanel(); };
+  if ($("reset")) $("reset").onclick = () => { const k = cur; state[k] = {status: backStatus(k), ai: s.ai}; touched.add(k); save(); renderList(); renderPanel(); checkDay(k); };
   if ($("aiOne")) $("aiOne").onclick = () => { if (!aiReady()){ toast(aiDenied ? aiErrorText(aiDenied) : "이 화면에서는 Claude를 쓸 수 없어요."); return; } runAI(cur); };
   if ($("aiMore")) $("aiMore").onclick = () => { p.aiMore = true; renderPanel(); const c = panel.querySelectorAll(".aibox:not(.tbox) .cand")[AI_SHOW]; if (c) c.focus({preventScroll:true}); };
-  if ($("trBox")) $("trBox").oninput = e => { state[cur].translation = e.target.value; save(); };
+  if ($("trBox")){
+    const k = cur;
+    $("trBox").oninput = e => { state[k].translation = e.target.value; touched.add(k); save(); };
+    $("trBox").onchange = () => checkDay(k);            // 다 쓰고 나가면(포커스가 떠나면) 저장본에도
+  }
   if ($("reTr")) $("reTr").onclick = () => translateOne(cur);
   if ($("undo")) $("undo").onclick = undoLast;
   if ($("rGo")) $("rGo").onclick = () => { if (lastAction) go(lastAction.k - cur); };
@@ -1481,12 +1495,14 @@ function pick(i){
   if (!aiPick && aiReady()) translateOne(k);
 }
 function afterChoice(){
+  const k = cur;
   save();
   const last = cur >= file.words.length - 1;
   if (!last) cur++;                                   // 고르면 바로 다음 단어로
   renderList(); renderPanel();
   if (last) toast(state.some(s => s.status==="pending") ? "마지막 단어예요. 목록에서 아직 안 고른 단어를 확인하세요." : "마지막 단어까지 골랐어요.");
   window.scrollTo({top:0});
+  checkDay(k);
 }
 function go(d){ const j=cur+d; if (j<0||j>=file.words.length) return; cur=j; save(); renderList(); renderPanel(); window.scrollTo({top:0}); }
 
@@ -1506,9 +1522,10 @@ async function fillAllToeic(){
   if (picked.length) over = (await askChoice({title: `이미 대본 예문을 고른 단어가 ${picked.length}개 있어요`, message: "이 단어들도 노랭이 예문으로 바꿀까요?",
     buttons: [["over", "노랭이로 바꾸기"], ["keep", "고른 예문은 두기", "primary"]]})) === "over";
   const list = over ? targets.concat(picked) : targets;
-  list.forEach(k => pickToeic(k, pools[k].toeic[0]));
+  list.forEach(k => { pickToeic(k, pools[k].toeic[0]); touched.add(k); });
   save(); renderList(); renderPanel();
   toast(`${list.length}개 단어를 노랭이 예문으로 채웠어요. 뜻이 여러 개인 단어는 다른 예문으로 바꿀 수 있어요.`);
+  [...new Set(list.map(k => dayKeyOf(file.words[k], file)))].forEach(key => checkDayKey(key));
 }
 
 /* ============ 내보내기 ============ */
@@ -1542,7 +1559,7 @@ function buildExportText(opts = {}){
   else { if (deck) out.push("#deck:" + deck); out.push("#columns:" + FIELDS.join("\t")); }
   const F = isPkg ? file.apkg.fields : [];
   const old = (w, name) => { if (!isPkg) return (w.cols && w.cols[name]) || ""; const i = F.indexOf(name); return i >= 0 ? (w.flds[i] || "") : ""; };
-  let picked = 0, moved = 0;
+  let picked = 0, moved = 0, withEx = 0;
   file.words.forEach((w, k) => {
     if (only && !only.has(k)) return;
     const s = state[k], isPicked = s.status === "picked";
@@ -1558,10 +1575,11 @@ function buildExportText(opts = {}){
       "출처": isPicked ? s.label : old(w, "출처"),
     };
     if (isPicked) picked++;
+    if (htmlText(row["예문"])) withEx++;
     out.push([...(isPkg ? [w.guid] : []), ...FIELDS.map(f => clean(row[f]))].join("\t"));
   });
   const missing = isPkg ? FIELDS.filter(f => !F.includes(f)) : [];
-  return {text: out.join("\n") + "\n", name: deckFileName(deck) + ".txt", deck, nt, picked, moved, missing, total: only ? only.size : file.words.length};
+  return {text: out.join("\n") + "\n", name: deckFileName(deck) + ".txt", deck, nt, picked, moved, withEx, missing, total: only ? only.size : file.words.length};
 }
 function showGuide(info){
   $("gName").textContent = info.name;
@@ -1610,6 +1628,7 @@ async function translateOne(k){
   } catch (e) { if (e && e.code === 'not_granted') aiDenied = e.code; toast(aiErrorText(e && e.code)); }
   s.translating = false; save();
   if (shows()) renderPanel();
+  if (state[k] === s) checkDay(k, true);               // 해석이 늦게 와도 저장본에 (알림 없이)
 }
 /* 전체 추천: 버튼을 눌렀을 때만. 여러 단어를 묶어 차례로, 한도·거절이면 멈추고 다시 시도하지 않음 */
 async function runAll(){
@@ -1706,6 +1725,69 @@ async function handleDbFiles(files){
       : e.code === 'cancelled' ? '올리지 않았어요.' : (e.message && /형식/.test(e.message) ? e.message : '올리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.');
   }
   $("dbPick").disabled = false;
+}
+
+/* ============ 한 DAY 를 다 고르면 단어복습장에 저장 ============
+   DAY 가 다 정해졌고(isDayReady) 사용자가 그 DAY 에서 무언가 바꿨으면 저장. 같은 출처면 그 단어장을 고치고,
+   처음이면 폴더·단어장을 만든다. 저장은 하나씩 차례로(폴더를 두 번 만들지 않게), 같은 DAY 는 하나로 합쳐 기다린다. */
+let saveChain = Promise.resolve();
+const dayWaiting = new Map();      // 출처 → 줄 서 있는 저장 {quiet}
+function checkDay(k, quiet){
+  if (!file || !file.words[k]) return;
+  checkDayKey(dayKeyOf(file.words[k], file), quiet);
+}
+function checkDayKey(dayKey, quiet){
+  if (!file || !host || !host.Store) return;
+  const idx = dayGroups(file).get(dayKey) || [];
+  if (!isDayReady(idx, state, touched)) return;
+  const f = file, key = daySource(f.sourceName, dayKey), waiting = dayWaiting.get(key);
+  if (waiting){ if (!quiet) waiting.quiet = false; return; }
+  const job = {quiet: !!quiet};
+  dayWaiting.set(key, job);
+  saveChain = saveChain.then(async () => {
+    dayWaiting.delete(key);          // 시작하면 줄에서 빼서, 저장하는 동안 또 바뀌면 한 번 더 줄 서게
+    if (file !== f) return;          // 그사이 다른 파일을 열었으면 그만
+    try { await saveDay(dayKey, job.quiet); }
+    catch (e) { console.error(e); toast((e && e.userMessage) || '단어복습장에 저장하지 못했어요. 다시 골라 주세요.'); }
+  });
+}
+async function saveDay(dayKey, quiet){
+  const idx = dayGroups(file).get(dayKey) || [];
+  if (!isDayReady(idx, state, touched)) return;          // 기다리는 동안 되돌렸으면 저장 안 함
+  const ex = buildExportText({indices: idx, silent: true});
+  const words = host.parseAnkiExport(ex.text);
+  if (!words.length) return;
+  const S = host.Store, source = daySource(file.sourceName, dayKey), path = dayPath(dayKey), name = path[path.length - 1];
+  const [folders, decks] = await Promise.all([S.allFolders(), S.allDecks()]);
+  let plan = planSave({folders, decks, path, source});
+  const notSaved = () => toast(`'${name}' 단어장은 저장하지 않았어요. 단어를 다시 고르면 다시 물어봐요.`);
+  if (plan.kind === 'ambiguous'){
+    const list = await Promise.all(plan.candidates.map(async id => {
+      const f = folders.find(x => x.id === id), inside = folders.filter(x => x.parentId === id).length + decks.filter(d => d.folderId === id).length;
+      return [String(id), (await S.pathOf(f)).map(x => x.name).join(' › ') + ` · 안에 ${inside}개`];
+    }));
+    const v = await askChoice({title: `어느 '${path[0]}' 폴더에 저장할까요?`, message: `'${name}' 단어장을 넣을 폴더를 골라 주세요.`, list, buttons: [['', '취소']]});
+    const top = v && folders.find(x => String(x.id) === v);
+    if (!top){ notSaved(); return; }
+    plan = planSave({folders, decks, path, source, topFolderId: top.id});
+  }
+  let made = true;
+  if (plan.kind === 'conflict'){
+    const v = await askChoice({title: `단어복습장에 이미 '${name}' 단어장이 있어요`,
+      message: '바꾸면 그 단어장의 단어가 지금 고른 것으로 바뀌어요. 따로 만들면 같은 이름 단어장이 하나 더 생겨요.',
+      buttons: [['new', '따로 만들기'], ['replace', '바꾸기', 'primary']]});
+    if (v === 'replace'){ await S.replaceDeckWords(plan.deckId, words, source); made = false; }
+    else if (v === 'new') await S.addDeck(plan.folderId, name, words, source);
+    else { notSaved(); return; }
+  } else if (plan.kind === 'replace'){
+    await S.replaceDeckWords(plan.deckId, words, source); made = false;
+  } else {
+    let pid = plan.parentId;
+    for (const n of plan.makeFolders) pid = await S.addFolder(n, pid);
+    await S.addDeck(pid, plan.name, words, source);
+  }
+  if (made || !quiet) toast(made ? `단어복습장에 '${name}' 단어장을 만들었어요 · 예문 ${ex.withEx}개` : `단어복습장의 '${name}' 단어장을 고쳤어요 · 예문 ${ex.withEx}개`);
+  if (root.hidden && host.onClose) host.onClose();       // 창을 닫은 뒤에 끝난 저장이면 단어복습장 목록도 다시 그림
 }
 
 /* ============ 내보내기 (Anki txt) ============ */
