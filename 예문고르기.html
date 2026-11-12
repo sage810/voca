@@ -12,7 +12,7 @@
 @font-face{font-family:"CookieRun";src:url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/CookieRunOTF-Bold00.woff") format("woff");font-weight:700;font-display:swap}
 
 :root{
-  --ink:#4b3b6b; --ink-muted:#8b7cb8; --ink-soft:#b3a8cc;
+  --ink:#4b3b6b; --ink-muted:#6b5b93; --ink-soft:#b3a8cc; --lav:#d6c4f5;
   --paper:#fffdf7; --canvas:#e7e3f7; --grid:#d8d2ee; --panel:#f7f4fd; --input:#fdf6fa;
   --submit:#9db2f2; --submit-ink:#26224a; --today:#ee9dbf;
   --mark:#fbe6a2; --done:#6fc9b0;
@@ -33,7 +33,9 @@ body{
 }
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--today);outline-offset:2px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+::selection{background:var(--mark);color:var(--ink)}
+input::placeholder,textarea::placeholder{color:var(--ink-muted);opacity:1}
 .tag{display:inline-block;background:var(--ink);color:var(--paper);padding:3px 12px;border-radius:6px;font-size:12px;font-family:var(--f-head);font-weight:700}
 
 /* 버튼: 누르면 그림자 쪽으로 눌리는 스티커 */
@@ -110,13 +112,14 @@ button{cursor:pointer}
 .group-list{padding:10px;display:flex;flex-direction:column;gap:8px}
 .cand{display:block;width:100%;text-align:left;background:var(--paper);border:2px solid var(--grid);border-radius:10px;padding:11px 15px;transition:transform .08s,box-shadow .08s,border-color .08s}
 .cand:hover{border-color:var(--ink);box-shadow:var(--sh-sm)}
-.cand[aria-pressed="true"]{border:var(--b-thin);box-shadow:var(--sh-md);transform:translate(-2px,-2px)}
+.cand:active{transform:translate(2px,2px);box-shadow:none}
+.cand[aria-pressed="true"]{border:var(--b-thin);box-shadow:1px 1px 0 rgba(75,59,107,.35);transform:translate(2px,2px)}
 .cand .s{font-size:16px;line-height:1.6}
 .cand .l{display:block;font-size:12px;color:var(--g-label);margin-top:3px}
 .empty{margin-top:24px;padding:26px;border:2px dashed rgba(75,59,107,.3);border-radius:14px;text-align:center;color:var(--ink-muted)}
 .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
 .keys{font-size:12px;color:var(--ink-muted);margin-top:14px;text-align:right}
-kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var(--b-thin);border-radius:5px;padding:0 5px;box-shadow:2px 2px 0 rgba(75,59,107,.15)}
+kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(--paper);border:var(--b-thin);border-radius:5px;padding:0 5px;box-shadow:2px 2px 0 rgba(75,59,107,.15)}
 
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--paper);border:var(--b-thin);padding:12px 20px;border-radius:11px;font-size:14px;transition:.2s;pointer-events:none;max-width:90vw;box-shadow:var(--sh-md)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -130,8 +133,8 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
 .ai-prog{font-size:12px;color:var(--ink-muted);margin-top:6px;min-height:1em}
 .words .star{font-size:12px;color:#8a7132}
 .pos{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 9px;margin-right:8px;vertical-align:middle;font-family:var(--f-body)}
-.pos-noun{background:#c4d8f7;color:#4f6a96}.pos-verb{background:#d6c4f5;color:#6b559b}.pos-adj{background:#bfe9dd;color:#3d7f6c}
-.pos-adv{background:#fbe6a2;color:#8a7132}.pos-prep{background:#f7bfb2;color:#8a4a3c}.pos-conj{background:#eec6ea;color:#7b3f74}
+.pos-noun{background:#c4d8f7;color:#3e5682}.pos-verb{background:#d6c4f5;color:#574382}.pos-adj{background:#bfe9dd;color:#2c6656}
+.pos-adv{background:#fbe6a2;color:#6e5a22}.pos-prep{background:#f7bfb2;color:#733a2e}.pos-conj{background:#eec6ea;color:#7b3f74}
 .pos-idiom{background:#fffdf7;color:#4b3b6b;box-shadow:inset 0 0 0 1.5px #4b3b6b}
 .meaning .ml{display:block;line-height:1.9}
 .aibox{margin-top:22px;border:var(--b-base);border-radius:14px;overflow:hidden;box-shadow:var(--sh-md);background:var(--paper)}
@@ -144,8 +147,8 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
 .tbox .cnt-t{font-family:var(--f-label);font-size:11px;margin-left:4px}
 .cand .sense{display:inline-block;font-size:12px;background:var(--mark);border-radius:6px;padding:0 8px;margin-left:6px;color:#8a7132;font-family:var(--f-head);font-weight:700}
 .cand .tr{display:block;font-size:14px;color:var(--ink-muted);margin-top:2px}
-.cand .badge{float:right;font-size:12px;color:#8a7132;font-family:var(--f-head);font-weight:700}
-.cand.off{opacity:.55}
+.cand.off{border-style:dashed;background:var(--panel)}
+.cand.off .s{color:var(--ink-muted)}
 .cand.off .l::after{content:" · 뜻과 품사가 달라 보여요"}
 .chosen textarea{width:100%;margin-top:10px;border:var(--b-thin);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:var(--input);resize:vertical;min-height:44px}
 .chosen .retr{margin-left:8px;padding:1px 8px;vertical-align:1px}
@@ -171,22 +174,6 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
 .words-fold .words{border:0;border-radius:0;box-shadow:none;background:var(--panel);min-height:160px;max-height:50vh;overflow-y:auto}
 .words-fold .legend{padding:8px 12px;border-top:2px dashed rgba(75,59,107,.3)}
 
-/* AI 추천 넘기기 */
-.slider{display:flex;align-items:stretch;gap:8px}
-.slider .arrow{flex:none;width:40px;border:var(--b-thin);border-radius:10px;background:var(--paper);font-size:18px;font-weight:700;box-shadow:var(--sh-sm);transition:transform .08s,box-shadow .08s}
-.slider .arrow:active{transform:translate(3px,3px);box-shadow:none}
-.slider .arrow:disabled{opacity:.3;box-shadow:none;cursor:default}
-.slider .slide{flex:1;min-width:0}
-.slider .slide .cand{height:100%}
-.dots{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:8px;font-family:var(--f-label);font-size:11px;color:var(--ink-muted)}
-.dots i{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);display:inline-block;cursor:pointer}
-.dots i.on{background:var(--ink)}
-
-.ai-list{display:flex;flex-direction:column;gap:8px}
-.pager{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:10px;font-family:var(--f-label);font-size:12px;color:var(--ink-muted)}
-.pager .arrow{width:36px;height:30px;border:var(--b-thin);border-radius:9px;background:var(--paper);font-size:15px;font-weight:700;box-shadow:var(--sh-sm);transition:transform .08s,box-shadow .08s}
-.pager .arrow:active{transform:translate(3px,3px);box-shadow:none}
-.pager .arrow:disabled{opacity:.3;box-shadow:none;cursor:default}
 
 /* ================= 색 배치 (design-tokens.json 기준) =================
    배경: canvas + grid (고정)
@@ -196,12 +183,12 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
    상태: 선택함 → callout 2 (초록) · 건너뜀 → callout 1 (살구) · 안내 → callout 3 (하늘)
    주요 버튼: action.submit · 포커스/지금 보는 단어: action.today */
 :root{
-  --rules:#fbe6a2; --rules-ac:#f0c95c; --rules-ink:#8a7132;
-  --time:#c4d8f7;  --time-ac:#7fa9e8;  --time-ink:#4f6a96;
-  --meal:#bfe9dd;  --meal-ac:#6fc9b0;  --meal-ink:#3d7f6c;
+  --rules:#fbe6a2; --rules-ac:#f0c95c; --rules-ink:#6e5a22;
+  --time:#c4d8f7;  --time-ac:#7fa9e8;  --time-ink:#3e5682;
+  --meal:#bfe9dd;  --meal-ac:#6fc9b0;  --meal-ink:#2c6656;
   --sheet:#f9cade; --sheet-ac:#ee9dbf; --sheet-ink:#7b3f74;
-  --co1:#ffe0cc; --co1-ink:#8a5a35; --co2:#d8f0c4; --co2-ink:#4f7a33; --co3:#cfeaf5; --co3-ink:#356b80;
-  --footer:#6b7fa8;
+  --co1:#ffe0cc; --co1-ink:#8a5a35; --co2:#d8f0c4; --co2-ink:#3f6427; --co3:#cfeaf5; --co3-ink:#356b80;
+  --footer:var(--ink-muted);   /* 보조 글자: 크림·모눈 위에서도 4.5:1 이상 (DESIGN.md muted-violet) */
 }
 /* 시작 창: 노랭이 단어장 → 노랑 */
 .drop .win{background:var(--rules)}
@@ -239,7 +226,6 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
 .aibox:not(.tbox) .ai-head{background:var(--time);color:var(--ink);border-bottom:var(--b-base)}
 .aibox:not(.tbox) .ai-head .again{border-color:var(--ink);color:var(--ink);background:var(--paper)}
 .aibox:not(.tbox) .cand .sense{background:var(--time);color:var(--time-ink)}
-.cand .badge{color:var(--time-ink)}
 .aibox .note{color:var(--co3-ink)}
 
 /* 대본 예문 목록: 추천 상자보다 조용하게, 작품 색은 점으로만 */
@@ -263,7 +249,7 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
 
 /* 안내·보조 글자 */
 .empty{background:var(--co3);color:var(--co3-ink);border:2px dashed rgba(53,107,128,.35)}
-.keys,.legend,.ai-prog,.bar .file,.progress,.pager{color:var(--footer)}
+.keys,.legend,.ai-prog,.bar .file,.progress{color:var(--footer)}
 .dbstate{color:var(--footer)}
 .toast{background:var(--ink)}
 
@@ -289,6 +275,7 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
 .kept-ex b{background:linear-gradient(transparent 55%,var(--rules) 55%);padding:0 2px}
 .kept-tr{font-size:14px;color:var(--co3-ink);margin-top:4px}
 .kept-note{display:block;font-size:12px;color:var(--co3-ink);margin-top:8px}
+.chosen.kept .trlab{margin:0 0 4px}
 .chk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px;line-height:1.45;cursor:pointer}
 .chk input{width:auto!important;margin-top:3px;accent-color:var(--ink)}
 .chk em{font-style:normal;font-family:var(--f-label);font-size:11px;color:var(--footer)}
@@ -332,14 +319,82 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
 #deckRows .row+.row{margin-top:6px}
 /* 단어 목록을 크게 쓰므로 사이드는 페이지와 함께 스크롤 (안쪽 스크롤바 없음) */
 .side{position:static;max-height:none;overflow:visible}
-.tbox .ai-head{flex-wrap:wrap;row-gap:4px}
-.tbox .head-note{flex-basis:100%;font-family:var(--f-body);font-weight:400;font-size:12.5px;line-height:1.45;color:var(--rules-ink)}
+
+/* ================= 작업 화면: 단어 칸 + 후보 칸 =================
+   넓은 화면(1200px~): 사이드 | 지금 단어(따라 내려옴) | 후보 문장
+   중간(821~1199px): 사이드 | 단어 위 · 후보 아래 */
+.word-pane{align-self:start}
+.word-pane .body{padding:20px 22px 18px}
+.word-pane .word-text{margin:0;font-size:46px}
+.word-pane .word-text.long{font-size:34px}
+.word-pane .word-text.xlong{font-size:28px}
+.word-pane .meaning{margin-top:14px;font-size:18px}
+.word-pane .keys{text-align:left;line-height:2.1;margin-top:12px}
+.pane-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pane-actions .grow{flex:1}
+.cands{display:flex;flex-direction:column;gap:18px;min-width:0}
+.cands>*{margin-top:0!important}
+.cands:focus{outline:none}
+@media (min-width:1200px){
+  .work{grid-template-columns:240px minmax(300px,350px) minmax(0,1fr);gap:24px;max-width:1480px}
+  .word-pane{position:sticky;top:86px;max-height:calc(100vh - 102px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+}
+@media (min-width:821px) and (max-width:1199px){
+  .work{grid-template-columns:250px minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start}
+  .side{grid-row:1 / span 2}
+  .word-pane,.cands{grid-column:2}
+}
+
+/* 방금 고른 것: 넘어간 뒤에도 무엇을 골랐는지 보이고 바로 되돌릴 수 있게 */
+.receipt{border:var(--b-thin);border-radius:10px;padding:7px 8px 8px 12px;margin-bottom:16px;background:var(--co2);font-size:13px;line-height:1.45}
+.receipt.skipped{background:var(--co1)}
+.receipt .r-top{display:flex;align-items:center;gap:8px;min-height:30px}
+.receipt .r-lab{font-family:var(--f-head);font-weight:700;font-size:12px}
+.receipt .r-go{border:0;background:none;padding:2px 0;font-family:var(--f-display);font-weight:800;font-size:15px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.receipt .r-undo{margin-left:auto;height:30px;display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:0 10px}
+.receipt .r-undo:active{transform:translate(2px,2px)}
+.receipt .r-sent{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.receipt .r-tr{display:block;font-size:12px;color:var(--co2-ink)}
+.receipt.skipped .r-what{color:var(--co1-ink)}
+
+/* 후보: 왼쪽 번호 칸(1~9 키) */
+.cand{display:flex;align-items:flex-start;gap:12px}
+.cand .cb{flex:1;min-width:0}
+.cand .num{flex:none;width:26px;height:26px;margin-top:1px;border:var(--b-thin);border-radius:7px;background:var(--lav);font-family:var(--f-label);font-size:12px;line-height:1;display:grid;place-items:center;color:var(--ink)}
+.cand .num.blank{visibility:hidden}
+.cand[aria-pressed="true"] .num{background:var(--meal-ac)}
+.cand .got{display:inline-block;margin-left:8px;font-family:var(--f-head);font-weight:700;font-size:12px;color:var(--co2-ink)}
+.ai-head .cnt-t,.srcbox .cnt-t{font-family:var(--f-label);font-size:11px;font-weight:400;margin-left:2px}
+.aibox .ai-head .again{padding:4px 12px;min-height:30px}
+.aibox .skel{height:76px;border:2px dashed var(--grid);border-radius:10px;background:var(--panel)}
+.aibox .more-ai{align-self:flex-start;margin:2px 0}
+.word-pane .keys span{white-space:nowrap}
+
+/* 대본 문장: 접는 한 상자 안에 작품별 묶음 */
+.srcbox{border:var(--b-base);border-radius:14px;background:var(--paper);box-shadow:var(--sh-md);overflow:hidden}
+.srcbox>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:var(--panel);font-family:var(--f-head);font-weight:700;font-size:15px}
+.srcbox>summary::-webkit-details-marker{display:none}
+.srcbox>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(-45deg);transition:transform .15s}
+.srcbox[open]>summary::after{transform:rotate(45deg)}
+.srcbox[open]>summary{border-bottom:var(--b-base)}
+.srcbox .hint{font-family:var(--f-body);font-weight:300;font-size:12.5px;color:var(--ink-muted)}
+.srcbox>summary:focus-visible,.fold>summary:focus-visible{outline-offset:-5px}
+.src-body{padding:2px 10px 6px}
+.src-body .group{border:0;border-radius:0;background:none;overflow:visible}
+.src-body .group+.group{border-top:2px dashed rgba(75,59,107,.25)}
+.src-body .group-head{background:none;border-bottom:0;padding:10px 4px 6px}
+.src-body .group-list{padding:0 0 10px}
+.group-head .more{padding:4px 10px;min-height:30px}
+.group-head .more .pg{font-family:var(--f-label);font-size:10px;font-weight:400;margin-left:4px}
+
+.skip-link{position:absolute;left:16px;top:-80px;z-index:20;background:var(--paper);border:var(--b-thin);border-radius:10px;padding:8px 14px;font-family:var(--f-head);font-weight:700;color:var(--ink);box-shadow:var(--sh-sm);text-decoration:none}
+.skip-link:focus{top:12px}
 @media (max-width:820px){
   .work{grid-template-columns:minmax(0,1fr);padding:16px}
   .side{position:static;max-height:none}
   .words-fold .words{max-height:240px}
   .body{padding:22px 18px}
-  .word-text{font-size:38px}
+  .word-text,.word-pane .word-text{font-size:38px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -347,6 +402,7 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
 <script src="toeic.js"></script>
 </head>
 <body>
+<a class="skip-link" href="#panel">후보 문장으로 건너뛰기</a>
 
 <header class="bar">
   <h1>예문 고르기</h1>
@@ -355,7 +411,7 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
   <span class="progress" id="progress" hidden></span>
   <button class="btn" id="btnNew" hidden>다른 파일 열기</button>
   <button class="btn primary" id="btnSend" hidden>단어복습장으로 보내기</button>
-  <button class="btn primary" id="btnExport" hidden>Anki 파일 내려받기</button>
+  <button class="btn" id="btnExport" hidden>Anki 파일 내려받기</button>
 </header>
 
 <!-- 시작 화면 -->
@@ -432,7 +488,8 @@ kbd{font-family:var(--f-label);font-size:11px;background:var(--paper);border:var
     </details>
   </aside>
 
-  <main class="main-card" id="panel"></main>
+  <section class="main-card word-pane" id="wordPane" aria-label="지금 단어"></section>
+  <main class="cands" id="panel" tabindex="-1" aria-label="후보 문장"></main>
 </div>
 
 <dialog class="guide" id="guide">
@@ -800,6 +857,9 @@ let state = [];    // 단어별 {status, idx, sentHtml, label, translation, ai:{
 let pools = [];    // 단어별 {pool:{series:[idx]}, offset, total, re, score:{idx:n}}
 let cur = 0;
 let aiBusy = new Set();
+let lastAction = null;   // 방금 고르거나 건너뛴 것 {k, prev} — "방금 고른 것" 띠와 되돌리기(Z)
+let renderedCur = -1;    // 지금 화면에 그려져 있는 단어 (같은 단어를 다시 그릴 때 스크롤·포커스 유지)
+let listCur = -1;        // 단어 목록이 마지막으로 맞춰 둔 단어
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -877,7 +937,13 @@ function usageScore(normSent, re, wordClean, pos){
   return nounOnly ? ev : -ev;
 }
 
-function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+/* 섞기: 단어마다 같은 순서가 나오게(다시 열어도 "좋은 문장은 셜록 쪽에 있었지"가 그대로) */
+function seedOf(s){ let h = 2166136261; for (const c of String(s)){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) || 1; }
+function shuffle(a, seed){
+  let x = seed || 1;
+  const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a;
+}
 
 /* ============ 노랭이(토익) 예문 DB ============ */
 const TOEIC = window.TOEIC_DB || [];          // [영어, 품사, 뜻, 해석]
@@ -921,7 +987,7 @@ function buildPool(w){
     if (re.test(NORM[i])) { pool[DB.sources[DB.rows[i][0]][0]].push(i); total++; }
   }
   for (const s of SERIES){
-    const withKey = shuffle(pool[s]).map(i => {
+    const withKey = shuffle(pool[s], seedOf(wc + "|" + s)).map(i => {
       const n = DB.rows[i][1].split(" ").length;
       const sc = usageScore(NORM[i], re, wc, pos); score[i] = sc;
       return {i, k: sc*10 + (n>=PREF_MIN && n<=PREF_MAX ? 1 : 0)};
@@ -1112,7 +1178,6 @@ ${CONTEXT_RULE}
       .map(x => ({idx: cands[x.no-1], sense: String(x.sense||""), translation: String(x.translation||"")}));
     const meaning = validMeaning(r.meaning, w.meaning) ? r.meaning.map(p=>({pos:p.pos, text:p.text.trim()})) : null;
     state[k].ai = {meaning, picks, none: picks.length===0, meaningWarn: !meaning};
-    pools[k].aiPos = undefined;
     const s = state[k];
     if (s.status==="picked" && !s.translation){ const hit = picks.find(p=>p.idx===s.idx); if (hit) s.translation = hit.translation; }
   }catch(e){
@@ -1127,7 +1192,8 @@ ${CONTEXT_RULE}
 async function translateOne(k){
   const s = state[k], w = file.words[k];
   if (!apiKey() || s.status!=="picked") return;
-  s.translating = true; if (k===cur) renderPanel();
+  const shows = () => k===cur || (lastAction && lastAction.k===k);   // 지금 단어이거나 "방금 고른 것" 띠에 보이는 단어
+  s.translating = true; if (shows()) renderPanel();
   try{
     const r = await callAI(
 `단어: ${w.word}
@@ -1141,7 +1207,7 @@ ${CONTEXT_RULE}
     if (state[k].idx === s.idx) s.translation = String(r.translation||"");
   }catch(e){ toast(e.message); }
   s.translating = false; save();
-  if (k===cur) renderPanel();
+  if (shows()) renderPanel();
 }
 
 async function runAll(){
@@ -1208,7 +1274,9 @@ function startWork(parsed, deckName, notetypeName){
   $("deckRows").hidden = !!file.apkg; $("deckInfo").hidden = !file.apkg;
   if (file.apkg) $("deckInfo").innerHTML = `<b>${esc(file.apkg.deck)}</b><span>${esc(file.apkg.notetype)} · ${file.words.length}개</span>`;
 
-  $("panel").innerHTML = '<div class="body"><div class="empty">예문을 찾는 중…</div></div>';
+  $("wordPane").innerHTML = "";
+  $("panel").innerHTML = '<div class="empty">예문을 찾는 중…</div>';
+  lastAction = null; renderedCur = -1; listCur = -1;
   const token = ++scanToken;
   setTimeout(() => {
     pools = file.words.map(w => makePool(w));
@@ -1366,15 +1434,28 @@ function fitWords(){
 }
 window.addEventListener("resize", fitWords);
 
+const STATUS_TEXT = {picked:"선택함", skipped:"건너뜀", kept:"기존 예문", none:"예문 없음"};
+/* 목록 안에서만 스크롤 (scrollIntoView 는 페이지 전체를 끌어올려서 읽던 자리가 튐) */
+function keepInList(ul, el){
+  const r = el.getBoundingClientRect(), u = ul.getBoundingClientRect();
+  if (!u.height) return;
+  if (r.top < u.top) ul.scrollTop -= u.top - r.top + 6;
+  else if (r.bottom > u.bottom) ul.scrollTop += r.bottom - u.bottom + 6;
+}
 function renderList(){
-  const ul = $("wordList"); ul.innerHTML = "";
+  const ul = $("wordList"), keepTop = ul.scrollTop;
+  const focusAt = ul.contains(document.activeElement) ? [...ul.querySelectorAll("button")].indexOf(document.activeElement) : -1;
+  ul.innerHTML = "";
   file.words.forEach((w,k) => {
     const li = document.createElement("li");
     const st = state[k].status, ai = state[k].ai;
-    const star = ai && ai.picks && ai.picks.length ? '<span class="star" title="AI 추천 있음">★</span>' : "";
-    li.innerHTML = `<button aria-current="${k===cur}"><i class="dot ${st==="pending"?"":st}"></i><span class="w"></span>${star}<span class="n">${pools[k].scanned ? (pools[k].total||"") : "…"}</span></button>`;
+    const hasAi = ai && ai.picks && ai.picks.length;
+    const star = hasAi ? '<span class="star" aria-hidden="true">★</span>' : "";
+    li.innerHTML = `<button aria-current="${k===cur}" tabindex="${k===cur?0:-1}"><i class="dot ${st==="pending"?"":st}"></i><span class="w"></span>${star}<span class="n">${pools[k].scanned ? (pools[k].total||"") : "…"}</span></button>`;
+    const b = li.querySelector("button");
     li.querySelector(".w").textContent = w.word;
-    li.querySelector("button").onclick = () => { cur=k; save(); renderList(); renderPanel(); };
+    b.setAttribute("aria-label", `${w.word}, ${STATUS_TEXT[st] || "아직"}${hasAi ? ", AI 추천 있음" : ""}`);
+    b.onclick = () => { cur=k; save(); renderList(); renderPanel(); window.scrollTo({top:0}); };
     ul.appendChild(li);
   });
   const done = state.filter(s => s.status==="picked").length, kept = state.filter(s => s.status==="kept").length;
@@ -1382,64 +1463,55 @@ function renderList(){
   $("progress").innerHTML = `선택 <b>${done}</b> · 남음 <b>${left}</b>${kept ? ` · 기존 ${kept}` : ""} · 전체 ${file.words.length}`;
   $("wordCount").textContent = `${done}/${file.words.length}`;
   fitWords();
-  const act = ul.querySelector('[aria-current="true"]'); if (act) act.scrollIntoView({block:"nearest"});
+  ul.scrollTop = keepTop;                                   // 다시 그려도 목록 스크롤은 그대로
+  const btns = ul.querySelectorAll("button");
+  if (focusAt >= 0 && btns[focusAt]) btns[focusAt].focus({preventScroll:true});
+  if (listCur !== cur){                                     // 단어가 바뀌었을 때만 목록을 그 단어로
+    listCur = cur;
+    const act = ul.querySelector('[aria-current="true"]'); if (act) keepInList(ul, act);
+  }
 }
 
+const GOT = '<span class="got">✓ 고른 문장</span>';
 function candHtml(i, p, s, extra){
   const on = s.status==="picked" && s.idx===i;
   const off = !extra && (p.score[i]||0) < 0 ? " off" : "";
-  const aiPick = s.ai && s.ai.picks ? s.ai.picks.find(x=>x.idx===i) : null;
-  const badge = !extra && aiPick ? '<span class="badge">★ AI 추천</span>' : "";
-  let inner = `${badge}<span class="s">${highlight(i,p.re)}</span>`;
+  let inner = `<span class="s">${highlight(i,p.re)}</span>`;
   if (extra) inner += `<span class="tr">${esc(extra.translation)}</span>`;
-  inner += `<span class="l">${esc(labelOf(i))}${extra && extra.sense ? `<span class="sense">${esc(extra.sense)}</span>` : ""}</span>`;
-  return `<button class="cand${off}" data-i="${i}" aria-pressed="${on}">${inner}</button>`;
+  inner += `<span class="l">${esc(labelOf(i))}${extra && extra.sense ? `<span class="sense">${esc(extra.sense)}</span>` : ""}${on ? GOT : ""}</span>`;
+  return `<button class="cand${off}" data-i="${i}" data-key="i:${i}" aria-pressed="${on}"><span class="num" aria-hidden="true"></span><span class="cb">${inner}</span></button>`;
 }
 
-const AI_PER_PAGE = 3;   // 한 쪽에 함께 보여줄 추천 예문 수
-function aiPages(k){ return Math.max(1, Math.ceil(state[k].ai.picks.length / AI_PER_PAGE)); }
-function aiPos(k){   // 지금 보고 있는 쪽 번호(0부터)
-  const p = pools[k], picks = state[k].ai.picks;
-  if (p.aiPos === undefined){ const j = picks.findIndex(x => state[k].status==="picked" && x.idx===state[k].idx); p.aiPos = j < 0 ? 0 : Math.floor(j / AI_PER_PAGE); }
-  return Math.min(p.aiPos, aiPages(k)-1);
-}
-function sliderHtml(k){
-  const picks = state[k].ai.picks, pages = aiPages(k), pg = aiPos(k);
-  const shown = picks.slice(pg*AI_PER_PAGE, (pg+1)*AI_PER_PAGE);
-  return `<div class="ai-list" id="aiSlide">${shown.map(x => candHtml(x.idx, pools[k], state[k], x)).join("")}</div>
-    <div class="pager">
-      <button class="arrow" id="aiPrev" aria-label="이전 쪽" ${pg===0?"disabled":""}>←</button>
-      <span>${pg+1} / ${pages}</span>
-      <button class="arrow" id="aiNext" aria-label="다음 쪽" ${pg===pages-1?"disabled":""}>→</button>
-    </div>`;
-}
-function moveAi(d){
-  const j = aiPos(cur) + d; if (j < 0 || j >= aiPages(cur)) return;
-  pools[cur].aiPos = j; renderPanel();
-}
-
+/* AI 추천: 처음엔 3개(불러오는 동안에도 같은 높이를 잡아 둬서 아래가 덜 밀림), 나머지는 "더 보기" */
+const AI_SHOW = 3;
 function aiSection(k){
   const s = state[k], p = pools[k], ai = s.ai;
   if (!p.total) return "";
-  let head = `<div class="ai-head">★ 뜻에 맞는 예문 (AI)`;
-  let body = "";
-  if (aiBusy.has(k)){
-    body = `<div class="note"><span class="spin">◌</span> 단어장 뜻과 맞는 문장을 고르는 중…</div>`;
+  const waiting = !ai && apiKey() && autoOn();
+  let cls = "aibox", extraHead = "", body = "";
+  if (aiBusy.has(k) || waiting){
+    cls += " loading";
+    body = `<div class="note"><span class="spin">◌</span> ${aiBusy.has(k) ? "단어장 뜻과 맞는 문장을 고르는 중…" : "곧 뜻에 맞는 예문을 찾기 시작해요…"}</div>` + '<div class="skel" aria-hidden="true"></div>'.repeat(AI_SHOW);
   } else if (!ai){
     body = apiKey()
-      ? (autoOn() ? `<div class="note"><span class="spin">◌</span> 곧 뜻에 맞는 예문을 찾기 시작해요…</div>`
-                  : `<div class="note">단어장 뜻과 같은 의미로 쓰인 문장을 AI가 골라줘요.<br><button class="btn primary" id="aiOne">AI로 찾기</button></div>`)
+      ? `<div class="note">단어장 뜻과 같은 의미로 쓰인 문장을 AI가 골라줘요.<br><button class="btn primary" id="aiOne">AI로 찾기</button></div>`
       : `<div class="note">왼쪽에 Upstage API 키를 넣으면 단어장 뜻에 맞는 예문을 AI가 골라줘요. 지금은 품사 규칙으로만 정렬돼 있어요.</div>`;
   } else if (ai.error){
     body = `<div class="note">${esc(ai.error)}<br><button class="btn" id="aiOne">다시 시도</button></div>`;
   } else {
-    head += `<button class="again" id="aiOne">다시 찾기</button>`;
-    body = ai.none
-      ? `<div class="note">단어장 뜻(${esc(file.words[k].meaning)})으로 쓰인 문장이 없어요. 건너뛰는 걸 추천해요.${s.status!=="skipped"?`<br><button class="btn" id="aiSkip">이 단어 건너뛰기</button>`:""}</div>`
-      : sliderHtml(k);
+    extraHead = `${ai.none ? "" : ` <span class="cnt-t">${ai.picks.length}</span>`}<button class="again" id="aiOne">다시 찾기</button>`;
+    if (ai.none){
+      body = `<div class="note">단어장 뜻(${esc(file.words[k].meaning)})으로 쓰인 문장이 없어요. 건너뛰는 걸 추천해요.${s.status!=="skipped"?`<br><button class="btn" id="aiSkip">이 단어 건너뛰기</button>`:""}</div>`;
+    } else {
+      const pickedAt = ai.picks.findIndex(x => s.status==="picked" && x.idx===s.idx);
+      const all = p.aiMore || ai.picks.length <= AI_SHOW + 1 || pickedAt >= AI_SHOW;
+      const shown = all ? ai.picks : ai.picks.slice(0, AI_SHOW);
+      body = shown.map(x => candHtml(x.idx, p, s, x)).join("");
+      if (!all) body += `<button class="btn sm more-ai" id="aiMore">AI 추천 ${ai.picks.length - AI_SHOW}개 더 보기</button>`;
+    }
     if (ai.meaningWarn) body += `<div class="note">품사 나누기 결과가 원래 뜻과 달라서 뜻은 원본 그대로 둘게요.</div>`;
   }
-  return `<div class="aibox">${head}</div><div class="ai-body">${body}</div></div>`;
+  return `<div class="${cls}"><div class="ai-head" data-key="h:ai">★ 뜻에 맞는 예문 (AI)${extraHead}</div><div class="ai-body">${body}</div></div>`;
 }
 
 function toeicSection(k){
@@ -1447,10 +1519,35 @@ function toeicSection(k){
   if (!p.toeic.length) return "";
   const rows = p.toeic.map(j => {
     const e = TOEIC[j], on = s.status==="picked" && s.toeic===j;
-    return `<button class="cand tcand" data-t="${j}" aria-pressed="${on}"><span class="s">${highlightText(e[0], p.re)}</span><span class="tr">${esc(e[3])}</span><span class="l">노랭이<span class="sense">${esc(e[1])} · ${esc(e[2])}</span></span></button>`;
+    return `<button class="cand tcand" data-t="${j}" data-key="t:${j}" aria-pressed="${on}"><span class="num" aria-hidden="true"></span><span class="cb"><span class="s">${highlightText(e[0], p.re)}</span><span class="tr">${esc(e[3])}</span><span class="l">노랭이<span class="sense">${esc(e[1])} · ${esc(e[2])}</span>${on ? GOT : ""}</span></span></button>`;
   }).join("");
-  const note = s.status === "kept" ? `<span class="head-note">Anki에 이미 들어 있는 예문이에요. 아래에서 새 예문을 고르면 바뀌고, 고르지 않으면 그대로 둬요.</span>` : "";
-  return `<div class="aibox tbox"><div class="ai-head">노랭이 예문 <span class="cnt-t">${p.toeic.length}</span>${note}</div><div class="ai-body">${rows}</div></div>`;
+  return `<div class="aibox tbox"><div class="ai-head" data-key="h:toeic">노랭이 예문 <span class="cnt-t">${p.toeic.length}</span></div><div class="ai-body">${rows}</div></div>`;
+}
+
+/* 대본 문장: AI가 이미 위에 보여준 문장은 빼고, 작품별로 한 상자 안에. AI가 고를 예정이면 접어 둠 */
+function srcSection(k){
+  const p = pools[k], s = state[k];
+  const aiSet = new Set(s.ai && s.ai.picks ? s.ai.picks.map(x => x.idx) : []);
+  let groups = "", total = 0, nser = 0;
+  for (const ser of SERIES){
+    const list = aiSet.size ? p.pool[ser].filter(i => !aiSet.has(i)) : p.pool[ser];
+    if (!list.length) continue;
+    nser++; total += list.length;
+    const pages = Math.ceil(list.length / PER_SERIES), pg = Math.floor((p.offset[ser] || 0) / PER_SERIES) % pages;
+    const shown = list.slice(pg * PER_SERIES, pg * PER_SERIES + PER_SERIES);
+    const c = colorOf(ser);
+    groups += `<div class="group" style="--g-head:${c.head};--g-body:${c.body};--g-label:${c.label}">
+      <div class="group-head" data-key="g:${esc(ser)}"><h3>${esc(ser)}</h3><span class="cnt">${list.length}</span>
+      ${pages > 1 ? `<button class="more" data-ser="${esc(ser)}" data-key="m:${esc(ser)}">다른 문장 보기<span class="pg">${pg+1}/${pages}</span></button>` : ""}</div>
+      <div class="group-list">${shown.map(i => candHtml(i, p, s, null)).join("")}</div></div>`;
+  }
+  if (!nser) return "";
+  if (p.srcOpen === undefined){
+    const ai = s.ai, aiComing = apiKey() && !ai && (autoOn() || aiBusy.has(k));
+    p.srcOpen = !(aiComing || aiBusy.has(k) || (ai && ai.picks && ai.picks.length));
+  }
+  const hint = `작품 ${nser}개${aiSet.size ? " · AI 추천 말고 다른 문장" : ""}`;
+  return `<details class="srcbox" id="srcBox" ${p.srcOpen ? "open" : ""}><summary data-key="h:src">대본 문장 <span class="cnt-t">${total}</span><span class="hint">${hint}</span></summary><div class="src-body">${groups}</div></details>`;
 }
 function pickToeic(k, j){
   const prev = state[k], e = TOEIC[j];
@@ -1469,80 +1566,144 @@ function autoAI(k){
   });
 }
 
+/* ---- 방금 고른 것 · 되돌리기(Z) ---- */
+function remember(k){ lastAction = {k, prev: state[k]}; }
+function undoLast(){
+  if (!lastAction) return;
+  const {k, prev} = lastAction; lastAction = null;
+  state[k] = prev; cur = k; save(); renderList(); renderPanel(); window.scrollTo({top:0});
+  toast(`'${file.words[k].word}' 되돌렸어요.`);
+}
+const plainText = h => { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").trim(); };
+function receiptHtml(){
+  const a = lastAction; if (!a || a.k === cur || !file.words[a.k]) return "";
+  const s = state[a.k];
+  if (s.status !== "picked" && s.status !== "skipped") return "";
+  const tr = s.translating ? '<span class="spin">◌</span> 해석 중' : (String(s.translation||"").trim() ? "해석 ✓" : "해석 없음");
+  const body = s.status === "skipped"
+    ? `<span class="r-what">건너뛰었어요</span>`
+    : `<span class="r-what r-sent">${esc(plainText(s.sentHtml))}</span><span class="r-tr">${esc(s.label || "")} · ${tr}</span>`;
+  return `<div class="receipt ${s.status}"><div class="r-top"><span class="r-lab">방금</span><button class="r-go" id="rGo" title="이 단어로 가기">${esc(file.words[a.k].word)}</button><button class="mini r-undo" id="undo">되돌리기 <kbd>Z</kbd></button></div>${body}</div>`;
+}
+
+/* ---- 왼쪽(넓은 화면에선 가운데) 단어 칸: 단어 · 뜻 · 고른 예문 · 이동 ---- */
+function paneHtml(){
+  const w = file.words[cur], s = state[cur], len = w.word.length;
+  let h = `<div class="win"><i></i><i></i><i></i><span class="pos-n">${cur+1} / ${file.words.length}</span></div><div class="body">`;
+  h += receiptHtml();
+  h += `<div class="word-text${len > 14 ? " xlong" : len > 11 ? " long" : ""}"></div><div class="meaning">${meaningHtml(cur)}</div>`;
+  if (s.status==="picked"){
+    h += `<div class="chosen">${s.sentHtml}<span class="src">${esc(s.label)}</span>
+      <span class="trlab">예문 해석 ${s.translating?'<span class="spin">◌</span>':(apiKey() && s.toeic===undefined ?'<button class="mini retr" id="reTr">다시 해석</button>':"")}</span>
+      <textarea id="trBox" placeholder="${apiKey()?"해석을 입력하거나 AI 해석을 기다리세요":"해석을 직접 입력할 수 있어요"}">${esc(s.translation||"")}</textarea></div>`;
+  } else if (s.status==="skipped"){
+    h += `<div class="chosen skip">건너뛴 단어예요. 예문 칸은 비워서 내보내요.</div>`;
+  } else if (s.status==="kept"){
+    const ex = w.existing || {};
+    h += `<div class="chosen kept"><span class="trlab">Anki에 있는 예문</span><div class="kept-ex">${safeHtml(ex.ex)}</div>${ex.tr ? `<div class="kept-tr">${safeHtml(ex.tr)}</div>` : ""}${ex.src ? `<span class="src">${esc(htmlText(ex.src))}</span>` : ""}<span class="kept-note">새 예문을 고르면 바뀌고, 고르지 않으면 그대로 둬요.</span></div>`;
+  }
+  const canSkip = hasAny(cur) && s.status!=="skipped" && s.status!=="kept";
+  h += `<div class="pane-actions">
+      <button class="btn" id="prev" ${cur===0?"disabled":""}>이전</button>
+      <button class="btn" id="next" ${cur===file.words.length-1?"disabled":""}>다음</button>
+      <span class="grow"></span>
+      ${(s.status==="picked"||s.status==="skipped") ? `<button class="btn" id="reset">${w.existing && w.existing.ex ? "기존 예문으로 되돌리기" : "선택 취소"}</button>` : ""}
+      ${canSkip ? `<button class="btn" id="skip">이 단어 건너뛰기</button>` : ""}
+    </div>
+    <div class="keys"><span><kbd>1</kbd>~<kbd>9</kbd> 고르기</span> · <span><kbd>S</kbd> 건너뛰기</span> · <span><kbd>Z</kbd> 되돌리기</span> · <span><kbd>←</kbd><kbd>→</kbd> 이전·다음</span></div>
+    </div>`;
+  return h;
+}
+
+/* ---- 후보 칸: 키가 있으면 AI 추천이 맨 위, 없으면 노랭이가 위 ---- */
+function candsHtml(){
+  const p = pools[cur], ai = aiSection(cur), toeic = toeicSection(cur);
+  let h = apiKey() ? ai + toeic : toeic + ai;
+  if (!p.total){
+    h += `<div class="empty" data-key="empty">대본에서 이 단어가 쓰인 문장을 찾지 못했어요.<br>예문 칸은 비워서 내보내요.</div>`;
+    if (apiKey() && !meaningParts(cur) && !aiBusy.has(cur)) h += `<div class="actions"><button class="btn" id="aiOne">AI로 품사만 나누기</button></div>`;
+  } else h += srcSection(cur);
+  return h;
+}
+
+/* 같은 단어를 다시 그릴 때(AI 결과 도착 등): 보던 문장이 제자리에 있게, 포커스·입력 위치도 그대로 */
+function captureView(same){
+  const barH = document.querySelector(".bar").offsetHeight || 0;
+  let anchor = null;
+  if (same && window.scrollY > 2){
+    for (const el of $("panel").querySelectorAll("[data-key]")){
+      const r = el.getBoundingClientRect();
+      if (r.height && r.bottom > barH + 4){ anchor = {key: el.dataset.key, top: r.top}; break; }
+    }
+  }
+  const a = document.activeElement; let focus = null, fromCand = false;
+  if (a && a !== document.body && ($("wordPane").contains(a) || $("panel").contains(a))){
+    if (a.id) focus = {id: a.id, ss: a.selectionStart, se: a.selectionEnd};
+    else if (same && a.dataset && a.dataset.key) focus = {key: a.dataset.key};
+    else if (!same && a.closest(".cand")) fromCand = true;
+  }
+  return {anchor, focus, fromCand, paneTop: same ? $("wordPane").scrollTop : 0};
+}
+function restoreView(v){
+  const byKey = key => $("panel").querySelector(`[data-key="${CSS.escape(key)}"]`);
+  if (v.anchor){
+    const el = byKey(v.anchor.key);
+    if (el){ const d = el.getBoundingClientRect().top - v.anchor.top; if (Math.abs(d) > 1) window.scrollBy(0, d); }
+  }
+  $("wordPane").scrollTop = v.paneTop;
+  const el = v.focus ? (v.focus.id ? document.getElementById(v.focus.id) : byKey(v.focus.key))
+                     : (v.fromCand ? $("panel").querySelector(".cand") : null);   // 키보드로 고른 뒤엔 다음 단어의 첫 후보로
+  if (!el || el.disabled) return;
+  el.focus({preventScroll:true});
+  if (v.focus && v.focus.id && typeof v.focus.ss === "number" && el.setSelectionRange){ try { el.setSelectionRange(v.focus.ss, v.focus.se); } catch(e){} }
+}
+/* 보이는 후보 앞에서부터 1~9 번호 (접힌 대본 상자 안은 빼고) */
+function numberCands(){
+  let n = 0;
+  $("panel").querySelectorAll(".cand").forEach(b => {
+    const num = b.querySelector(".num"); if (!num) return;
+    if (n < 9 && !b.closest("details:not([open])")){ n++; num.textContent = n; num.classList.remove("blank"); b.dataset.n = n; b.setAttribute("aria-keyshortcuts", String(n)); }
+    else { num.textContent = ""; num.classList.add("blank"); delete b.dataset.n; b.removeAttribute("aria-keyshortcuts"); }
+  });
+}
+
 function renderPanel(){
   const w = file.words[cur], p = ensure(cur), s = state[cur];
   if (s.status==="pending" && !hasAny(cur)) s.status = "none";
-  const panel = $("panel");
-  let html = `
-    <div class="win"><i></i><i></i><i></i><span class="pos-n">${cur+1} / ${file.words.length}</span></div>
-    <div class="body">
-    <div class="head">
-      <div><span class="tag">단어</span><div class="word-text"></div></div>
-      <div class="nav">
-        <button class="btn" id="prev" ${cur===0?"disabled":""}>이전</button>
-        <button class="btn" id="next" ${cur===file.words.length-1?"disabled":""}>다음</button>
-      </div>
-    </div>
-    <div class="meaning">${meaningHtml(cur)}</div>`;
-  if (s.status==="picked"){
-    html += `<div class="chosen">${s.sentHtml}<span class="src">${esc(s.label)}</span>
-      <span class="trlab">예문 해석 ${s.translating?'<span class="spin">◌</span>':(apiKey() && s.toeic===undefined ?'<button class="mini retr" id="reTr">다시 해석</button>':"")}</span>
-      <textarea id="trBox" placeholder="${apiKey()?"해석을 입력하거나 AI 해석을 기다리세요":"해석을 직접 입력할 수 있어요"}">${esc(s.translation||"")}</textarea></div>`;
-  }
-  if (s.status==="skipped") html += `<div class="chosen skip">건너뛴 단어예요. 예문 칸은 비워서 내보내요.</div>`;
+  const same = renderedCur === cur;
+  const view = captureView(same);
+  const pane = $("wordPane"), panel = $("panel");
+  pane.innerHTML = paneHtml();
+  pane.querySelector(".word-text").textContent = w.word;
+  panel.innerHTML = candsHtml();
+  renderedCur = cur;
+  numberCands();
 
-  html += toeicSection(cur);
-  if (!p.total){
-    html += `<div class="empty">대본에서 이 단어가 쓰인 문장을 찾지 못했어요.<br>예문 칸은 비워서 내보내요.</div>`;
-    if (apiKey() && !meaningParts(cur) && !aiBusy.has(cur)) html += `<div class="actions"><button class="btn" id="aiOne">AI로 품사만 나누기</button></div>`;
-  } else {
-    html += aiSection(cur);
-    html += `<div class="groups">`;
-    for (const ser of SERIES){
-      const list = p.pool[ser]; if (!list.length) continue;
-      const start = p.offset[ser] % list.length;
-      const shown = []; for (let k=0;k<Math.min(PER_SERIES,list.length);k++) shown.push(list[(start+k)%list.length]);
-      const c = colorOf(ser);
-      html += `<div class="group" style="--g-head:${c.head};--g-body:${c.body};--g-label:${c.label}"><div class="group-head"><h3>${esc(ser)}</h3><span class="cnt">${list.length}</span>
-        ${list.length>PER_SERIES?`<button class="more" data-ser="${esc(ser)}">다른 문장 보기</button>`:""}</div><div class="group-list">`;
-      html += shown.map(i => candHtml(i, p, s, null)).join("");
-      html += `</div></div>`;
-    }
-    html += `</div>`;
-  }
-  html += `<div class="actions">
-      ${(s.status==="picked"||s.status==="skipped") ? `<button class="btn" id="reset">${w.existing && w.existing.ex ? "기존 예문으로 되돌리기" : "선택 취소"}</button>` : ""}
-      ${hasAny(cur) && s.status!=="skipped" && s.status!=="kept" ? `<button class="btn" id="skip">이 단어 건너뛰기</button>` : ""}
-    </div>
-    <div class="keys"><kbd>←</kbd> <kbd>→</kbd> 이전·다음 단어</div>
-    </div>`;
-  panel.innerHTML = html;
-  panel.querySelector(".word-text").textContent = w.word;
-
+  const skipNow = () => { remember(cur); state[cur] = {status:"skipped", ai: s.ai}; afterChoice(); };
   panel.querySelectorAll(".cand[data-i]").forEach(b => b.onclick = () => pick(+b.dataset.i));
-  setTimeout(() => autoAI(cur), 0);
-  panel.querySelectorAll(".cand[data-t]").forEach(b => b.onclick = () => { pickToeic(cur, +b.dataset.t); afterChoice(); });
-  panel.querySelectorAll(".more").forEach(b => b.onclick = () => { p.offset[b.dataset.ser] += PER_SERIES; renderPanel(); });
+  panel.querySelectorAll(".cand[data-t]").forEach(b => b.onclick = () => { remember(cur); pickToeic(cur, +b.dataset.t); afterChoice(); });
+  panel.querySelectorAll(".more").forEach(b => b.onclick = () => { p.offset[b.dataset.ser] = (p.offset[b.dataset.ser] || 0) + PER_SERIES; renderPanel(); });
   if ($("prev")) $("prev").onclick = () => go(-1);
   if ($("next")) $("next").onclick = () => go(1);
-  if ($("skip")) $("skip").onclick = () => { state[cur] = {status:"skipped", ai: s.ai}; afterChoice(); };
-  if ($("aiSkip")) $("aiSkip").onclick = () => { state[cur] = {status:"skipped", ai: s.ai}; afterChoice(); };
+  if ($("skip")) $("skip").onclick = skipNow;
+  if ($("aiSkip")) $("aiSkip").onclick = skipNow;
   if ($("reset")) $("reset").onclick = () => { state[cur] = {status: backStatus(cur), ai: s.ai}; save(); renderList(); renderPanel(); };
   if ($("aiOne")) $("aiOne").onclick = () => { if (!apiKey()){ toast("먼저 Upstage API 키를 입력하세요."); return; } runAI(cur); };
+  if ($("aiMore")) $("aiMore").onclick = () => { p.aiMore = true; renderPanel(); const c = panel.querySelectorAll(".aibox:not(.tbox) .cand")[AI_SHOW]; if (c) c.focus({preventScroll:true}); };
   if ($("trBox")) $("trBox").oninput = e => { state[cur].translation = e.target.value; save(); };
   if ($("reTr")) $("reTr").onclick = () => translateOne(cur);
-  if ($("aiPrev")) $("aiPrev").onclick = () => moveAi(-1);
-  if ($("aiNext")) $("aiNext").onclick = () => moveAi(1);
-  const sl = $("aiSlide");
-  if (sl){
-    let x0 = null;
-    sl.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive:true});
-    sl.addEventListener("touchend", e => { if (x0===null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40){ sl.dataset.swiped = "1"; moveAi(dx < 0 ? 1 : -1); } });
-  }
+  if ($("undo")) $("undo").onclick = undoLast;
+  if ($("rGo")) $("rGo").onclick = () => { if (lastAction) go(lastAction.k - cur); };
+  const sb = $("srcBox");
+  if (sb) sb.addEventListener("toggle", () => { p.srcOpen = sb.open; numberCands(); });
+
+  restoreView(view);
+  setTimeout(() => autoAI(cur), 0);
 }
 
 function pick(i){
   const p = pools[cur], prev = state[cur];
+  remember(cur);
   const aiPick = prev.ai && prev.ai.picks ? prev.ai.picks.find(x=>x.idx===i) : null;
   state[cur] = {status:"picked", idx:i, sentHtml: highlight(i,p.re), label: labelOf(i), translation: aiPick ? aiPick.translation : "", ai: prev.ai};
   const k = cur;
@@ -1554,7 +1715,7 @@ function afterChoice(){
   const last = cur >= file.words.length - 1;
   if (!last) cur++;                                   // 고르면 바로 다음 단어로
   renderList(); renderPanel();
-  if (last) toast(state.some(s => s.status==="pending") ? "마지막 단어예요. 목록에서 아직 안 고른 단어를 확인하세요." : "마지막 단어까지 골랐어요. Anki 파일을 내려받으세요.");
+  if (last) toast(state.some(s => s.status==="pending") ? "마지막 단어예요. 목록에서 아직 안 고른 단어를 확인하세요." : "마지막 단어까지 골랐어요. 단어복습장으로 보내거나 Anki 파일을 내려받으세요.");
   window.scrollTo({top:0});
 }
 function go(d){ const j=cur+d; if (j<0||j>=file.words.length) return; cur=j; save(); renderList(); renderPanel(); window.scrollTo({top:0}); }
@@ -1710,10 +1871,27 @@ $("btnOtherFile").onclick = backToStart;
 $("btnDeckAgain").onclick = () => { if (pkg) showDeckPicker(); };
 $("gClose").onclick = () => $("guide").close();
 $("deck").oninput = save; $("notetype").oninput = save;
+/* 단축키: 1~9 고르기 · S 건너뛰기 · Z 되돌리기 · ←/→ 이전·다음
+   e.code 로 판단 → 한글 입력 상태(ㄴ, ㅋ)여도 동작 */
 document.addEventListener("keydown", e => {
-  if (!file || $("work").hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  if (e.key==="ArrowLeft") go(-1);
-  if (e.key==="ArrowRight") go(1);
+  if (!file || $("work").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector("dialog[open]")) return;
+  const c = e.code, digit = (c.match(/^(?:Digit|Numpad)([1-9])$/) || [])[1];
+  if (e.key==="ArrowLeft"){ e.preventDefault(); go(-1); }
+  else if (e.key==="ArrowRight"){ e.preventDefault(); go(1); }
+  else if (digit){ const b = $("panel").querySelector(`.cand[data-n="${digit}"]`); if (b){ e.preventDefault(); b.click(); } }
+  else if (c==="KeyS"){ const b = $("skip") || $("aiSkip"); if (b){ e.preventDefault(); b.click(); } }
+  else if (c==="KeyZ"){ if (lastAction){ e.preventDefault(); undoLast(); } }
+});
+/* 단어 목록: Tab 한 번으로 들어가고 ↑/↓로 움직임 (Enter로 열기) */
+$("wordList").addEventListener("keydown", e => {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  const btns = [...$("wordList").querySelectorAll("button")], i = btns.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const j = Math.max(0, Math.min(btns.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+  btns.forEach(b => b.tabIndex = -1); btns[j].tabIndex = 0;
+  btns[j].focus({preventScroll:true}); keepInList($("wordList"), btns[j]);
 });
 </script>
 </body>
