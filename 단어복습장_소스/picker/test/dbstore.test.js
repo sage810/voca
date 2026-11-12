@@ -112,3 +112,13 @@ test('한 벌도 안 들어가면 too_big', async () => {
   await assert.rejects(uploadDb({assets: fakeAssets({maxBytes: 100}), indexRef: fakeRef(), sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmYes, onProgress(){}, maxPart: 300}),
     e => e.code === 'too_big' && e.overBytes > 0);
 });
+
+test('같은 밀리초에 다시 올려도 version 은 늘 새 값 (옛 캐시를 새 DB로 착각하지 않게)', async () => {
+  const realNow = Date.now; Date.now = () => 1000;
+  try {
+    const assets = fakeAssets(), ref = fakeRef();
+    const a = await uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmYes, onProgress(){}});
+    const b = await uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmYes, onProgress(){}});
+    assert.ok(b.version > a.version);
+  } finally { Date.now = realNow; }
+});

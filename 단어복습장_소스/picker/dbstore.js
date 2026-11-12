@@ -54,6 +54,7 @@ async function uploadDb({assets, indexRef, sentencesText, toeicText, confirmDele
 
   const snap = await indexRef.get();
   let old = snap.exists ? snap.data() : null;
+  const prevVersion = (old && old.version) || 0;
   const oldList = old ? [...(old.sentences || []), ...(old.toeic || [])] : [];
   const oldBytes = oldList.reduce((n, p) => n + (p.bytes || 0), 0);
   const {usage} = await assets.list();
@@ -79,7 +80,7 @@ async function uploadDb({assets, indexRef, sentencesText, toeicText, confirmDele
     await deleteAll(assets, [...up.s, ...up.t]);       // 이번에 올린 것만 치우고 옛 목록은 그대로
     throw e;
   }
-  const index = {version: Date.now(), sentences: up.s, toeic: up.t,
+  const index = {version: Math.max(Date.now(), prevVersion + 1), sentences: up.s, toeic: up.t,   // 같은 밀리초에 다시 올려도 옛 캐시와 겹치지 않게
     works: new Set(db.sources.map(s => s[0])).size, rows: db.rows.length, toeicCount: toeic.length, uploadedAt: Date.now()};
   await indexRef.set(index);
   if (old) await deleteAll(assets, oldList);
