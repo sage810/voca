@@ -305,6 +305,306 @@ APKG.read = async function(buf){
 
 if (typeof module !== 'undefined') module.exports = {APKG};
 
+/* ---- save_day.js ---- */
+/* ============ DAY 묶기 · 저장 위치 정하기 (화면·저장소와 무관한 순수 함수) ============
+   한 DAY = 단어 덱 경로의 마지막 덱(apkg) 또는 파일 하나(txt). DAY 가 다 정해지면 단어복습장 단어장 하나가 된다. */
+const DAY_DONE = new Set(['picked', 'skipped', 'kept', 'none']);
+
+const dayKeyOf = (w, file) => file.apkg ? w.deck : file.deckName;
+
+function dayGroups(file){
+  const m = new Map();
+  file.words.forEach((w, k) => { const key = dayKeyOf(w, file); if (!m.has(key)) m.set(key, []); m.get(key).push(k); });
+  return m;
+}
+
+/* 모두 정해졌고, 사용자가 이 DAY 에서 직접 바꾼 단어가 하나라도 있을 때만 (덱을 열기만 해서는 저장 안 함) */
+const isDayReady = (idx, state, touched) => idx.every(k => DAY_DONE.has(state[k].status)) && idx.some(k => touched.has(k));
+
+function dayPath(dayKey){
+  const parts = String(dayKey || '').split('::').map(s => s.trim()).filter(Boolean);
+  return parts.length > 1 ? parts : ['가져온 단어장', parts[0] || '단어장'];
+}
+
+const daySource = (sourceName, dayKey) => `${sourceName} › ${dayKey}`;
+
+/* 어디에 저장할지: replace(같은 출처) · ambiguous(맨 위 폴더 이름이 여러 곳) · conflict(같은 이름, 다른 출처) · create */
+function planSave({folders, decks, path, source, topFolderId}){
+  const same = decks.find(d => d.pickerSource === source);
+  if (same) return {kind: 'replace', deckId: same.id};
+  const name = path[path.length - 1], dirs = path.slice(0, -1);
+  let parentId = null, i = 0;
+  if (dirs.length){
+    let top;
+    if (topFolderId != null) top = folders.find(f => f.id === topFolderId);
+    else {
+      const hits = folders.filter(f => f.name === dirs[0]);
+      if (hits.length > 1) return {kind: 'ambiguous', candidates: hits.map(f => f.id)};
+      top = hits[0];
+    }
+    if (top){
+      parentId = top.id; i = 1;
+      for (; i < dirs.length; i++){
+        const child = folders.find(f => (f.parentId ?? null) === parentId && f.name === dirs[i]);
+        if (!child) break;
+        parentId = child.id;
+      }
+    }
+  }
+  const makeFolders = dirs.slice(i);
+  if (!makeFolders.length){
+    const clash = decks.find(d => d.folderId === parentId && d.name === name && d.pickerSource !== source);
+    if (clash) return {kind: 'conflict', deckId: clash.id, folderId: parentId};
+  }
+  return {kind: 'create', parentId, makeFolders, name};
+}
+
+if (typeof module !== 'undefined') module.exports = {dayKeyOf, dayGroups, isDayReady, dayPath, daySource, planSave};
+
+/* ---- dbstore.js ---- */
+/* ============ 대본 DB 올리기 · 불러오기 ============
+   sentences.js · toeic.js 를 JSON 조각(≤ 19MiB)으로 나눠 아티팩트 저장소(assets)에 올리고,
+   조각 목록을 db 문서(data/users/<id>/pickerDb)에 적는다. 저장소 파일은 fetch 로만 읽는다(스크립트로 실행하지 않음).
+   불러온 DB 는 그 PC 브라우저(IndexedDB)에 캐시해 다음엔 받지 않는다. */
+const MAX_PART = 19 * 1024 * 1024;
+
+function utf8Len(s){
+  let n = 0;
+  for (let i = 0; i < s.length; i++){
+    const c = s.charCodeAt(i);
+    if (c < 0x80) n += 1;
+    else if (c < 0x800) n += 2;
+    else if (c >= 0xd800 && c <= 0xdbff){ n += 4; i++; }
+    else n += 3;
+  }
+  return n;
+}
+const codeError = (code, extra) => Object.assign(new Error(code), {code}, extra || {});
+
+function stripJsWrapper(text, varName){
+  const file = varName === 'SENTENCE_DB' ? 'sentences.js' : 'toeic.js';
+  const t = String(text).replace(/^﻿/, '').trim();
+  const head = 'window.' + varName + '=';
+  if (!t.startsWith(head)) throw new Error(`${file} 형식이 아니에요`);
+  try { return JSON.parse(t.slice(head.length).replace(/;\s*$/, '')); }
+  catch (e) { throw new Error(`${file} 형식이 아니에요`); }
+}
+
+/* 조각 하나 = head + 항목들(쉼표로) + tail. 항목을 차례로 담다가 maxBytes 를 넘기 직전에 끊는다 */
+function chunkItems(items, firstHead, head, tail, maxBytes){
+  const out = []; let buf = [], size = 0, h = firstHead;
+  const flush = () => { out.push(h + buf.join(',') + tail); buf = []; h = head; };
+  size = utf8Len(h) + utf8Len(tail);
+  for (const it of items){
+    const s = JSON.stringify(it), b = utf8Len(s) + (buf.length ? 1 : 0);
+    if (buf.length && size + b > maxBytes){ flush(); size = utf8Len(h) + utf8Len(tail); }
+    buf.push(s); size += utf8Len(s) + (buf.length > 1 ? 1 : 0);
+  }
+  if (buf.length || !out.length) flush();
+  return out;
+}
+const chunkSentences = (db, maxBytes) => chunkItems(db.rows, '{"sources":' + JSON.stringify(db.sources) + ',"rows":[', '{"rows":[', ']}', maxBytes);
+const chunkArray = (arr, maxBytes) => chunkItems(arr, '[', '[', ']', maxBytes);
+
+async function deleteAll(assets, list){ for (const p of list) { try { await assets.delete(p.id); } catch (e) {} } }
+
+async function uploadDb({assets, indexRef, sentencesText, toeicText, confirmDeleteOld, onProgress, maxPart = MAX_PART}){
+  const db = stripJsWrapper(sentencesText, 'SENTENCE_DB'), toeic = stripJsWrapper(toeicText, 'TOEIC_DB');
+  if (!db || !Array.isArray(db.sources) || !Array.isArray(db.rows)) throw new Error('sentences.js 형식이 아니에요');
+  if (!Array.isArray(toeic)) throw new Error('toeic.js 형식이 아니에요');
+  const sParts = chunkSentences(db, maxPart), tParts = chunkArray(toeic, maxPart);
+  const all = [...sParts.map(p => ['s', p]), ...tParts.map(p => ['t', p])];
+  const need = all.reduce((n, [, p]) => n + utf8Len(p), 0);
+
+  const snap = await indexRef.get();
+  let old = snap.exists ? snap.data() : null;
+  const oldList = old ? [...(old.sentences || []), ...(old.toeic || [])] : [];
+  const oldBytes = oldList.reduce((n, p) => n + (p.bytes || 0), 0);
+  const {usage} = await assets.list();
+  const free = usage.maxBytes - usage.bytes, freeFiles = usage.maxFiles - usage.files;
+  if (need > free || all.length > freeFiles){
+    if (need <= free + oldBytes && all.length <= freeFiles + oldList.length){
+      if (!(await confirmDeleteOld(need, free))) throw codeError('cancelled');
+      await deleteAll(assets, oldList);
+      await indexRef.delete();
+      old = null;
+    } else throw codeError('too_big', {needBytes: need, maxBytes: usage.maxBytes, overBytes: need - (free + oldBytes)});
+  }
+
+  const up = {s: [], t: []};
+  try {
+    for (let i = 0; i < all.length; i++){
+      const [kind, part] = all[i];
+      const r = await assets.upload(new Blob([part], {type: 'application/json'}));
+      up[kind].push({id: r.id, bytes: r.sizeBytes || utf8Len(part)});
+      if (onProgress) onProgress(i + 1, all.length);
+    }
+  } catch (e) {
+    await deleteAll(assets, [...up.s, ...up.t]);       // 이번에 올린 것만 치우고 옛 목록은 그대로
+    throw e;
+  }
+  const index = {version: Date.now(), sentences: up.s, toeic: up.t,
+    works: new Set(db.sources.map(s => s[0])).size, rows: db.rows.length, toeicCount: toeic.length, uploadedAt: Date.now()};
+  await indexRef.set(index);
+  if (old) await deleteAll(assets, oldList);
+  return index;
+}
+
+async function loadDb({indexRef, fetchText, cache}){
+  const snap = await indexRef.get();
+  if (!snap.exists) return null;
+  const index = snap.data();
+  const c = await cache.get().catch(() => null);
+  if (c && c.version === index.version) return {SENTENCE_DB: c.SENTENCE_DB, TOEIC_DB: c.TOEIC_DB, index};
+  let sources = [], rows = [], toeic = [];
+  for (const p of index.sentences){
+    const o = JSON.parse(await fetchText(p.id));
+    if (o.sources) sources = o.sources;
+    rows = rows.concat(o.rows);
+  }
+  for (const p of index.toeic) toeic = toeic.concat(JSON.parse(await fetchText(p.id)));
+  const SENTENCE_DB = {sources, rows};
+  await cache.put({version: index.version, SENTENCE_DB, TOEIC_DB: toeic}).catch(() => {});
+  return {SENTENCE_DB, TOEIC_DB: toeic, index};
+}
+
+/* 저장소 파일 읽기 (브라우저) */
+async function blobText(id){
+  const r = await fetch('/_blob/' + id);
+  if (!r.ok) throw new Error('대본 DB 조각을 받지 못했어요 (' + r.status + ')');
+  return r.text();
+}
+
+/* 그 PC 브라우저 캐시 — 실패하면 캐시 없이 동작 */
+function idbCache(){
+  const open = () => new Promise((ok, no) => {
+    const r = indexedDB.open('voca-picker-cache', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('db');
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+  const run = (mode, fn) => open().then(d => new Promise((ok, no) => {
+    const t = d.transaction('db', mode), req = fn(t.objectStore('db'));
+    t.oncomplete = () => { ok(req.result); d.close(); }; t.onerror = () => { no(t.error); d.close(); };
+  }));
+  return {
+    get: () => run('readonly', s => s.get('current')).then(v => v || null).catch(() => null),
+    put: v => run('readwrite', s => s.put(v, 'current')).then(() => {}).catch(() => {}),
+  };
+}
+
+if (typeof module !== 'undefined') module.exports = {MAX_PART, utf8Len, stripJsWrapper, chunkSentences, chunkArray, uploadDb, loadDb, blobText, idbCache};
+
+/* ---- ai.js ---- */
+/* ============ AI: Upstage 대신 Claude(sample) ============
+   프롬프트 내용은 예문고르기(Upstage 판)의 것을 그대로 쓴다. 지시(SYSTEM_PROMPT)는 프롬프트 맨 앞에 붙인다.
+   sample 은 사용자의 행동에만 붙이고(단어 열기·버튼), 저절로 다시 시도하지 않는다. */
+const SYSTEM_PROMPT = "너는 토익 단어 학습용 Anki 카드를 만드는 도우미다. 설명 없이 올바른 JSON 객체 하나만 출력한다. 문자열 값 안에는 큰따옴표(\")를 쓰지 말고, 인용이 필요하면 작은따옴표(')를 쓴다.";
+const CONTEXT_RULE = `해석 규칙:
+- 작품 제목을 보고 그 작품의 세계관과 장면을 떠올려 해석한다. 등장인물 이름, 지명, 고유한 용어는 그 작품의 한국어판(번역서·자막)에서 쓰는 표기를 따른다 (예: 해리포터의 Hermione→헤르미온느, Muggle→머글, 스타워즈의 the Force→포스).
+- '앞'과 '뒤' 문장으로 누가 누구에게 하는 말인지, 어떤 상황인지 파악해서 말투와 지시어(it, he, that 등)를 자연스럽게 옮긴다. 해석하는 것은 ▶ 문장 하나뿐이다.
+- 대본은 대사 사이 화자 이름이 빠져 있어서 앞뒤 문장이 다른 사람의 말일 수 있다.
+- 해석 안의 대사 인용은 작은따옴표(')로 쓰고 큰따옴표(")는 쓰지 않는다.`;
+const PICK_TASKS = `1) 단어장 뜻을 품사별로 나눠라. 한국어 표현은 한 글자도 바꾸거나 빼거나 더하지 말고, 원래 순서대로 끊어서 나누기만 한다. 같은 품사의 뜻은 한 덩어리로 둔다. 품사는 명사, 동사, 형용사, 부사, 전치사, 접속사, 숙어 중 하나다. 여러 단어로 된 표현은 숙어다.
+2) 앞뒤 문장과 작품 맥락까지 보고, 후보(▶ 문장) 중에서 이 단어가 단어장 뜻(나열된 뜻 중 하나)과 같은 의미로 쓰인 문장을 좋은 예문 순서로 최대 6개 골라라. 철자가 같아도 다른 의미로 쓰인 문장은 고르지 마라 (예: 단어장 뜻이 '이력서'인데 문장 속 resume가 '재개하다'이면 제외). 맞는 문장이 없으면 빈 배열로 둔다.
+3) 고른 ▶ 문장마다 자연스러운 한국어 해석을 써라. 이 단어는 단어장 뜻을 살려 옮긴다.`;
+const candList = blocks => blocks.map((b, n) => `[${n + 1}] ${b}`).join("\n\n") || "(없음)";
+
+function pickPrompt({word, meaning, blocks}){
+  return `${SYSTEM_PROMPT}
+
+단어: ${word}
+단어장 뜻: ${meaning}
+
+후보 문장 (번호마다 작품 제목, 앞 문장, ▶ 후보 문장, 뒤 문장):
+${candList(blocks)}
+
+할 일:
+${PICK_TASKS}
+
+${CONTEXT_RULE}
+
+출력 (JSON만):
+{"meaning":[{"pos":"명사","text":"면접"},{"pos":"동사","text":"면접을 보다"}],"picks":[{"no":3,"sense":"면접","translation":"..."}]}`;
+}
+
+function translatePrompt({word, meaning, block}){
+  return `${SYSTEM_PROMPT}
+
+단어: ${word}
+단어장 뜻: ${meaning}
+${block}
+
+▶ 문장을 자연스러운 한국어로 해석해라. 이 단어는 단어장 뜻을 살려 옮긴다.
+
+${CONTEXT_RULE}
+출력 (JSON만): {"translation":"..."}`;
+}
+
+function batchPickPrompt(items){
+  const words = items.map((it, i) => `### 단어 ${i + 1}
+단어: ${it.word}
+단어장 뜻: ${it.meaning}
+후보 문장 (번호마다 작품 제목, 앞 문장, ▶ 후보 문장, 뒤 문장):
+${candList(it.blocks)}`).join("\n\n");
+  return `${SYSTEM_PROMPT}
+
+단어 ${items.length}개를 차례로 처리한다. 단어마다 아래 할 일을 따로 한다. 후보 번호는 단어마다 1부터다.
+
+${words}
+
+할 일 (단어마다):
+${PICK_TASKS}
+
+${CONTEXT_RULE}
+
+출력 (JSON만, 위 단어 순서대로):
+{"words":[{"word":"interview","meaning":[{"pos":"명사","text":"면접"}],"picks":[{"no":3,"sense":"면접","translation":"..."}]}]}`;
+}
+
+const promptBytes = s => new TextEncoder().encode(s).length;
+function packBatches(items, maxBytes = 200000, maxWords = 6){
+  const out = []; let cur = [];
+  for (const it of items){
+    if (cur.length && (cur.length >= maxWords || promptBytes(batchPickPrompt([...cur, it])) > maxBytes)){ out.push(cur); cur = []; }
+    cur.push(it);
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+const askJson = (sample, prompt) => sample.json(prompt, {modelTier: 'default'});
+
+const AI_ERRORS = {
+  not_granted: 'Claude 사용을 허용하지 않아서 AI 없이 골라요. 페이지를 다시 열면 다시 물어봐요.',
+  rate_limited: 'Claude 사용량이 잠시 꽉 찼어요. 조금 뒤에 다시 눌러 주세요.',
+  invalid_json: "AI 답을 읽지 못했어요. '다시 찾기'를 눌러 주세요.",
+  session_expired: 'claude.ai 로그인이 풀렸어요. 다시 로그인한 뒤 눌러 주세요.',
+};
+const aiErrorText = code => AI_ERRORS[code] || 'AI에 연결하지 못했어요. 다시 시도해 주세요.';
+const AI_STOP = new Set(['rate_limited', 'not_granted', 'session_expired']);
+
+/* 전체 추천: 묶음을 차례로. 한도·거절이면 거기서 멈추고, 답을 못 읽은 묶음은 오류로 두고 다음 묶음으로 */
+async function runBatches({sample, batches, onResult}){
+  for (const batch of batches){
+    let r;
+    try { r = await askJson(sample, batchPickPrompt(batch)); }
+    catch (e) {
+      const code = e && e.code;
+      if (AI_STOP.has(code)) return {stoppedBy: code};
+      batch.forEach(it => onResult(it, {error: aiErrorText(code)}));
+      continue;
+    }
+    const arr = r && Array.isArray(r.words) ? r.words : [];
+    batch.forEach((it, i) => {
+      const hit = arr.find(x => x && x.word === it.word) || arr[i];
+      onResult(it, hit ? {meaning: hit.meaning, picks: Array.isArray(hit.picks) ? hit.picks : []} : {error: aiErrorText('invalid_json')});
+    });
+  }
+  return {stoppedBy: null};
+}
+
+if (typeof module !== 'undefined') module.exports = {SYSTEM_PROMPT, CONTEXT_RULE, pickPrompt, translatePrompt, batchPickPrompt, packBatches, askJson, aiErrorText, runBatches};
+
 /* ---- picker_app.js ---- */
 /* ============ 예문 고르기 — 단어복습장 안의 PC 작업 화면 ============
    단어복습장이 넓은 화면의 + 메뉴에서 이 파일을 불러와 VocaPicker.open(host) 를 부른다.
