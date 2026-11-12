@@ -1,0 +1,23 @@
+# 기본은 모두 제외하고, 직접 만든 코드·문서만 올린다.
+# 대본 원문(transcript/, 수집_확인용/), 문장 DB(sentences*.js), 토익 예문(toeic.js), 단어 덱·zip·PDF 는
+# 저작물이라 개인 공부용으로만 쓰고 공개 저장소에 올리지 않는다 (PRODUCT.md 참고).
+/*
+!/.gitignore
+!/단어복습장.html
+!/예문고르기.html
+!/단어복습장_소스/
+!/build_db.py
+!/build_toeic.py
+!/collect_transcripts.py
+!/feedback-dev.mjs
+!/tools/
+!/docs/
+!/PRODUCT.md
+!/DESIGN.md
+!/.impeccable/
+/.impeccable/hook.cache.json
+!/.claude/
+/.claude/*
+!/.claude/feedback.md
+node_modules/
+__pycache__/

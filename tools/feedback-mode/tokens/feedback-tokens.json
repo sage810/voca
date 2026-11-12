@@ -1,0 +1,56 @@
+{
+  "$description": "피드백 모드의 디자인 토큰 — 이 파일이 단일 원본이다. `node tokens/build.mjs` 를 돌리면 feedback-tokens.css · src/tokens.js · TOKENS.md 가 이 값으로 다시 만들어진다. 앱에서 바꿀 때는 이 파일을 고치지 말고 앱 CSS 에서 --fbm-* 변수를 덮어쓰거나 mountFeedbackMode({ tokens }) 로 넘긴다(TOKENS.md 참고).",
+  "$naming": "그룹-이름 → CSS 변수 --fbm-<그룹>-<이름> (예: color.accent → --fbm-color-accent). mountFeedbackMode({ tokens: { 'color-accent': '#0a84ff' } }) 처럼 변수 이름에서 --fbm- 을 뺀 이름으로 넘긴다.",
+  "color": {
+    "ink":         { "value": "#101114", "description": "기본 글자색, 켜기 버튼·알림(toast) 바탕" },
+    "ink-soft":    { "value": "#686b82", "description": "보조 글자(요소 경로, 작은 설명) — 흰 바탕 대비 4.5:1 이상 유지" },
+    "on-ink":      { "value": "#ffffff", "description": "ink 바탕 위 글자" },
+    "surface":     { "value": "#ffffff", "description": "패널·목록·항목 카드·보조 버튼 테두리 안쪽 바탕" },
+    "surface-alt": { "value": "#f1f1f6", "description": "기본(보조) 버튼 바탕" },
+    "surface-done":{ "value": "#f7f7fa", "description": "처리된 항목 카드 바탕" },
+    "border":      { "value": "#dedee5", "description": "패널·카드·보낸 목록 버튼 테두리" },
+    "border-field":{ "value": "#8f8fa0", "description": "입력칸 테두리 — 흰 바탕 대비 3:1 이상 유지" },
+    "accent":      { "value": "#7132f5", "description": "포인트: 보내기·저장 버튼, 배지, 체크박스, 수정 중인 카드 테두리" },
+    "accent-ink":  { "value": "#4533b5", "description": "연한 포인트 바탕(칩) 위 글자, 열린 '보낸 목록' 버튼 글자" },
+    "accent-tint": { "value": "#ece8ff", "description": "칩(디자인 추천 요청) 바탕" },
+    "accent-ring": { "value": "rgba(113,50,245,0.15)", "description": "수정 중인 카드의 바깥 링" },
+    "on-accent":   { "value": "#ffffff", "description": "accent 바탕 위 글자" },
+    "danger":      { "value": "#c62f42", "description": "켜진 상태의 버튼, 선택 요소 윤곽선, 삭제 확인 버튼 바탕" },
+    "danger-ink":  { "value": "#a02033", "description": "삭제 버튼 글자" },
+    "danger-tint": { "value": "rgba(198,47,66,0.08)", "description": "선택한 요소 윤곽 안쪽 칠" }
+  },
+  "radius": {
+    "pill":      { "value": "999px", "description": "도크 버튼·배지·칩·알림" },
+    "panel":     { "value": "12px", "description": "작성 패널·보낸 목록" },
+    "item":      { "value": "10px", "description": "보낸 목록의 항목 카드" },
+    "control":   { "value": "8px",  "description": "입력칸·패널 안 버튼" },
+    "highlight": { "value": "4px",  "description": "선택한 요소 윤곽" }
+  },
+  "shadow": {
+    "dock":        { "value": "0 6px 20px rgba(16,17,20,0.15)", "description": "'보낸 목록' 버튼" },
+    "dock-strong": { "value": "0 6px 20px rgba(16,17,20,0.25)", "description": "'피드백' 켜기 버튼" },
+    "panel":       { "value": "0 12px 32px rgba(16,17,20,0.2)", "description": "작성 패널·보낸 목록" }
+  },
+  "size": {
+    "touch":       { "value": "40px",  "description": "도크 버튼 최소 높이" },
+    "control":     { "value": "34px",  "description": "패널 안 버튼 최소 높이" },
+    "control-sm":  { "value": "30px",  "description": "목록 안 작은 버튼 최소 높이" },
+    "panel-width": { "value": "320px", "description": "작성 패널 너비(화면이 좁으면 화면 너비 - 2×edge)" },
+    "list-width":  { "value": "380px", "description": "보낸 목록 너비(화면이 좁으면 화면 너비 - 2×edge)" },
+    "edge":        { "value": "16px",  "description": "화면 가장자리와의 간격(도크·패널 위치 계산에도 쓰임)" },
+    "gap":         { "value": "8px",   "description": "도크 버튼 사이·패널과 요소 사이 간격" }
+  },
+  "font": {
+    "sans":      { "value": "system-ui, -apple-system, 'Segoe UI', sans-serif", "description": "화면 글꼴" },
+    "mono":      { "value": "ui-monospace, Consolas, monospace", "description": "요소 경로 글꼴" },
+    "size":      { "value": "13px", "description": "기본 글자 크기" },
+    "size-sm":   { "value": "12px", "description": "라벨·경로·작은 버튼" },
+    "size-xs":   { "value": "11px", "description": "시각·배지·칩" }
+  },
+  "layer": {
+    "root": { "value": "2147483000", "description": "오버레이 전체의 z-index(앱 위에 항상 보이도록 큰 값)" }
+  },
+  "motion": {
+    "fade": { "value": "0.15s", "description": "알림(toast) 나타나고 사라지는 시간" }
+  }
+}

@@ -1,0 +1,581 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-12T13:06:43.748Z",
+  "title": "Design System: 단어복습장 · 예문고르기",
+  "extensions": {
+    "colorMeta": {
+      "night-sky-ink": {
+        "role": "primary",
+        "displayName": "밤하늘 잉크",
+        "canonical": "#4b3b6b",
+        "oklch": "oklch(39.2% 0.081 297.9)",
+        "tonalRamp": [
+          "#0e051e",
+          "#2b1c46",
+          "#4a3a6a",
+          "#6c5c8f",
+          "#8f7fb4",
+          "#b3a4d7",
+          "#d4caef",
+          "#f0ebff"
+        ]
+      },
+      "button-ink": {
+        "role": "neutral",
+        "displayName": "버튼 잉크",
+        "canonical": "#26224a",
+        "oklch": "oklch(27.9% 0.072 285.3)",
+        "tonalRamp": [
+          "#0a071e",
+          "#242045",
+          "#413f6a",
+          "#62608e",
+          "#8483b3",
+          "#a9a9d6",
+          "#cdcdee",
+          "#ecedff"
+        ]
+      },
+      "muted-violet": {
+        "role": "neutral",
+        "displayName": "보라 회색 글자",
+        "canonical": "#6b5b93",
+        "oklch": "oklch(51.0% 0.088 296.3)",
+        "tonalRamp": [
+          "#0e0420",
+          "#2b1b49",
+          "#4a3a6e",
+          "#6b5b93",
+          "#8e7eb9",
+          "#b2a4db",
+          "#d4caf2",
+          "#f0ebff"
+        ]
+      },
+      "muted-lavender": {
+        "role": "neutral",
+        "displayName": "흐린 라벤더 글자(예문고르기)",
+        "canonical": "#8b7cb8",
+        "oklch": "oklch(62.3% 0.090 295.1)",
+        "tonalRamp": [
+          "#0e0421",
+          "#2a1b4b",
+          "#493a70",
+          "#6a5b94",
+          "#8d7eba",
+          "#b1a4dc",
+          "#d3caf3",
+          "#efebff"
+        ]
+      },
+      "placeholder-haze": {
+        "role": "neutral",
+        "displayName": "안개 보라",
+        "canonical": "#b3a8cc",
+        "oklch": "oklch(75.3% 0.052 299.1)",
+        "tonalRamp": [
+          "#0d0818",
+          "#2a213b",
+          "#493f5d",
+          "#6a6080",
+          "#8d83a5",
+          "#b2a8c8",
+          "#d4cde4",
+          "#f0ecf9"
+        ]
+      },
+      "cream-paper": {
+        "role": "neutral",
+        "displayName": "크림 종이",
+        "canonical": "#fffdf7",
+        "oklch": "oklch(99.4% 0.008 91.5)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#282622",
+          "#474540",
+          "#686661",
+          "#8b8984",
+          "#afaea9",
+          "#d2d1cd",
+          "#efeeec"
+        ]
+      },
+      "blush-paper": {
+        "role": "neutral",
+        "displayName": "분홍 종이",
+        "canonical": "#fdf6fa",
+        "oklch": "oklch(98.0% 0.009 341.8)",
+        "tonalRamp": [
+          "#0d0a0c",
+          "#2a2528",
+          "#494346",
+          "#6a6467",
+          "#8d878b",
+          "#b2acaf",
+          "#d4cfd2",
+          "#f0eeef"
+        ]
+      },
+      "lavender-desk": {
+        "role": "neutral",
+        "displayName": "라벤더 책상",
+        "canonical": "#e7e3f7",
+        "oklch": "oklch(92.5% 0.027 295.0)",
+        "tonalRamp": [
+          "#0c0a12",
+          "#272432",
+          "#464252",
+          "#676374",
+          "#8a8698",
+          "#afabbc",
+          "#d1cfdb",
+          "#efedf4"
+        ]
+      },
+      "grid-line": {
+        "role": "neutral",
+        "displayName": "모눈 선",
+        "canonical": "#d8d2ee",
+        "oklch": "oklch(87.7% 0.039 295.4)",
+        "tonalRamp": [
+          "#0c0915",
+          "#282336",
+          "#464158",
+          "#67627a",
+          "#8b859f",
+          "#afaac2",
+          "#d2cee0",
+          "#efedf7"
+        ]
+      },
+      "cotton-pink": {
+        "role": "secondary",
+        "displayName": "솜사탕 분홍",
+        "canonical": "#f9cade",
+        "oklch": "oklch(88.5% 0.059 350.9)",
+        "tonalRamp": [
+          "#17040d",
+          "#3a1a2a",
+          "#5d3849",
+          "#81586a",
+          "#a67b8e",
+          "#c9a1b2",
+          "#e5c8d4",
+          "#fae9f0"
+        ]
+      },
+      "pink-strong": {
+        "role": "secondary",
+        "displayName": "진한 분홍",
+        "canonical": "#f7a8c4",
+        "oklch": "oklch(81.6% 0.099 356.6)",
+        "tonalRamp": [
+          "#1e000c",
+          "#470b27",
+          "#6c2b46",
+          "#924c67",
+          "#b96f8a",
+          "#dc96af",
+          "#f4c1d2",
+          "#ffe6ef"
+        ]
+      },
+      "pink-edge": {
+        "role": "secondary",
+        "displayName": "포커스 분홍",
+        "canonical": "#ee9dbf",
+        "oklch": "oklch(78.6% 0.105 353.0)",
+        "tonalRamp": [
+          "#1e000e",
+          "#47082a",
+          "#6d294a",
+          "#934a6b",
+          "#ba6d8f",
+          "#dd95b3",
+          "#f5c0d5",
+          "#ffe5f0"
+        ]
+      },
+      "lavender": {
+        "role": "tertiary",
+        "displayName": "라벤더",
+        "canonical": "#d6c4f5",
+        "oklch": "oklch(85.1% 0.070 301.7)",
+        "tonalRamp": [
+          "#0f061b",
+          "#2c1d41",
+          "#4c3c64",
+          "#6d5d88",
+          "#917fad",
+          "#b5a5d0",
+          "#d6cbea",
+          "#f1ebfc"
+        ]
+      },
+      "periwinkle": {
+        "role": "tertiary",
+        "displayName": "페리윙클",
+        "canonical": "#c4d8f7",
+        "oklch": "oklch(87.7% 0.048 259.1)",
+        "tonalRamp": [
+          "#040b18",
+          "#19273c",
+          "#35465f",
+          "#566782",
+          "#788aa7",
+          "#9eafca",
+          "#c5d2e5",
+          "#e8effa"
+        ]
+      },
+      "periwinkle-strong": {
+        "role": "secondary",
+        "displayName": "진한 페리윙클",
+        "canonical": "#9db2f2",
+        "oklch": "oklch(77.1% 0.095 270.1)",
+        "tonalRamp": [
+          "#040725",
+          "#162151",
+          "#324178",
+          "#51629d",
+          "#7386c3",
+          "#99ace5",
+          "#c1d0f9",
+          "#e6eeff"
+        ]
+      },
+      "periwinkle-press": {
+        "role": "secondary",
+        "displayName": "눌린 페리윙클",
+        "canonical": "#8296e0",
+        "oklch": "oklch(68.8% 0.112 271.7)",
+        "tonalRamp": [
+          "#040529",
+          "#161e58",
+          "#313e80",
+          "#5060a6",
+          "#7184cd",
+          "#97aaee",
+          "#c0cfff",
+          "#e5eeff"
+        ]
+      },
+      "aqua": {
+        "role": "tertiary",
+        "displayName": "아쿠아",
+        "canonical": "#a9dce4",
+        "oklch": "oklch(86.2% 0.054 208.1)",
+        "tonalRamp": [
+          "#000f13",
+          "#002d33",
+          "#1b4d54",
+          "#3f6f76",
+          "#62939a",
+          "#8bb7be",
+          "#b8d8dd",
+          "#e1f2f5"
+        ]
+      },
+      "mint": {
+        "role": "tertiary",
+        "displayName": "민트(맞음)",
+        "canonical": "#bfe9dd",
+        "oklch": "oklch(90.1% 0.047 176.0)",
+        "tonalRamp": [
+          "#000f0b",
+          "#082d26",
+          "#274d44",
+          "#496f65",
+          "#6b9388",
+          "#93b7ad",
+          "#bed8d0",
+          "#e4f2ee"
+        ]
+      },
+      "butter": {
+        "role": "tertiary",
+        "displayName": "버터(빈칸)",
+        "canonical": "#fbe6a2",
+        "oklch": "oklch(92.6% 0.089 92.9)",
+        "tonalRamp": [
+          "#140900",
+          "#352400",
+          "#554300",
+          "#786420",
+          "#9c8846",
+          "#bfad72",
+          "#ddd1a8",
+          "#f5eed8"
+        ]
+      },
+      "salmon": {
+        "role": "tertiary",
+        "displayName": "연어(틀림)",
+        "canonical": "#f7bfb2",
+        "oklch": "oklch(85.2% 0.067 33.4)",
+        "tonalRamp": [
+          "#1a0402",
+          "#401911",
+          "#64372d",
+          "#88584d",
+          "#ae7a6f",
+          "#d1a195",
+          "#ecc8bf",
+          "#fde9e5"
+        ]
+      },
+      "link-berry": {
+        "role": "tertiary",
+        "displayName": "베리 링크",
+        "canonical": "#c96a97",
+        "oklch": "oklch(64.7% 0.131 351.6)",
+        "tonalRamp": [
+          "#22000f",
+          "#4d002d",
+          "#751d4d",
+          "#9c416e",
+          "#c36592",
+          "#e78eb6",
+          "#fcbbd7",
+          "#ffe3f2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "뜻 고르기 · 카드의 큰 영어 단어."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "제목줄 화면 제목(Memory). 대화상자 제목 22px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "빈칸 예문 문장, 빈 화면 제목."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "목록 줄 이름 · 선택지 · 메뉴 · 버튼."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "해석 문장 · 설명."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "작은 설명 · 경로."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "개수 배지 · 진행 숫자 · 선택지 번호(영문·숫자만)."
+      },
+      "tool-word": {
+        "displayName": "Tool Word (예문고르기)",
+        "purpose": "예문고르기에서 작업 중인 큰 영어 단어만. 단어복습장에는 쓰지 않는다."
+      }
+    },
+    "shadows": [
+      {
+        "name": "window",
+        "value": "8px 8px 0 rgba(75,59,107,.22)",
+        "purpose": "대화상자."
+      },
+      {
+        "name": "card",
+        "value": "5px 5px 0 rgba(75,59,107,.18)",
+        "purpose": "+ 메뉴."
+      },
+      {
+        "name": "list-item",
+        "value": "4px 4px 0 rgba(75,59,107,.18)",
+        "purpose": "목록 줄."
+      },
+      {
+        "name": "button",
+        "value": "4px 4px 0 rgba(75,59,107,.3)",
+        "purpose": "주요 버튼 · + 버튼."
+      },
+      {
+        "name": "chip",
+        "value": "3px 3px 0 rgba(75,59,107,.15)",
+        "purpose": "선택지 · 작은 버튼."
+      },
+      {
+        "name": "title-button",
+        "value": "2px 2px 0 rgba(75,59,107,.15)",
+        "purpose": "제목줄 버튼."
+      },
+      {
+        "name": "press",
+        "value": "1px 1px 0 rgba(75,59,107,.35)",
+        "purpose": "누르는 순간(+ translate(3px,3px))."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "translate(3px,3px)",
+        "purpose": "누르면 그림자 쪽으로."
+      },
+      {
+        "name": "floaty",
+        "value": "3s ease-in-out infinite",
+        "purpose": "빈 화면 그림이 6px 떠오름."
+      },
+      {
+        "name": "progress",
+        "value": "width .25s",
+        "purpose": "진행 막대."
+      }
+    ],
+    "gradients": [
+      {
+        "name": "titlebar",
+        "value": "linear-gradient(90deg,#f9cade 0%,#d6c4f5 55%,#c4d8f7 100%)",
+        "purpose": "제목줄 · 대화상자 머리."
+      }
+    ],
+    "borders": [
+      {
+        "name": "window",
+        "value": "4px"
+      },
+      {
+        "name": "default",
+        "value": "3px"
+      },
+      {
+        "name": "divider",
+        "value": "2px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "주요 버튼",
+      "kind": "button",
+      "refersTo": "button-paper",
+      "description": "공부 시작 · 저장 같은 주요 동작. 누르면 그림자 쪽으로 꾹.",
+      "html": "<button class=\"ds-btn\">저장</button>",
+      "css": ".ds-btn{cursor:pointer;padding:12px 24px;min-height:50px;border:3px solid #4b3b6b;border-radius:10px;font-family:'CookieRun','Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:700;font-size:18px;background:#9db2f2;color:#26224a;box-shadow:4px 4px 0 rgba(75,59,107,.3)}.ds-btn:active{background:#8296e0;transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(75,59,107,.35)}.ds-btn:focus-visible{outline:3px solid #ee9dbf;outline-offset:2px}"
+    },
+    {
+      "name": "보조 버튼",
+      "kind": "button",
+      "refersTo": "button-paper-secondary",
+      "description": "취소 · 닫기.",
+      "html": "<button class=\"ds-btn-2\">취소</button>",
+      "css": ".ds-btn-2{cursor:pointer;padding:12px 24px;min-height:50px;border:3px solid #4b3b6b;border-radius:10px;font-family:'CookieRun','Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:700;font-size:18px;background:#fffdf7;color:#4b3b6b;box-shadow:4px 4px 0 rgba(75,59,107,.2)}.ds-btn-2:active{transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(75,59,107,.35)}.ds-btn-2:focus-visible{outline:3px solid #ee9dbf;outline-offset:2px}"
+    },
+    {
+      "name": "입력칸",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "단어장 · 폴더 이름.",
+      "html": "<input class=\"ds-field\" placeholder=\"단어장 이름\">",
+      "css": ".ds-field{font-family:'Maplestory','Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:300;font-size:16px;color:#4b3b6b;padding:11px 12px;border:3px solid #4b3b6b;border-radius:9px;background:#fdf6fa;outline:none;width:260px}.ds-field::placeholder{color:#b3a8cc}.ds-field:focus{border-color:#ee9dbf;background:#fff}"
+    },
+    {
+      "name": "제목줄",
+      "kind": "nav",
+      "refersTo": "title-button",
+      "description": "분홍→라벤더→하늘 제목줄과 44×40 네모 버튼.",
+      "html": "<div class=\"ds-tb\"><button class=\"ds-tbtn\" aria-label=\"뒤로\">◀</button><button class=\"ds-tbtn ds-ic\" aria-label=\"저장·백업\">💾</button><div class=\"ds-ttl\">Memory</div><button class=\"ds-tbtn ds-x\" aria-label=\"처음으로\">X</button></div>",
+      "css": ".ds-tb{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(90deg,#f9cade 0%,#d6c4f5 55%,#c4d8f7 100%);border:4px solid #4b3b6b;width:340px}.ds-tbtn{width:44px;height:40px;flex:none;border:3px solid #4b3b6b;border-radius:8px;background:#fffdf7;font-family:'CookieRun','Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:700;font-size:16px;color:#4b3b6b;box-shadow:2px 2px 0 rgba(75,59,107,.15);cursor:pointer;padding:0}.ds-tbtn:active{transform:translate(1px,1px);box-shadow:none}.ds-tbtn:focus-visible{outline:3px solid #ee9dbf;outline-offset:2px}.ds-ic{background:#fbe6a2;font-size:20px}.ds-x{background:#f7a8c4;font-family:'Silkscreen',monospace;font-size:14px}.ds-ttl{flex:1;font-family:'GangwonEdu','Do Hyeon','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:25px;color:#4b3b6b}"
+    },
+    {
+      "name": "목록 줄",
+      "kind": "custom",
+      "refersTo": "list-item",
+      "description": "폴더 · 단어장 · 공부 모드를 모두 같은 줄로. 길게 누르면 이름 수정 · 삭제.",
+      "html": "<button class=\"ds-item\"><span class=\"ds-ico\">✏️</span><span class=\"ds-info\"><span class=\"ds-nm\">빈칸 채우기</span><span class=\"ds-sub\">예문의 빈칸에 들어갈 단어 고르기</span></span><span class=\"ds-go\">›</span></button>",
+      "css": ".ds-item{display:flex;align-items:center;gap:12px;width:340px;text-align:left;background:#fffdf7;border:3px solid #4b3b6b;border-radius:14px;padding:10px 12px;min-height:66px;box-shadow:4px 4px 0 rgba(75,59,107,.18);cursor:pointer;color:#4b3b6b}.ds-item:active{transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(75,59,107,.35)}.ds-item:focus-visible{outline:3px solid #ee9dbf;outline-offset:2px}.ds-ico{width:44px;height:44px;flex:none;border:3px solid #4b3b6b;border-radius:10px;background:#d6c4f5;display:flex;align-items:center;justify-content:center;font-size:21px}.ds-info{flex:1;display:flex;flex-direction:column}.ds-nm{font-family:'CookieRun','Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:700;font-size:17px;line-height:1.3}.ds-sub{font-family:'Maplestory','Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:14px;color:#6b5b93;line-height:1.4}.ds-go{font-family:'CookieRun','Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:700;font-size:22px}"
+    },
+    {
+      "name": "선택지",
+      "kind": "button",
+      "refersTo": "choice",
+      "description": "퀴즈 선택지. 맞음 = 민트, 틀림 = 연어.",
+      "html": "<div class=\"ds-choices\"><button class=\"ds-choice\"><span class=\"ds-num\">1</span>고집 센, 완고한</button><button class=\"ds-choice ds-ok\"><span class=\"ds-num\">2</span>잠깐 봄</button><button class=\"ds-choice ds-no\"><span class=\"ds-num\">3</span>궤도</button></div>",
+      "css": ".ds-choices{display:flex;flex-direction:column;gap:12px;width:320px}.ds-choice{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 14px;border:3px solid #4b3b6b;border-radius:10px;background:#fffdf7;box-shadow:3px 3px 0 rgba(75,59,107,.15);font-family:'CookieRun','Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:700;font-size:17px;text-align:left;color:#4b3b6b;cursor:pointer}.ds-choice:active{transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(75,59,107,.35)}.ds-choice:focus-visible{outline:3px solid #ee9dbf;outline-offset:2px}.ds-num{width:30px;height:30px;flex:none;border:3px solid #4b3b6b;border-radius:8px;background:#d6c4f5;display:flex;align-items:center;justify-content:center;font-family:'Silkscreen',monospace;font-size:12px}.ds-ok{background:#bfe9dd;transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(75,59,107,.35)}.ds-no{background:#f7bfb2;transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(75,59,107,.35)}"
+    },
+    {
+      "name": "빈칸 예문",
+      "kind": "custom",
+      "refersTo": "blank",
+      "description": "예문 속 빈칸 상자와 해석 속 뜻 형광펜.",
+      "html": "<p class=\"ds-sent\">The space station completes one <span class=\"ds-blank\">&nbsp;</span> every ninety minutes.</p><p class=\"ds-tr\">그 우주정거장은 90분마다 <mark class=\"ds-hl\">궤도</mark>를 한 바퀴 돈다.</p>",
+      "css": ".ds-sent{font-family:'CookieRun','Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:700;font-size:20px;line-height:1.75;color:#4b3b6b;max-width:340px;margin:0 0 6px}.ds-blank{display:inline-block;min-width:92px;background:#fbe6a2;border:3px solid #4b3b6b;border-radius:6px;padding:0 8px;line-height:1.3}.ds-tr{font-family:'Maplestory','Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:15px;color:#6b5b93;line-height:1.8;margin:0;max-width:340px}.ds-hl{background:#f9cade;color:#4b3b6b;border-radius:5px;padding:1px 6px;font-weight:700}"
+    },
+    {
+      "name": "+ 버튼",
+      "kind": "button",
+      "refersTo": "fab",
+      "description": "오른쪽 아래 새 폴더 · 가져오기 메뉴.",
+      "html": "<button class=\"ds-fab\" aria-label=\"추가\">+</button>",
+      "css": ".ds-fab{width:60px;height:60px;border:3px solid #4b3b6b;border-radius:14px;background:#f7a8c4;box-shadow:4px 4px 0 rgba(75,59,107,.3);color:#26224a;font-family:'CookieRun','Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:700;font-size:34px;line-height:1;cursor:pointer;padding:0 0 3px}.ds-fab:active{transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(75,59,107,.3)}.ds-fab:focus-visible{outline:3px solid #ee9dbf;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "파스텔 레트로 OS",
+    "overview": "휴대폰 화면 전체가 하나의 옛 컴퓨터 프로그램 창이다. 위쪽은 분홍→라벤더→하늘 그라데이션 제목줄(◀ · 💾 · \"Memory\" · X 버튼), 그 아래는 크림 종이 창 몸통, 오른쪽 아래에는 분홍 + 버튼. 모든 줄·버튼·대화상자는 굵은 밤하늘 잉크 선과 흐림 없는 어긋난 그림자를 가진 \"누르고 싶은 종이 스티커\"이고, 누르면 그림자 쪽으로 꾹 눌린다.\n\n이 세계는 공용 디자인 시스템 `code/info class/DESIGN.md`(신현중학교 정보 수업 활동지)와 같다. 단, 단어복습장은 **2026-10-05 빌드의 모양을 그대로 쓴다**(사용자 결정). 원본은 그 뒤 버튼을 모두 오로라 유리 알약으로 바꾸고(10-16) 활동지 16px 최소 글자 규칙(10-20)을 더했지만, 여기에는 들어오지 않았다. 원본을 따라갈지는 사용자가 정할 일이다 — 그때까지 이 문서가 voca 의 기준이다.\n\n분위기는 귀엽고 말랑한 레트로 게임 메뉴. 밀도는 한 손 엄지 복습에 맞춘다: 한 화면에 질문 하나, 큰 글자, 44px 이상의 누를 자리. 밝은 파스텔 테마 하나뿐이며 다크 모드는 없다.\n\n예문고르기(PC 로컬 도구)는 같은 잉크·종이·파스텔과 같은 스티커 그림자를 자기 변수 이름(`--ink`, `--paper`, `--canvas` …)으로 따로 들고 있는 넓은 작업 화면이다.",
+    "keyCharacteristics": [
+      "굵은 밤하늘 잉크 테두리(창·대화상자 4px · 나머지 3px · 작은 알약 2px) + 흐림 0 의 어긋난 그림자.",
+      "분홍→라벤더→하늘 제목줄 그라데이션이 화면 위 노치 영역까지 이어진다.",
+      "네 글꼴의 역할 분담: 손글씨 제목(강원교육모두) · 통통한 게임 소제목(쿠키런) · 메이플 본문 · 영문 픽셀 라벨(Silkscreen).",
+      "누르면 그림자 쪽으로 이동(`translate(3px,3px)`)하며 그림자가 1px 로 줄어드는 손맛.",
+      "맞음 = 민트, 틀림 = 연어 — 색과 함께 글·표시로도 알린다."
+    ],
+    "rules": [
+      {
+        "name": "The Ink Outline Rule",
+        "body": "테두리와 글자는 밤하늘 잉크 하나로만 그린다. 회색 선이나 검정 글자는 이 창에 들어오지 않는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Right-Answer Pair Rule",
+        "body": "맞음은 민트, 틀림은 연어 — 늘 이 짝으로, 그리고 색만으로 알리지 않는다(✓ 정답 · ✕ 오답 글자를 함께).",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Neon Rule",
+        "body": "형광처럼 짙은 색과 어두운 바탕은 쓰지 않는다. 진한 색이 필요하면 밤하늘 잉크로, 밝기가 필요하면 파스텔로.",
+        "section": "colors"
+      },
+      {
+        "name": "The Pixel-Is-English Rule",
+        "body": "Silkscreen 에는 한글을 넣지 않는다. 작품 이름 같은 한글 태그는 쿠키런 알약으로(출처 태그가 그 예).",
+        "section": "typography"
+      },
+      {
+        "name": "The Four Voices Rule",
+        "body": "글꼴은 네 개뿐이고 역할을 바꾸지 않는다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Blur Rule",
+        "body": "그림자는 언제나 흐림 0 이다. 퍼지는 그림자를 쓰지 않는다.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Press-Into-Shadow Rule",
+        "body": "누를 수 있는 것은 눌릴 때 그림자 쪽으로 움직이고 그림자가 줄어든다. 들뜨는(hover lift) 효과 대신 이것이 손맛이다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 테두리는 밤하늘 잉크 3px(대화상자 4px) + 흐림 0 어긋난 그림자로.",
+      "**Do** 누를 수 있는 것은 44px 이상으로, 누르면 `translate(3px,3px)` + 1px 그림자.",
+      "**Do** 상태는 색과 글을 함께 바꾼다(✓ 정답 / ✕ 오답, 저장했어요).",
+      "**Do** 색은 `--msi-*` 토큰으로 쓴다. 단어복습장 원본은 `단어복습장_소스/app_template.html`, 토큰·서체·공용 부품 CSS 는 `node build_app.js` 가 `단어복습장_소스/design_snapshot_2026-10-05.css` 로 채운다(`--latest` 를 붙이면 공용 원본의 최신 CSS — 모양이 바뀐다).",
+      "**Do** 새 보조 글자는 `muted-violet`(#6b5b93) 이상으로 진하게."
+    ],
+    "donts": [
+      "**Don't** 다크 모드나 어두운 바탕을 만들지 않는다.",
+      "**Don't** 형광처럼 짙은 색을 쓰지 않는다.",
+      "**Don't** 퍼지는(블러) 그림자나 유리 효과를 단어복습장에 섞지 않는다 — 원본의 오로라 유리 알약을 들여올지는 사용자가 정한다.",
+      "**Don't** Silkscreen 픽셀 라벨에 한글을 넣지 않는다."
+    ]
+  }
+}

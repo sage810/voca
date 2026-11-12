@@ -1,0 +1,17 @@
+/*
+ * 앱의 디자인 토큰에 피드백 모드를 맞추는 견본 — 앱 전역 CSS 의 디자인 토큰 선언 아래에 붙인다.
+ * 값을 새로 정하지 말고 앱의 토큰 변수를 그대로 가리키면, 앱 테마(다크 포함)를 바꿀 때 피드백 모드도 같이 따라간다.
+ * (좌변 --fbm-… 이름은 TOKENS.md 에 전부 있다. 바꾸고 싶은 것만 적는다 — 안 적은 토큰은 기본값.)
+ *
+ * 아래 --brand, --ink 등은 예시 이름이다. 앱에 맞게 바꿔 쓴다.
+ */
+:root {
+  --fbm-color-accent:       var(--brand);          /* 보내기·저장 버튼, 배지 */
+  --fbm-color-accent-ink:   var(--brand-dark);     /* 연한 포인트 바탕 위 글자 */
+  --fbm-color-ink:          var(--text);           /* 글자 + 켜기 버튼 바탕 */
+  --fbm-color-surface:      var(--card-bg);
+  --fbm-color-border:       var(--line);
+  --fbm-radius-panel:       var(--radius-lg);
+  --fbm-radius-control:     var(--radius-md);
+  --fbm-font-sans:          var(--font-body);
+}

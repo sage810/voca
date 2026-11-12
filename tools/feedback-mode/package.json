@@ -1,0 +1,7 @@
+{
+  "name": "feedback-mode",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "화면 위에서 요소를 찍어 수정 요청을 .claude/feedback.md 에 쌓는 개발용 도구 (디자인 토큰으로 모양을 바꿀 수 있는 이식용 키트)"
+}
