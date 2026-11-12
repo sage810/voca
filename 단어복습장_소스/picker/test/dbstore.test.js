@@ -1,0 +1,114 @@
+// 예문고르기: 대본 DB 를 아티팩트 저장소(assets)에 나눠 올리고 불러오기
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { MAX_PART, stripJsWrapper, chunkSentences, chunkArray, uploadDb, loadDb } = require('../dbstore.js');
+
+const utf8 = s => Buffer.byteLength(s, 'utf8');
+const DB = {sources: [['해리포터', '해리포터 1권', ''], ['셜록', '셜록 S01E01', 'Sherlock']], rows: Array.from({length: 20}, (_, i) => [i % 2, `지어낸 문장 number ${i} is here.`])};
+const TOEIC = Array.from({length: 8}, (_, i) => [`Please submit report ${i}.`, '동사', '제출하다', `보고서 ${i}를 제출하세요.`]);
+const SENT_TEXT = 'window.SENTENCE_DB=' + JSON.stringify(DB) + ';\n';
+const TOEIC_TEXT = 'window.TOEIC_DB=' + JSON.stringify(TOEIC) + ';\n';
+
+function fakeAssets({maxBytes = 1e9, maxFiles = 1000} = {}){
+  const store = new Map(); let n = 0, failAt = 0;
+  return {
+    store, failNth(k){ failAt = k; },
+    upload: async blob => {
+      if (failAt && --failAt === 0) throw Object.assign(new Error('network'), {code: 'network'});
+      const text = await blob.text(), size = utf8(text);
+      const used = [...store.values()].reduce((a, x) => a + x.size, 0);
+      if (used + size > maxBytes || store.size + 1 > maxFiles) throw Object.assign(new Error('full'), {code: 'quota_or_state'});
+      const id = 'a' + (++n); store.set(id, {text, size}); return {id, url: '/_blob/' + id, sizeBytes: size, contentType: blob.type};
+    },
+    list: async () => ({assets: [], usage: {files: store.size, bytes: [...store.values()].reduce((a, x) => a + x.size, 0), maxFiles, maxBytes}}),
+    delete: async id => ({deleted: store.delete(id)}),
+  };
+}
+function fakeRef(){
+  let doc = null;
+  return { get value(){ return doc; },
+    get: async () => ({exists: !!doc, data: () => doc && JSON.parse(JSON.stringify(doc))}),
+    set: async d => { doc = JSON.parse(JSON.stringify(d)); }, delete: async () => { doc = null; } };
+}
+function memCache(){ let v = null; return {get: async () => v, put: async x => { v = x; }}; }
+const confirmNo = async () => false, confirmYes = async () => true;
+
+test('MAX_PART 는 19MiB', () => assert.equal(MAX_PART, 19 * 1024 * 1024));
+
+test('stripJsWrapper: 껍데기를 벗겨 JSON 으로', () => {
+  assert.equal(stripJsWrapper('window.TOEIC_DB=[["a","명사","뜻","해석"]];\n', 'TOEIC_DB').length, 1);
+  assert.equal(stripJsWrapper(SENT_TEXT, 'SENTENCE_DB').rows.length, 20);
+  assert.throws(() => stripJsWrapper(TOEIC_TEXT, 'SENTENCE_DB'), /sentences\.js 형식이 아니에요/);
+  assert.throws(() => stripJsWrapper('hello', 'TOEIC_DB'), /toeic\.js 형식이 아니에요/);
+});
+
+test('chunkSentences: 조각마다 maxBytes 이하, 합치면 원본, 첫 조각에 sources', () => {
+  const parts = chunkSentences(DB, 200);
+  assert.ok(parts.length > 1);
+  parts.forEach(p => assert.ok(utf8(p) <= 200, `조각 ${utf8(p)}바이트`));
+  const objs = parts.map(p => JSON.parse(p));
+  assert.deepEqual(objs[0].sources, DB.sources);
+  assert.deepEqual(objs.flatMap(o => o.rows), DB.rows);
+});
+
+test('chunkArray: 조각마다 maxBytes 이하, 합치면 원본', () => {
+  const parts = chunkArray(TOEIC, 150);
+  assert.ok(parts.length > 1);
+  parts.forEach(p => assert.ok(utf8(p) <= 150));
+  assert.deepEqual(parts.flatMap(p => JSON.parse(p)), TOEIC);
+});
+
+test('올리기 → 목록 문서 → 불러오기 → 두 번째는 캐시', async () => {
+  const assets = fakeAssets(), ref = fakeRef(), cache = memCache();
+  const idx = await uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300});
+  assert.ok(idx.sentences.length >= 2);
+  assert.deepEqual([idx.works, idx.rows, idx.toeicCount], [2, 20, 8]);
+  assert.deepEqual(ref.value, idx);
+  let fetches = 0;
+  const fetchText = async id => { fetches++; return assets.store.get(id).text; };
+  const a = await loadDb({indexRef: ref, fetchText, cache});
+  assert.deepEqual(a.SENTENCE_DB, DB); assert.deepEqual(a.TOEIC_DB, TOEIC);
+  const before = fetches;
+  const b = await loadDb({indexRef: ref, fetchText, cache});
+  assert.equal(fetches, before);
+  assert.deepEqual(b.SENTENCE_DB, DB);
+});
+
+test('목록 문서가 없으면 null', async () => assert.equal(await loadDb({indexRef: fakeRef(), fetchText: async () => '', cache: memCache()}), null));
+
+test('다시 올리다 실패하면 옛 목록 그대로, 이번에 올린 조각은 지움', async () => {
+  const assets = fakeAssets(), ref = fakeRef();
+  const old = await uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300});
+  const oldIds = [...assets.store.keys()];
+  assets.failNth(2);
+  await assert.rejects(uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300}));
+  assert.deepEqual(ref.value, old);
+  assert.deepEqual([...assets.store.keys()], oldIds);
+});
+
+test('다시 올리면 새 목록으로 바뀌고 옛 조각은 지워진다', async () => {
+  const assets = fakeAssets(), ref = fakeRef();
+  await uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300});
+  const oldIds = new Set(assets.store.keys());
+  const idx = await uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300});
+  assert.ok([...assets.store.keys()].every(id => !oldIds.has(id)));
+  assert.equal(ref.value.version, idx.version);
+});
+
+test('두 벌이 안 들어가면 묻고, 아니요면 그대로 · 예면 옛 것 지우고 올림', async () => {
+  const probe = fakeAssets(), pref = fakeRef();
+  await uploadDb({assets: probe, indexRef: pref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300});
+  const one = [...probe.store.values()].reduce((a, x) => a + x.size, 0);
+  const assets = fakeAssets({maxBytes: one + Math.floor(one / 2)}), ref = fakeRef();
+  const old = await uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300});
+  await assert.rejects(uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmNo, onProgress(){}, maxPart: 300}), e => e.code === 'cancelled');
+  assert.deepEqual(ref.value, old);
+  const idx = await uploadDb({assets, indexRef: ref, sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmYes, onProgress(){}, maxPart: 300});
+  assert.notEqual(idx.version, old.version);
+  assert.equal([...assets.store.values()].reduce((a, x) => a + x.size, 0), one);
+});
+
+test('한 벌도 안 들어가면 too_big', async () => {
+  await assert.rejects(uploadDb({assets: fakeAssets({maxBytes: 100}), indexRef: fakeRef(), sentencesText: SENT_TEXT, toeicText: TOEIC_TEXT, confirmDeleteOld: confirmYes, onProgress(){}, maxPart: 300}),
+    e => e.code === 'too_big' && e.overBytes > 0);
+});
