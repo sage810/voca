@@ -1,0 +1,62 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "icon-tile-stack",
+        "value": "*",
+        "files": [
+          "design-tokens/preview.html"
+        ],
+        "createdAt": "2026-11-14T13:49:59.963Z",
+        "reason": "Claude: titlebar buttons sit beside the title in one flex row (DESIGN.md Title Bar Buttons); detector reads them as stacked"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-tokens/preview.html"
+        ],
+        "createdAt": "2026-11-14T13:50:00.212Z",
+        "reason": "Claude: tree rows inset via the 44px toggle column and indent branches; flush kids background is the DESIGN.md explorer-window look"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-tokens/preview.html"
+        ],
+        "createdAt": "2026-11-14T13:50:00.444Z",
+        "reason": "Claude: monospace only on code snippets in the token preview doc"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "design-tokens/preview.html"
+        ],
+        "createdAt": "2026-11-14T13:50:00.659Z",
+        "reason": "Claude: headings set size via font: var(--voca-type-*) shorthand (25px/20px); detector reads UA defaults"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "design-tokens/preview.html"
+        ],
+        "createdAt": "2026-11-14T13:50:16.981Z",
+        "reason": "Claude: tree deck icon is an 18x22 paper glyph with a thick top edge, documented in DESIGN.md Folder Tree; not a card"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "design-tokens/preview.html"
+        ],
+        "createdAt": "2026-11-14T14:27:35.001Z",
+        "reason": "Claude: soft ink #5a4d72 on salmon #f4c8bc is ~5.1:1 (passes AA); DESIGN.md Ink Outline Rule sets ink as the only text color on every pastel"
+      }
+    ]
+  }
+}

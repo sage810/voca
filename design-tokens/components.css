@@ -1,0 +1,268 @@
+/* Voca 디자인 — 부품. fonts.css → tokens.css 다음에 불러온다.
+   모든 클래스는 voca- 로 시작한다. 이 모양을 쓸 영역을 .voca-page 로 감싸면 글꼴·글자색이 그 안에만 적용된다.
+   규칙: 테두리는 잉크 한 색 · 그림자는 흐림 0 · 누르면 그림자 쪽으로 꾹(press) · 다크 모드 없음. */
+
+/* ── 바탕 ─────────────────────────────────────────────── */
+.voca-page{font:var(--voca-type-body);color:var(--voca-color-text);caret-color:var(--voca-palette-pink-edge);
+  background-color:var(--voca-color-backdrop);
+  background-image:linear-gradient(var(--voca-color-backdrop-grid) 1px,transparent 1px),linear-gradient(90deg,var(--voca-color-backdrop-grid) 1px,transparent 1px);
+  background-size:var(--voca-size-grid-cell) var(--voca-size-grid-cell);
+  -webkit-tap-highlight-color:transparent;scrollbar-color:var(--voca-palette-lavender-muted) transparent}
+.voca-page *,.voca-page *::before,.voca-page *::after{box-sizing:border-box}
+.voca-page ::selection{background:var(--voca-palette-pink);color:var(--voca-color-text)}
+:where(.voca-page) button{font:inherit;color:inherit}   /* :where — 부품 클래스(.voca-btn 등)의 글꼴이 이기도록 우선순위 0 */
+:where(.voca-page) a{color:var(--voca-color-text-link);text-underline-offset:3px}
+.voca-page :focus-visible{outline:var(--voca-focus-width) solid var(--voca-color-focus);outline-offset:var(--voca-focus-offset)}
+.voca-stack{display:flex;flex-direction:column;gap:var(--voca-space-inner)}
+.voca-muted{font:var(--voca-type-small);color:var(--voca-color-text-muted)}
+
+/* ── 창 + 제목줄 ──────────────────────────────────────── */
+.voca-window{display:flex;flex-direction:column;background:var(--voca-color-surface);border:var(--voca-border-window) solid var(--voca-color-border);
+  border-radius:var(--voca-radius-window);box-shadow:var(--voca-shadow-window);overflow:hidden}
+.voca-titlebar{display:flex;align-items:center;gap:var(--voca-space-gap);padding:10px 12px;background:var(--voca-gradient-titlebar);
+  border-bottom:var(--voca-border-window) solid var(--voca-color-border)}
+.voca-title{flex:1;min-width:0;margin:0;font:var(--voca-type-headline);letter-spacing:var(--voca-type-headline-tracking);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voca-window-body{padding:var(--voca-space-content);display:flex;flex-direction:column;gap:var(--voca-space-inner)}
+.voca-window-body > *{flex-shrink:0;min-width:0}   /* 세로로 찌그러지지 않고, 긴 줄이 창을 옆으로 밀지 않게 */
+.voca-window-body--fab{padding-bottom:var(--voca-space-fab-clearance)}
+
+/* 제목줄 버튼(◀ · 아이콘 · X). 글자 대신 svg 를 넣으면 잉크 선으로 그려진다 */
+.voca-tbtn{width:var(--voca-size-touch);height:var(--voca-size-tbtn);flex:none;padding:0;display:flex;align-items:center;justify-content:center;
+  border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-small);background:var(--voca-color-surface);
+  color:var(--voca-color-text);font:700 var(--voca-text-input)/1 var(--voca-font-round);box-shadow:var(--voca-shadow-small);cursor:pointer}
+.voca-tbtn:active{transform:translate(var(--voca-press-shift-sm),var(--voca-press-shift-sm));box-shadow:none}
+.voca-tbtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.voca-tbtn--close{background:var(--voca-color-action-danger);font:400 14px/1 var(--voca-font-pixel)}
+.voca-tbtn--icon{background:var(--voca-color-highlight);font-size:20px}
+
+/* 앱 껍데기: 휴대폰에서는 화면 전체가 창 하나(노치까지 제목줄 색), 넓은 화면에서는 책상 위 가운데 창.
+   <body class="voca-page voca-app"> 안에 .voca-window 하나, 그 안 .voca-window-body 가 스크롤된다 */
+.voca-app{height:100%;margin:0;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:var(--voca-gradient-titlebar) top/100% 160px no-repeat,var(--voca-color-surface)}
+html:has(> body.voca-app){height:100%}
+.voca-app > .voca-window{flex:1;min-height:0;position:relative;border-radius:0;box-shadow:none}
+.voca-app > .voca-window > .voca-window-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+@media (min-width:640px){
+  .voca-app{background-color:var(--voca-color-backdrop);
+    background-image:linear-gradient(var(--voca-color-backdrop-grid) 1px,transparent 1px),linear-gradient(90deg,var(--voca-color-backdrop-grid) 1px,transparent 1px);
+    background-size:var(--voca-size-grid-cell) var(--voca-size-grid-cell);background-repeat:repeat;background-position:0 0;padding:16px}
+  .voca-app > .voca-window{width:100%;max-width:var(--voca-size-app);margin:0 auto;border-radius:var(--voca-radius-window);box-shadow:var(--voca-shadow-window)}
+}
+
+/* ── 버튼 ─────────────────────────────────────────────── */
+.voca-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;cursor:pointer;
+  border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-button);
+  background:var(--voca-color-action-primary);color:var(--voca-color-text-on-strong);font:var(--voca-type-button);box-shadow:var(--voca-shadow-button)}
+.voca-btn:active:not(:disabled){background:var(--voca-color-action-primary-press);box-shadow:var(--voca-shadow-press);
+  transform:translate(var(--voca-press-shift),var(--voca-press-shift))}
+.voca-btn--secondary{background:var(--voca-color-action-secondary);color:var(--voca-color-text);box-shadow:var(--voca-shadow-button-secondary)}
+.voca-btn--secondary:active:not(:disabled){background:var(--voca-color-surface-press)}
+.voca-btn--danger{background:var(--voca-color-action-danger)}
+.voca-btn--danger:active:not(:disabled){background:var(--voca-color-action-danger-press)}
+.voca-btn--block{display:flex;width:100%;min-height:var(--voca-size-button)}
+.voca-btn:disabled{opacity:.5;cursor:not-allowed}
+.voca-btn-row{display:flex;gap:var(--voca-space-gap)}
+.voca-btn-row > .voca-btn{flex:1;padding:12px 10px;min-height:50px}
+/* 맞았을 때 버튼 안에서 차오르는 막대: <button class="voca-btn"><span class="voca-autonext"></span>다음</button> */
+.voca-btn:has(.voca-autonext){position:relative;overflow:hidden}
+.voca-autonext{position:absolute;inset:0;width:0;background:rgba(255,255,255,.4);pointer-events:none;
+  animation:voca-fill var(--voca-motion-auto-next) linear forwards}
+@keyframes voca-fill{to{width:100%}}
+
+/* 밑줄 글자 단추(덜 중요한 동작) */
+.voca-linkbtn{min-height:var(--voca-size-touch);padding:0 2px;border:0;background:none;color:var(--voca-color-text);cursor:pointer;
+  font:700 var(--voca-text-small)/1.3 var(--voca-font-round);text-decoration:underline;text-underline-offset:4px}
+
+/* ── 입력칸 ───────────────────────────────────────────── */
+.voca-field{width:100%;padding:11px 12px;border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-field);
+  background:var(--voca-color-surface-pink);color:var(--voca-color-text);font:300 var(--voca-text-input)/1.4 var(--voca-font-body);outline:none}
+.voca-field:focus{border-color:var(--voca-color-focus);background:var(--voca-color-surface-focus)}
+.voca-field::placeholder{color:var(--voca-color-text-placeholder)}
+select.voca-field{min-height:46px}
+textarea.voca-field{min-height:88px;padding:13px;resize:vertical;border-radius:var(--voca-radius-button);background:var(--voca-color-surface-focus);
+  font-size:var(--voca-text-body);line-height:var(--voca-leading-body)}
+.voca-label{display:grid;gap:4px;font:700 var(--voca-text-small)/1.3 var(--voca-font-round)}
+
+/* ── 목록 줄 — style="--accent:var(--voca-color-accent-1)" 로 아이콘 칸 색 ── */
+.voca-list{display:flex;flex-direction:column;gap:var(--voca-space-inner)}
+.voca-item{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--voca-size-item);padding:10px 12px;text-align:left;cursor:pointer;
+  border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-card);background:var(--voca-color-surface);
+  color:var(--voca-color-text);box-shadow:var(--voca-shadow-list)}
+.voca-item:active{transform:translate(var(--voca-press-shift),var(--voca-press-shift));box-shadow:var(--voca-shadow-press)}
+.voca-item-icon{width:var(--voca-size-touch);height:var(--voca-size-touch);flex:none;display:flex;align-items:center;justify-content:center;
+  border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-button);background:var(--accent,var(--voca-color-accent-1));font-size:21px}
+.voca-item-body{flex:1;min-width:0}
+.voca-item-name{display:block;font:var(--voca-type-subtitle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voca-item-sub{display:block;font:300 var(--voca-text-small)/1.4 var(--voca-font-body);color:var(--voca-color-text-muted)}
+.voca-item-go{flex:none;padding-left:2px;font:700 22px/1 var(--voca-font-round)}
+
+/* ── 카드(색 머리 + 몸통) — style="--accent:…" 로 머리 색 ── */
+.voca-card{border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-card);overflow:hidden;
+  background:var(--voca-color-surface);box-shadow:var(--voca-shadow-card)}
+.voca-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;background:var(--accent,var(--voca-color-accent-1));
+  border-bottom:var(--voca-border-default) solid var(--voca-color-border);font:var(--voca-type-label)}
+.voca-card-head small{font-size:10px}
+.voca-card-body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:var(--voca-space-inner)}
+
+/* ── 탐색기 창(트리) ─────────────────────────────────────
+   창에만 스티커 그림자, 안의 줄은 평평하다. 줄마다 style="--accent:…; --depth:0" (depth 1 = 22px 들여쓰기)
+   <div class="voca-tree">
+     <div class="voca-tree-head"><b>내 단어장</b><span>2 FOLDERS</span></div>
+     <div class="voca-tree-body">
+       <div class="voca-tree-row is-open" style="--accent:…;--depth:0">
+         <button class="voca-tree-toggle" aria-expanded="true" aria-label="펼치기/접기"><svg viewBox="0 0 16 16"><path d="M5 2v12l7-6z"/></svg></button>
+         <span class="voca-tree-swatch"></span><button class="voca-tree-name">노랭이</button><span class="voca-badge voca-badge--thin">3</span>
+       </div>
+       <div class="voca-tree-kids">
+         <button class="voca-tree-leaf" style="--accent:…;--depth:0"><span class="voca-tree-branch"></span><span class="voca-tree-doc"></span>
+           <span class="voca-tree-leaf-name">DAY 01</span><span class="voca-tree-leaf-meta">40단어</span></button>
+       </div>
+     </div>
+     <div class="voca-tree-foot">▶ 눌러 펼치기 · 이름 눌러 열기</div>
+   </div> */
+.voca-tree{border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-card);background:var(--voca-color-surface);
+  box-shadow:var(--voca-shadow-list);overflow:hidden}
+.voca-tree-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--voca-gradient-topic);
+  border-bottom:var(--voca-border-default) solid var(--voca-color-border)}
+.voca-tree-head b{font:700 15px/1.3 var(--voca-font-round)}
+.voca-tree-head span{font:var(--voca-type-label)}
+.voca-tree-body > :last-child{border-bottom:0}
+.voca-tree-foot{padding:8px 12px;border-top:var(--voca-border-default) solid var(--voca-color-border);background:var(--voca-color-surface-pink);
+  font:300 var(--voca-text-caption)/1.5 var(--voca-font-body);color:var(--voca-color-text-muted)}
+.voca-tree-row{display:flex;align-items:center;min-height:var(--voca-size-row);padding-left:calc(var(--depth,0) * var(--voca-space-indent));padding-right:10px;
+  border-bottom:var(--voca-border-thin) dotted var(--voca-color-divider);cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.voca-tree-row.is-open,.voca-tree-kids{background:var(--voca-color-surface-open)}
+.voca-tree-row:active,.voca-tree-leaf:active{background:var(--voca-color-surface-press)}
+.voca-tree-toggle{width:var(--voca-size-touch);align-self:stretch;flex:none;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:none;cursor:pointer}
+.voca-tree-toggle svg{width:16px;height:16px;fill:var(--voca-color-text);transition:transform var(--voca-motion-fast)}
+.voca-tree-row.is-open .voca-tree-toggle svg{transform:rotate(90deg)}
+.voca-tree-swatch{width:24px;height:20px;flex:none;margin-right:10px;border:var(--voca-border-thin) solid var(--voca-color-border);border-radius:3px 6px 4px 4px;background:var(--accent)}
+.voca-tree-name{flex:1;min-width:0;min-height:var(--voca-size-row);padding:0;border:0;background:none;text-align:left;cursor:pointer;color:var(--voca-color-text);
+  font:var(--voca-type-subtitle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voca-tree-row > .voca-badge{margin-left:8px}
+.voca-tree-kids{padding:4px 0 6px;border-bottom:var(--voca-border-thin) dotted var(--voca-color-divider)}
+.voca-tree-kids .voca-tree-row{border-bottom:0}
+.voca-tree-kids .voca-tree-kids{padding:0;border-bottom:0}
+.voca-tree-leaf{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--voca-size-row-sm);padding:0 12px 0 0;border:0;background:none;text-align:left;cursor:pointer;
+  color:var(--voca-color-text);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.voca-tree-branch{width:22px;height:24px;flex:none;margin-left:calc(var(--depth,0) * var(--voca-space-indent) + 21px);transform:translateY(-12px);
+  border-left:var(--voca-border-thin) dashed var(--voca-color-branch);border-bottom:var(--voca-border-thin) dashed var(--voca-color-branch);border-radius:0 0 0 6px}
+.voca-tree-doc{width:18px;height:22px;flex:none;border:var(--voca-border-thin) solid var(--voca-color-border);border-top-width:6px;border-radius:3px;background:var(--accent)}
+.voca-tree-leaf-name{flex:1;min-width:0;font:700 16px/1.3 var(--voca-font-round);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voca-tree-leaf-meta{flex:none;font:300 var(--voca-text-small)/1.4 var(--voca-font-body);color:var(--voca-color-text-muted)}
+/* 연결선 없는 맨 바깥 줄(폴더 줄과 같은 높이·같은 칸) */
+.voca-tree-leaf--top{min-height:var(--voca-size-row);padding-left:47px;gap:13px;border-bottom:var(--voca-border-thin) dotted var(--voca-color-divider)}
+.voca-tree button:focus-visible{outline-offset:calc(var(--voca-focus-width) * -1)}
+
+/* ── 배지 · 태그 · 알약 ───────────────────────────────── */
+/* 픽셀 숫자 배지(WORDS 24). 한글이면 --ko */
+.voca-badge{display:inline-block;flex:none;padding:3px 7px;border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-tag);
+  background:var(--voca-color-surface);font:var(--voca-type-label)}
+.voca-badge--thin{padding:2px 6px;border-width:var(--voca-border-thin)}
+.voca-badge--ko{font:var(--voca-type-caption)}
+/* 픽셀 태그(영문 라벨) */
+.voca-tag{display:inline-block;padding:4px 8px;border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-tag);
+  background:var(--voca-color-highlight);font:var(--voca-type-label)}
+/* 둥근 알약(한글 태그·품사·정답 표시) — style="--fill:var(--voca-color-pos-noun)" */
+.voca-pill{display:inline-block;flex:none;align-self:flex-start;white-space:nowrap;padding:1px 10px;border:var(--voca-border-thin) solid var(--voca-color-border);
+  border-radius:var(--voca-radius-pill);background:var(--fill,var(--voca-color-surface-pink));font:var(--voca-type-caption)}
+.voca-pill--correct{--fill:var(--voca-color-correct)}
+.voca-pill--wrong{--fill:var(--voca-color-wrong)}
+
+/* ── 예문 · 빈칸 ──────────────────────────────────────── */
+.voca-sentence{margin:0;font:var(--voca-type-sentence)}
+.voca-blank{display:inline-block;min-width:var(--voca-size-blank);padding:0 8px;text-align:center;line-height:1.4;font-weight:700;
+  border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-tag);background:var(--voca-color-highlight)}
+.voca-blank--filled{min-width:0}
+.voca-gloss{margin:0;font:var(--voca-type-gloss);color:var(--voca-color-text-muted)}
+/* 형광펜: 예문 속 정답 단어는 버터, 해석 속 뜻 단어는 --soft(분홍) */
+.voca-mark{padding:0 6px;border-radius:var(--voca-radius-tag);background:var(--voca-color-highlight);color:var(--voca-color-text);font-weight:700}
+.voca-mark--soft{padding:1px 6px;border-radius:5px;background:var(--voca-color-highlight-soft)}
+.voca-word{font:var(--voca-type-display);overflow-wrap:anywhere}
+.voca-word--xl{font:var(--voca-type-display-xl)}
+
+/* ── 퀴즈 선택지 ──────────────────────────────────────── */
+.voca-choices{display:flex;flex-direction:column;gap:var(--voca-space-inner)}
+.voca-choice{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--voca-size-choice);padding:10px 14px;text-align:left;cursor:pointer;
+  border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-button);background:var(--voca-color-surface);
+  color:var(--voca-color-text);font:var(--voca-type-subtitle);box-shadow:var(--voca-shadow-chip)}
+.voca-choice:active:not(:disabled){transform:translate(var(--voca-press-shift),var(--voca-press-shift));box-shadow:var(--voca-shadow-press)}
+.voca-choice:disabled{cursor:default}
+.voca-choice-num{width:var(--voca-size-num);height:var(--voca-size-num);flex:none;display:flex;align-items:center;justify-content:center;
+  border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-small);background:var(--voca-palette-lavender);font:400 12px/1 var(--voca-font-pixel)}
+.voca-choice-text{flex:1;min-width:0;line-height:1.35}
+.voca-choice.is-correct,.voca-choice.is-wrong{transform:translate(var(--voca-press-shift-sm),var(--voca-press-shift-sm));box-shadow:var(--voca-shadow-press)}
+.voca-choice.is-correct{background:var(--voca-color-correct)}
+.voca-choice.is-wrong{background:var(--voca-color-wrong)}
+.voca-choice.is-faded{opacity:.55}
+
+/* ── 진행 막대 — <div class="voca-progress" role="progressbar" …><b style="width:40%"></b><span>4 / 10</span></div> ── */
+.voca-progress{position:relative;height:22px;overflow:hidden;border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-pill);
+  background:var(--voca-color-surface)}
+.voca-progress > b{display:block;height:100%;background:var(--voca-color-correct);border-right:var(--voca-border-default) solid var(--voca-color-border);
+  transition:width var(--voca-motion-base)}
+.voca-progress > b[style*="width:0%"],.voca-progress > b[style*="width: 0%"]{border-right:0}
+.voca-progress > span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 var(--voca-text-caption)/1 var(--voca-font-pixel);pointer-events:none}
+
+/* ── + 버튼과 메뉴 — 창(.voca-window, position:relative) 안 오른쪽 아래 ── */
+.voca-fab{position:absolute;right:16px;bottom:18px;z-index:var(--voca-z-fab);width:var(--voca-size-fab);height:var(--voca-size-fab);padding:0 0 3px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-card);
+  background:var(--voca-color-action-danger);color:var(--voca-color-text-on-strong);font:700 34px/1 var(--voca-font-round);box-shadow:var(--voca-shadow-button)}
+.voca-fab:active,.voca-fab.is-open{transform:translate(var(--voca-press-shift),var(--voca-press-shift));box-shadow:var(--voca-shadow-press)}
+.voca-overlay{position:fixed;inset:0;z-index:var(--voca-z-overlay);background:var(--voca-color-overlay)}
+.voca-menu{position:absolute;right:16px;bottom:92px;z-index:var(--voca-z-menu);width:var(--voca-size-menu);overflow:hidden;
+  border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-card);background:var(--voca-color-surface);box-shadow:var(--voca-shadow-card)}
+.voca-menu button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:0;background:none;cursor:pointer;
+  font:var(--voca-type-subtitle);text-align:center}
+.voca-menu button:active{background:var(--voca-color-highlight-soft)}
+.voca-menu button + button{border-top:var(--voca-border-thin) dashed var(--voca-color-divider)}
+
+/* ── 대화상자 — <dialog class="voca-dialog"> 를 showModal() 로 연다(Esc·포커스 가두기는 브라우저가) ── */
+.voca-dialog{box-sizing:border-box;width:calc(100% - 2 * var(--voca-space-gutter));max-width:var(--voca-size-dialog);margin:14vh auto 0;padding:0;overflow:hidden;
+  border:var(--voca-border-window) solid var(--voca-color-border);border-radius:var(--voca-radius-window);background:var(--voca-color-surface);
+  color:var(--voca-color-text);box-shadow:var(--voca-shadow-window);font:var(--voca-type-body)}
+.voca-dialog::backdrop{background:var(--voca-color-overlay)}
+.voca-dialog-head{margin:0;padding:12px 16px;background:var(--voca-gradient-titlebar);border-bottom:var(--voca-border-window) solid var(--voca-color-border);
+  font:400 var(--voca-text-headline-sm)/1.25 var(--voca-font-display)}
+.voca-dialog-body{padding:var(--voca-space-gutter);display:flex;flex-direction:column;gap:12px}
+.voca-dialog-body p{margin:0;font:var(--voca-type-small);color:var(--voca-color-text-muted)}
+
+/* ── 줄 나눔 목록(결과 등) — 카드 안에서 줄 사이 점선 ── */
+.voca-rows > *{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px}
+.voca-rows > * + *{border-top:var(--voca-border-thin) dashed var(--voca-color-divider)}
+
+/* ── 표 — 넓으면 .voca-table-scroll 로 감싼다 ── */
+.voca-table-scroll{overflow-x:auto}
+.voca-table{border-collapse:separate;border-spacing:0;overflow:hidden;border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-box);
+  background:var(--voca-color-surface);box-shadow:var(--voca-shadow-card);font-variant-numeric:tabular-nums}
+.voca-table th{padding:8px 12px;text-align:left;background:var(--voca-palette-lavender);border-bottom:var(--voca-border-default) solid var(--voca-color-border);
+  font:700 15px/1.3 var(--voca-font-round)}
+.voca-table td{padding:12px;vertical-align:top;border-top:var(--voca-border-thin) dashed var(--voca-color-divider)}
+.voca-table tr:first-child td{border-top:0}
+/* 눌러서 보는 가려진 칸 */
+.voca-covered{display:inline-block;padding:3px 12px;border:var(--voca-border-thin) dashed var(--voca-color-covered-line);border-radius:var(--voca-radius-pill);
+  background:var(--voca-color-surface);color:var(--voca-color-covered-text);font:var(--voca-type-caption)}
+
+/* ── 경로(빵부스러기) ── */
+.voca-crumb{font:300 var(--voca-text-small)/1.9 var(--voca-font-body);color:var(--voca-color-text-muted)}
+.voca-crumb button,.voca-crumb a{padding:6px 2px;border:0;background:none;color:var(--voca-color-text-link);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.voca-crumb [aria-current]{font:700 var(--voca-text-small)/1.9 var(--voca-font-round);color:var(--voca-color-text)}
+
+/* ── 빈 화면 ── */
+.voca-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:44px 16px;text-align:center}
+.voca-empty-icon{font-size:40px;line-height:1.2;animation:voca-floaty var(--voca-motion-floaty) ease-in-out infinite}
+.voca-empty h2{margin:0;font:var(--voca-type-title)}
+.voca-empty p{margin:0;font:var(--voca-type-small);color:var(--voca-color-text-muted)}
+@keyframes voca-floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* ── 움직임 줄이기 · 인쇄 ── */
+@media (prefers-reduced-motion:reduce){
+  .voca-page *,.voca-page *::before,.voca-page *::after{animation:none!important;transition:none!important}
+  .voca-autonext{width:100%}
+}
+@media print{
+  .voca-page{background:#fff}
+  .voca-page *{box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

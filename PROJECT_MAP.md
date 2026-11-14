@@ -21,6 +21,7 @@ voca/
 ├─ docs/superpowers/             계획(plans) · 설계(specs)
 ├─ .impeccable/                  디자인 시스템 메모 · 평가 기록
 ├─ .claude/feedback.md · .claude/AGENTS_MAP.md
+├─ design-tokens/                디자인 토큰 · 부품 · 서체(다른 프로젝트용)
 └─ (로컬 전용) sentences.js · toeic.js · transcript/ · 노랭이/ · 노랭이_예문 기반/ · ETS(DAY).zip · 해커스토익기출보카.pdf
 ```
 
@@ -41,4 +42,4 @@ voca/
 | `PRODUCT.md` · `DESIGN.md` | 제품 방향 · 디자인 시스템(Folder Tree 포함) |
 | `CLAUDE.md` | 이력관리 규칙(한글 커밋) |
 | `docs/superpowers/` | 예문 보내기 · 예문고르기→단어복습장 합치기 계획과 설계 |
-| `design-tokens/` | [확인 필요] — 2026-11-14 다른 세션에서 만드는 중(tokens.json·tokens.css·components.css·preview.html), 아직 커밋 안 됨 |
+| `design-tokens/` | 단어복습장 모양을 다른 프로젝트에서 쓰도록 뽑아 둔 디자인 토큰(`tokens.json` → `node build.mjs` → `tokens.css`·`fonts.css`, `--inline` 이면 `voca.inline.css`) + 부품 `.voca-*`(`components.css`·`soft.css`) + 서체 5종 + `preview.html`. 값은 DESIGN.md 와 같다 |

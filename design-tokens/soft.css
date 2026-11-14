@@ -1,0 +1,135 @@
+/* Voca 소프트 — 부드러운 파스텔 · 손그림 둥근 선.
+   components.css 다음에 불러오고, 적용할 영역에 .voca-soft 를 더한다:  <body class="voca-page voca-soft">
+   값만 바꾸는 덧씌움 층이라 원래 부품 마크업은 그대로 쓴다. */
+
+.voca-soft{
+  /* palette — 채도를 낮추고 밝기를 올린 파스텔, 잉크는 연필 같은 보라 회색 */
+  --voca-palette-ink:#5a4d72;
+  --voca-palette-ink-deep:#3a3256;
+  --voca-palette-violet-muted:#72669a;          /* 종이 위 5.0:1 */
+  --voca-palette-violet-soft:#786ba2;
+  --voca-palette-lavender-muted:#9a8fbf;
+  --voca-palette-lavender-faint:#b4abd2;
+  --voca-palette-haze:#998eb0;                  /* 자리표시자 3.1:1(원래 2.2:1) */
+  --voca-palette-lavender-line:#d6cfe8;
+  --voca-palette-paper:#fffaf0;                 /* 따뜻한 종이 */
+  --voca-palette-paper-pink:#fcf2ef;
+  --voca-palette-white:#fffdf8;
+  --voca-palette-pink:#f8d4df;
+  --voca-palette-pink-strong:#f2b7ca;
+  --voca-palette-pink-edge:#e6a3bb;
+  --voca-palette-lavender:#ddd1f1;
+  --voca-palette-periwinkle:#cfdcf2;
+  --voca-palette-periwinkle-strong:#b2c1ee;
+  --voca-palette-periwinkle-press:#9cadE3;
+  --voca-palette-peri-dust:#cad0e8;
+  --voca-palette-aqua:#bde1e3;
+  --voca-palette-mint:#cbeadf;
+  --voca-palette-sky:#d8ebf2;
+  --voca-palette-green:#dfefcf;
+  --voca-palette-butter:#fae8b4;
+  --voca-palette-butter-deep:#efd283;
+  --voca-palette-apricot:#fde4d4;
+  --voca-palette-salmon:#f4c8bc;
+  --voca-palette-lilac:#efd1ea;
+  --voca-palette-beige:#ece0c6;
+  --voca-palette-olive:#e7e4c0;
+  --voca-palette-berry:#a9587c;                 /* 링크 — 종이 위 4.9:1(원래 3.4:1) */
+
+  /* color — 역할 색은 위 원색을 다시 가리키도록 한 번 더 적는다(변수는 선언한 자리에서 풀리므로) */
+  --voca-color-text:var(--voca-palette-ink);
+  --voca-color-text-muted:var(--voca-palette-violet-muted);
+  --voca-color-text-on-strong:var(--voca-palette-ink-deep);
+  --voca-color-text-link:var(--voca-palette-berry);
+  --voca-color-text-placeholder:var(--voca-palette-haze);
+  --voca-color-border:var(--voca-palette-ink);
+  --voca-color-divider:rgba(90,77,114,.3);
+  --voca-color-branch:var(--voca-palette-lavender-faint);
+  --voca-color-surface:var(--voca-palette-paper);
+  --voca-color-surface-pink:var(--voca-palette-paper-pink);
+  --voca-color-surface-focus:var(--voca-palette-white);
+  --voca-color-surface-open:#f7f0ef;
+  --voca-color-surface-press:#ece3f1;
+  --voca-color-backdrop:var(--voca-palette-desk);
+  --voca-color-backdrop-grid:var(--voca-palette-grid);
+  --voca-color-overlay:rgba(90,77,114,.3);
+  --voca-color-action-primary:var(--voca-palette-periwinkle-strong);
+  --voca-color-action-primary-press:var(--voca-palette-periwinkle-press);
+  --voca-color-action-secondary:var(--voca-palette-paper);
+  --voca-color-action-danger:var(--voca-palette-pink-strong);
+  --voca-color-action-danger-press:var(--voca-palette-pink-edge);
+  --voca-color-focus:var(--voca-palette-pink-edge);
+  --voca-color-correct:var(--voca-palette-mint);
+  --voca-color-wrong:var(--voca-palette-salmon);
+  --voca-color-highlight:var(--voca-palette-butter);
+  --voca-color-highlight-soft:var(--voca-palette-pink);
+  --voca-color-covered-text:var(--voca-palette-violet-soft);
+  --voca-color-covered-line:var(--voca-palette-lavender-line);
+  --voca-color-accent-1:var(--voca-palette-aqua);
+  --voca-color-accent-2:var(--voca-palette-periwinkle);
+  --voca-color-accent-3:var(--voca-palette-butter);
+  --voca-color-accent-4:var(--voca-palette-lavender);
+  --voca-color-accent-5:var(--voca-palette-mint);
+  --voca-color-accent-6:var(--voca-palette-lilac);
+  --voca-color-accent-7:var(--voca-palette-salmon);
+  --voca-color-accent-8:var(--voca-palette-olive);
+  --voca-color-pos-noun:var(--voca-palette-sky);
+  --voca-color-pos-verb:var(--voca-palette-pink);
+  --voca-color-pos-adjective:var(--voca-palette-butter);
+  --voca-color-pos-adverb:var(--voca-palette-green);
+  --voca-color-pos-other:var(--voca-palette-lavender);
+
+  /* 선 — 굵은 마커 대신 펜 선 */
+  --voca-border-window:3px;
+  --voca-border-default:2.5px;
+  --voca-border-thin:2px;
+
+  /* 둥글기 — 네 모서리를 조금씩 다르게 해서 손으로 그은 듯한 둥근 사각형 */
+  --voca-radius-window:24px 18px 26px 16px / 17px 25px 18px 24px;
+  --voca-radius-card:19px 14px 20px 13px / 14px 20px 13px 19px;
+  --voca-radius-box:16px 12px 17px 11px / 12px 17px 11px 16px;
+  --voca-radius-button:15px 11px 16px 10px / 11px 15px 10px 16px;
+  --voca-radius-field:13px 10px 14px 9px / 10px 14px 9px 13px;
+  --voca-radius-small:11px 8px 12px 7px / 8px 12px 7px 11px;
+  --voca-radius-tag:9px 6px 10px 5px / 6px 10px 5px 9px;
+  --voca-radius-pill:999px;
+
+  /* 그림자 — 흐림 0 은 그대로, 잉크 대신 옅은 색 종이가 비치는 정도. 가로·세로를 살짝 다르게 */
+  --voca-shadow-window:6px 7px 0px rgba(90,77,114,.14);
+  --voca-shadow-card:4px 5px 0px rgba(90,77,114,.12);
+  --voca-shadow-list:3px 4px 0px rgba(90,77,114,.12);
+  --voca-shadow-button:3px 4px 0px rgba(90,77,114,.22);
+  --voca-shadow-button-secondary:3px 4px 0px rgba(90,77,114,.14);
+  --voca-shadow-chip:2px 3px 0px rgba(90,77,114,.12);
+  --voca-shadow-small:2px 2px 0px rgba(90,77,114,.12);
+  --voca-shadow-press:1px 1px 0px rgba(90,77,114,.26);
+
+  --voca-gradient-titlebar:linear-gradient(100deg,var(--voca-palette-pink) 0%,var(--voca-palette-lavender) 55%,var(--voca-palette-periwinkle) 100%);
+  --voca-gradient-topic:linear-gradient(100deg,var(--voca-palette-pink) 0%,var(--voca-palette-lavender) 100%);
+
+}
+/* ── 선: 끊어진 점선 대신 둥근 점 ── */
+.voca-soft .voca-rows > * + *,.voca-soft .voca-menu button + button,.voca-soft .voca-table td{border-top-style:dotted}
+.voca-soft .voca-tree-branch{border-left-style:dotted;border-bottom-style:dotted;border-radius:0 0 0 12px}
+.voca-soft .voca-covered{border-style:dotted}
+.voca-soft .voca-tbtn svg{stroke-width:2.5}
+
+/* ── 형광펜: 칸을 칠하는 대신 글자 아래쪽만 슥 긋는다 ── */
+.voca-soft .voca-mark{padding:0 4px;border-radius:4px 10px 6px 12px;
+  background:linear-gradient(176deg,transparent 0 38%,var(--voca-color-highlight) 38% 90%,transparent 90%)}
+.voca-soft .voca-mark--soft{background:linear-gradient(176deg,transparent 0 38%,var(--voca-color-highlight-soft) 38% 90%,transparent 90%)}
+
+/* ── 연필 빗금: 진행 막대·차오르는 막대 ── */
+.voca-soft .voca-progress > b{background:repeating-linear-gradient(-55deg,transparent 0 6px,rgba(255,255,255,.45) 6px 9px),var(--voca-color-correct)}
+.voca-soft .voca-autonext{background:repeating-linear-gradient(-55deg,rgba(255,255,255,.5) 0 6px,rgba(255,255,255,.25) 6px 10px)}
+
+/* ── 스티커처럼 살짝 기운 작은 것들 ── */
+.voca-soft .voca-tag{transform:rotate(-2deg)}
+.voca-soft .voca-tbtn--icon{transform:rotate(-3deg)}
+.voca-soft .voca-tbtn--icon:active{transform:rotate(-3deg) translate(var(--voca-press-shift-sm),var(--voca-press-shift-sm))}
+.voca-soft .voca-fab{transform:rotate(-2deg)}
+.voca-soft .voca-fab:active,.voca-soft .voca-fab.is-open{transform:rotate(-2deg) translate(var(--voca-press-shift),var(--voca-press-shift))}
+
+/* ── 밑줄: 분홍 색연필 ── */
+.voca-soft a,.voca-soft .voca-crumb button,.voca-soft .voca-linkbtn{text-decoration-thickness:2px;text-decoration-color:var(--voca-palette-pink-edge);text-underline-offset:4px}
+

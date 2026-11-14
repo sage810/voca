@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Voca 디자인 토큰</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="soft.css">
+<style>
+/* 미리보기 페이지 배치만 — 부품 모양은 모두 components.css */
+body{margin:0;min-height:100vh}
+.pv-wrap{max-width:1080px;margin:0 auto;padding:28px 16px 60px;display:flex;flex-direction:column;gap:28px}
+.pv-wrap p{margin:0}
+.pv-lead{max-width:62ch}
+.pv-code{margin:0;padding:12px 14px;overflow-x:auto;border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-field);
+  background:var(--voca-color-surface-pink);font:13px/1.6 ui-monospace,Consolas,'Courier New',monospace;color:var(--voca-color-text)}
+.pv-code b{font-weight:700}
+.pv-h{margin:0 0 4px;font:var(--voca-type-title)}
+.pv-demo{display:grid;gap:28px;align-items:start}
+.pv-demo > *{min-width:0}
+@media (min-width:900px){.pv-demo{grid-template-columns:390px 1fr}}
+.pv-phone{height:680px;max-width:390px;width:100%}
+.pv-phone .voca-window-body{flex:1;min-height:0;overflow-y:auto}
+.pv-quiz .voca-window-body{gap:16px}
+.pv-swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pv-sw{display:flex;flex-direction:column;border:var(--voca-border-default) solid var(--voca-color-border);border-radius:var(--voca-radius-button);overflow:hidden;background:var(--voca-color-surface)}
+.pv-sw i{display:block;height:54px;border-bottom:var(--voca-border-default) solid var(--voca-color-border)}
+.pv-sw span{padding:6px 10px 8px;display:flex;flex-direction:column;gap:2px}
+.pv-sw b{font:700 13px/1.3 var(--voca-font-round);overflow-wrap:anywhere}
+.pv-sw code{font:12px/1.3 ui-monospace,Consolas,monospace;color:var(--voca-color-text-muted)}
+.pv-type{display:flex;flex-direction:column}
+.pv-type > div{display:grid;gap:4px;padding:14px 0}
+.pv-type > div + div{border-top:var(--voca-border-thin) dashed var(--voca-color-divider)}
+.pv-type code{font:12px/1.3 ui-monospace,Consolas,monospace;color:var(--voca-color-text-muted)}
+.pv-shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:22px 18px}
+#pvAuto .voca-autonext{animation-duration:1.6s;animation-iteration-count:infinite}
+.pv-shape{display:flex;flex-direction:column;gap:10px}
+.pv-shape i{display:block;height:64px;border:var(--voca-border-default) solid var(--voca-color-border);background:var(--voca-color-surface)}
+.pv-shape code{font:12px/1.3 ui-monospace,Consolas,monospace;color:var(--voca-color-text-muted)}
+.pv-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.pv-parts{display:grid;gap:22px}
+@media (min-width:760px){.pv-parts{grid-template-columns:1fr 1fr}}
+.pv-part{display:flex;flex-direction:column;gap:12px;min-width:0}
+</style>
+</head>
+<body class="voca-page voca-soft">
+<main class="pv-wrap">
+
+  <section class="voca-window">
+    <div class="voca-titlebar">
+      <span class="voca-tbtn voca-tbtn--icon" aria-hidden="true">💾</span>
+      <h1 class="voca-title">Voca 디자인 토큰</h1>
+      <span class="voca-tbtn voca-tbtn--close" aria-hidden="true">X</span>
+    </div>
+    <div class="voca-window-body" style="gap:16px;padding:20px">
+      <p class="pv-lead">단어복습장의 파스텔 레트로 OS 모양을 다른 프로젝트에서 그대로 쓰기 위한 토큰과 부품이에요. 굵은 밤하늘 잉크 선, 흐림 없는 어긋난 그림자, 누르면 그림자 쪽으로 꾹 들어가는 종이 스티커가 이 세계의 전부예요.</p>
+      <pre class="pv-code">&lt;link rel="stylesheet" href="design-tokens/<b>fonts.css</b>"&gt;
+&lt;link rel="stylesheet" href="design-tokens/<b>tokens.css</b>"&gt;
+&lt;link rel="stylesheet" href="design-tokens/<b>components.css</b>"&gt;
+&lt;body class="<b>voca-page</b>"&gt; … &lt;/body&gt;</pre>
+    </div>
+  </section>
+
+  <div class="pv-demo">
+    <!-- 휴대폰 화면 -->
+    <section class="voca-window pv-phone" style="position:relative" aria-label="휴대폰 화면 예시">
+      <div class="voca-titlebar">
+        <button class="voca-tbtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 class="voca-title">토익 단어</h2>
+        <button class="voca-tbtn voca-tbtn--close" aria-label="처음 화면으로">X</button>
+      </div>
+      <div class="voca-window-body voca-window-body--fab">
+        <nav class="voca-crumb" aria-label="경로"><button type="button">처음</button> › <span aria-current="page">토익 단어</span></nav>
+        <button class="voca-btn voca-btn--block" style="justify-content:space-between;padding:10px 14px;font-size:var(--voca-text-subtitle)">이 폴더 전체 복습 <span class="voca-badge">WORDS 120</span></button>
+        <div class="voca-tree" id="pvTree">
+          <div class="voca-tree-head"><b>이 폴더 안</b><span>2 FOLDERS / 1 DECK</span></div>
+          <div class="voca-tree-body">
+            <div class="voca-tree-row is-open" style="--accent:var(--voca-color-accent-1);--depth:0">
+              <button class="voca-tree-toggle" aria-expanded="true" aria-label="기본 단어 접기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12l7-6z"/></svg></button>
+              <span class="voca-tree-swatch"></span><button class="voca-tree-name">기본 단어</button><span class="voca-badge voca-badge--thin">3</span>
+            </div>
+            <div class="voca-tree-kids">
+              <div class="voca-tree-row" style="--accent:var(--voca-color-accent-7);--depth:1">
+                <button class="voca-tree-toggle" aria-expanded="false" aria-label="헷갈리는 단어 펼치기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12l7-6z"/></svg></button>
+                <span class="voca-tree-swatch"></span><button class="voca-tree-name">헷갈리는 단어</button><span class="voca-badge voca-badge--thin">2</span>
+              </div>
+              <button class="voca-tree-leaf" style="--accent:var(--voca-color-accent-1);--depth:0"><span class="voca-tree-branch"></span><span class="voca-tree-doc"></span><span class="voca-tree-leaf-name">DAY 01</span><span class="voca-tree-leaf-meta">40단어</span></button>
+              <button class="voca-tree-leaf" style="--accent:var(--voca-color-accent-1);--depth:0"><span class="voca-tree-branch"></span><span class="voca-tree-doc"></span><span class="voca-tree-leaf-name">DAY 02</span><span class="voca-tree-leaf-meta">40단어</span></button>
+            </div>
+            <div class="voca-tree-row" style="--accent:var(--voca-color-accent-3);--depth:0">
+              <button class="voca-tree-toggle" aria-expanded="false" aria-label="실전 단어 펼치기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12l7-6z"/></svg></button>
+              <span class="voca-tree-swatch"></span><button class="voca-tree-name">실전 단어</button><span class="voca-badge voca-badge--thin">5</span>
+            </div>
+            <button class="voca-tree-leaf voca-tree-leaf--top" style="--accent:var(--voca-color-accent-4)"><span class="voca-tree-doc"></span><span class="voca-tree-leaf-name">오늘 틀린 단어</span><span class="voca-tree-leaf-meta">12단어</span></button>
+          </div>
+          <div class="voca-tree-foot">▶ 눌러 펼치기 · 이름 눌러 열기 · 꾹 눌러 이름 수정</div>
+        </div>
+        <div class="voca-list">
+          <button class="voca-item" style="--accent:var(--voca-color-accent-1)"><span class="voca-item-icon" aria-hidden="true">🙈</span><span class="voca-item-body"><span class="voca-item-name">가리고 외우기</span><span class="voca-item-sub">뜻을 가려놓고 하나씩 확인하기</span></span><span class="voca-item-go" aria-hidden="true">›</span></button>
+          <button class="voca-item" style="--accent:var(--voca-color-accent-3)"><span class="voca-item-icon" aria-hidden="true">🧠</span><span class="voca-item-body"><span class="voca-item-name">뜻 고르기</span><span class="voca-item-sub">단어를 보고 알맞은 뜻 고르기</span></span><span class="voca-item-go" aria-hidden="true">›</span></button>
+          <button class="voca-item" style="--accent:var(--voca-color-accent-4)"><span class="voca-item-icon" aria-hidden="true">✏️</span><span class="voca-item-body"><span class="voca-item-name">빈칸 채우기</span><span class="voca-item-sub">예문의 빈칸에 들어갈 단어 고르기</span></span><span class="voca-item-go" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+      <div class="voca-menu" id="pvMenu" hidden>
+        <button type="button">새 폴더</button>
+        <button type="button">파일 가져오기</button>
+        <button type="button">붙여넣기로 가져오기</button>
+      </div>
+      <button class="voca-fab" id="pvFab" aria-label="추가" aria-expanded="false">+</button>
+    </section>
+
+    <!-- 퀴즈 화면 -->
+    <section class="voca-window pv-quiz" aria-label="퀴즈 화면 예시">
+      <div class="voca-titlebar">
+        <button class="voca-tbtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 class="voca-title">빈칸 채우기</h2>
+        <button class="voca-tbtn voca-tbtn--close" aria-label="처음 화면으로">X</button>
+      </div>
+      <div class="voca-window-body">
+        <div class="voca-progress" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="4" aria-label="진행"><b style="width:40%"></b><span>4 / 10</span></div>
+        <section class="voca-card" style="--accent:var(--voca-color-accent-5)">
+          <div class="voca-card-head"><span>QUESTION</span><small>04</small></div>
+          <div class="voca-card-body">
+            <div class="pv-row" style="gap:8px"><span class="voca-pill">토익 예문</span><span class="voca-pill" style="--fill:var(--voca-color-pos-verb)">동사</span></div>
+            <p class="voca-sentence">All staff must <span class="voca-blank voca-blank--filled">submit</span> their travel receipts by Friday.</p>
+            <p class="voca-gloss">모든 직원은 금요일까지 출장 영수증을 <mark class="voca-mark voca-mark--soft">제출해야</mark> 해요.</p>
+          </div>
+        </section>
+        <div class="voca-choices">
+          <button class="voca-choice is-correct" disabled><span class="voca-choice-num">1</span><span class="voca-choice-text">submit</span><span class="voca-pill voca-pill--correct">✓ 정답</span></button>
+          <button class="voca-choice is-wrong" disabled><span class="voca-choice-num">2</span><span class="voca-choice-text">subtract</span><span class="voca-pill voca-pill--wrong">✕ 오답</span></button>
+          <button class="voca-choice is-faded" disabled><span class="voca-choice-num">3</span><span class="voca-choice-text">subside</span></button>
+          <button class="voca-choice is-faded" disabled><span class="voca-choice-num">4</span><span class="voca-choice-text">subscribe</span></button>
+        </div>
+        <button class="voca-btn voca-btn--block">확인했어요 · 다음</button>
+        <div class="voca-card" style="--accent:var(--voca-color-accent-6)">
+          <div class="voca-card-head"><span>REPORT</span><small>2 / 3</small></div>
+          <div class="voca-rows">
+            <div><div style="flex:1;min-width:0"><div style="font:var(--voca-type-subtitle)">postpone</div><div class="voca-muted">미루다, 연기하다</div></div><span class="voca-pill voca-pill--correct">✓ 정답</span></div>
+            <div><div style="flex:1;min-width:0"><div style="font:var(--voca-type-subtitle)">submit</div><div class="voca-muted">제출하다</div></div><span class="voca-pill voca-pill--wrong">✕ 오답</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="voca-window">
+    <div class="voca-titlebar"><h2 class="voca-title">색</h2></div>
+    <div class="voca-window-body" style="gap:18px;padding:20px">
+      <div><h3 class="pv-h">역할 색</h3><p class="voca-muted">화면 코드는 이 이름(<code>--voca-color-*</code>)을 쓴다.</p></div>
+      <div class="pv-swatches" id="pvRoles"></div>
+      <div><h3 class="pv-h">돌림색 · 품사</h3><p class="voca-muted">폴더·카드·공부 모드 칸에 <code>--accent</code> 로 넘기는 8색과 품사 알약 바탕.</p></div>
+      <div class="pv-swatches" id="pvAccents"></div>
+      <div><h3 class="pv-h">원색</h3><p class="voca-muted">역할 색이 가리키는 바탕 팔레트(<code>--voca-palette-*</code>).</p></div>
+      <div class="pv-swatches" id="pvPalette"></div>
+    </div>
+  </section>
+
+  <section class="voca-window">
+    <div class="voca-titlebar"><h2 class="voca-title">글자</h2></div>
+    <div class="voca-window-body" style="padding:8px 20px 12px">
+      <div class="pv-type">
+        <div><span style="font:var(--voca-type-display-xl)">postpone</span><code>--voca-type-display-xl · 강원교육모두 48 — 단어 카드 앞면</code></div>
+        <div><span style="font:var(--voca-type-display)">itinerary</span><code>--voca-type-display · 강원교육모두 38 — 뜻 고르기 단어</code></div>
+        <div><span style="font:var(--voca-type-headline);letter-spacing:var(--voca-type-headline-tracking)">Voca · 토익 단어</span><code>--voca-type-headline · 강원교육모두 25 — 제목줄</code></div>
+        <div><span style="font:var(--voca-type-sentence)">The meeting was moved to <span class="voca-blank">&nbsp;</span> next week.</span><code>--voca-type-sentence · NEXON Lv2 고딕 500 20 / 1.75 — 빈칸 예문</code></div>
+        <div><span style="font:var(--voca-type-gloss);color:var(--voca-color-text-muted)">회의가 다음 주로 미뤄졌어요.</span><code>--voca-type-gloss · NEXON Lv2 고딕 500 15 / 1.8 — 예문 해석</code></div>
+        <div><span style="font:var(--voca-type-title)">아직 폴더가 없어요</span><code>--voca-type-title · 쿠키런 700 20 — 빈 화면·결과 제목</code></div>
+        <div><span style="font:var(--voca-type-subtitle)">가리고 외우기</span><code>--voca-type-subtitle · 쿠키런 700 17 — 줄 이름·선택지·메뉴</code></div>
+        <div><span style="font:var(--voca-type-body)">설명과 안내 글은 메이플스토리 300 으로 쓴다.</span><code>--voca-type-body · 메이플스토리 300 15 / 1.7 — 본문</code></div>
+        <div><span style="font:var(--voca-type-small);color:var(--voca-color-text-muted)">뜻을 가려놓고 하나씩 확인하기</span><code>--voca-type-small · 메이플스토리 300 14 — 작은 설명</code></div>
+        <div><span style="font:var(--voca-type-label)">WORDS 24 · 4 / 10</span><code>--voca-type-label · Silkscreen 11 — 영문·숫자 라벨(한글 금지)</code></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="voca-window">
+    <div class="voca-titlebar"><h2 class="voca-title">모양</h2></div>
+    <div class="voca-window-body" style="gap:18px;padding:20px">
+      <div><h3 class="pv-h">둥글기</h3><p class="voca-muted">바깥 것일수록 크게 둥글다.</p></div>
+      <div class="pv-shapes" id="pvRadius"></div>
+      <div><h3 class="pv-h">그림자</h3><p class="voca-muted">흐림은 언제나 0. 누르면 <code>--voca-press-shift</code> 만큼 그림자 쪽으로 움직이고 그림자가 1px 로 준다.</p></div>
+      <div class="pv-shapes" id="pvShadow"></div>
+    </div>
+  </section>
+
+  <section class="voca-window">
+    <div class="voca-titlebar"><h2 class="voca-title">부품</h2></div>
+    <div class="voca-window-body" style="padding:20px">
+      <div class="pv-parts">
+        <div class="pv-part">
+          <h3 class="pv-h">버튼</h3>
+          <div class="pv-row">
+            <button class="voca-btn">공부 시작</button>
+            <button class="voca-btn voca-btn--secondary">이전</button>
+            <button class="voca-btn voca-btn--danger">지우기</button>
+            <button class="voca-btn" disabled>준비 중</button>
+          </div>
+          <button class="voca-btn voca-btn--block" id="pvAuto"><span class="voca-autonext"></span>맞았어요 · 다음</button>
+          <button class="voca-btn voca-btn--secondary" id="pvOpenDialog" style="align-self:flex-start">대화상자 열기</button>
+        </div>
+        <div class="pv-part">
+          <h3 class="pv-h">입력칸</h3>
+          <label class="voca-label">단어장 이름<input class="voca-field" placeholder="예: DAY 03"></label>
+          <label class="voca-label">넣을 폴더<select class="voca-field"><option>토익 단어</option><option>기본 단어</option></select></label>
+          <textarea class="voca-field" placeholder="단어와 뜻을 한 줄에 하나씩 붙여넣으세요"></textarea>
+        </div>
+        <div class="pv-part">
+          <h3 class="pv-h">배지 · 태그 · 알약</h3>
+          <div class="pv-row">
+            <span class="voca-badge">WORDS 24</span>
+            <span class="voca-badge voca-badge--ko">40단어</span>
+            <span class="voca-tag">TODAY</span>
+            <span class="voca-pill">토익 예문</span>
+            <span class="voca-pill" style="--fill:var(--voca-color-pos-noun)">명사</span>
+            <span class="voca-pill" style="--fill:var(--voca-color-pos-verb)">동사</span>
+            <span class="voca-pill" style="--fill:var(--voca-color-pos-adjective)">형용사</span>
+            <span class="voca-pill" style="--fill:var(--voca-color-pos-adverb)">부사</span>
+          </div>
+          <h3 class="pv-h" style="margin-top:6px">가리고 외우기 표</h3>
+          <div class="voca-table-scroll">
+            <table class="voca-table" style="width:100%">
+              <thead><tr><th>단어</th><th>뜻</th></tr></thead>
+              <tbody>
+                <tr><td style="font:var(--voca-type-subtitle)">postpone</td><td>미루다, 연기하다</td></tr>
+                <tr><td style="font:var(--voca-type-subtitle)">itinerary</td><td><span class="voca-covered">눌러서 보기</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="pv-part">
+          <h3 class="pv-h">빈 화면</h3>
+          <div class="voca-card" style="--accent:var(--voca-color-accent-2)">
+            <div class="voca-card-head"><span>EMPTY</span></div>
+            <div class="voca-empty">
+              <div class="voca-empty-icon" aria-hidden="true">📂</div>
+              <h2>비어있어요</h2>
+              <p>오른쪽 아래 + 버튼으로<br>폴더나 파일을 추가하세요.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<dialog class="voca-dialog" id="pvDialog" aria-labelledby="pvDialogTitle">
+  <h2 class="voca-dialog-head" id="pvDialogTitle">단어장을 지울까요?</h2>
+  <div class="voca-dialog-body">
+    <p>단어장 3개(단어 240개)가 지워져요. 되돌릴 수 없어요.</p>
+    <button class="voca-linkbtn" type="button" style="align-self:flex-start">💾 먼저 백업 파일 저장하기</button>
+    <form method="dialog" class="voca-btn-row">
+      <button class="voca-btn voca-btn--secondary" value="cancel">그만두기</button>
+      <button class="voca-btn voca-btn--danger" value="ok">지우기</button>
+    </form>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const css = getComputedStyle(document.documentElement);
+  const val = name => css.getPropertyValue(name).trim();
+  const swatches = (id, names) => {
+    document.getElementById(id).innerHTML = names.map(n =>
+      `<div class="pv-sw"><i style="background:var(${n})"></i><span><b>${n.replace('--voca-', '')}</b><code>${val(n)}</code></span></div>`).join('');
+  };
+  swatches('pvRoles', ['text', 'text-muted', 'text-on-strong', 'text-link', 'border', 'surface', 'surface-pink', 'surface-open', 'surface-press',
+    'backdrop', 'action-primary', 'action-primary-press', 'action-danger', 'focus', 'correct', 'wrong', 'highlight', 'highlight-soft']
+    .map(n => '--voca-color-' + n));
+  swatches('pvAccents', [1, 2, 3, 4, 5, 6, 7, 8].map(i => '--voca-color-accent-' + i)
+    .concat(['noun', 'verb', 'adjective', 'adverb', 'other'].map(n => '--voca-color-pos-' + n)));
+  swatches('pvPalette', ['ink', 'ink-deep', 'violet-muted', 'violet-soft', 'lavender-muted', 'lavender-faint', 'haze', 'lavender-line', 'paper', 'paper-pink',
+    'white', 'desk', 'grid', 'pink', 'pink-strong', 'pink-edge', 'lavender', 'periwinkle', 'periwinkle-strong', 'periwinkle-press', 'peri-dust', 'aqua', 'mint',
+    'sky', 'green', 'butter', 'butter-deep', 'apricot', 'salmon', 'lilac', 'beige', 'olive', 'berry'].map(n => '--voca-palette-' + n));
+  document.getElementById('pvRadius').innerHTML = ['window', 'card', 'box', 'button', 'field', 'small', 'tag', 'pill'].map(n =>
+    `<div class="pv-shape"><i style="border-radius:var(--voca-radius-${n})"></i><code>radius-${n} · ${val('--voca-radius-' + n)}</code></div>`).join('');
+  document.getElementById('pvShadow').innerHTML = ['window', 'card', 'list', 'button', 'button-secondary', 'chip', 'small', 'press'].map(n =>
+    `<div class="pv-shape"><i style="border-radius:var(--voca-radius-button);box-shadow:var(--voca-shadow-${n})"></i><code>shadow-${n}</code></div>`).join('');
+
+  const dlg = document.getElementById('pvDialog');
+  document.getElementById('pvOpenDialog').onclick = () => dlg.showModal();
+  const fab = document.getElementById('pvFab'), menu = document.getElementById('pvMenu');
+  const setMenu = open => { menu.hidden = !open; fab.classList.toggle('is-open', open); fab.textContent = open ? '×' : '+'; fab.setAttribute('aria-expanded', String(open)); };
+  fab.onclick = () => setMenu(menu.hidden);
+  document.getElementById('pvAuto').onclick = e => { const bar = e.currentTarget.querySelector('.voca-autonext'); bar.style.animation = 'none'; bar.offsetWidth; bar.style.animation = ''; };
+  document.getElementById('pvTree').addEventListener('click', e => {
+    const t = e.target.closest('.voca-tree-toggle'); if (!t) return;
+    const row = t.parentElement, open = !row.classList.contains('is-open'), kids = row.nextElementSibling;
+    row.classList.toggle('is-open', open); t.setAttribute('aria-expanded', String(open));
+    if (kids && kids.classList.contains('voca-tree-kids')) kids.hidden = !open;
+  });
+  const q = new URLSearchParams(location.search);
+  if (q.has('dialog')) dlg.showModal();
+  if (q.has('menu')) setMenu(true);
+})();
+</script>
+</body>
+</html>

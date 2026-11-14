@@ -327,6 +327,7 @@ components:
 - **Do** 누를 수 있는 것은 44px 이상으로, 누르면 `translate(3px,3px)` + 1px 그림자.
 - **Do** 상태는 색과 글을 함께 바꾼다(✓ 정답 / ✕ 오답, 저장했어요).
 - **Do** 색은 `--msi-*` 토큰으로 쓴다. 단어복습장 원본은 `단어복습장_소스/app_template.html`, 토큰·서체·공용 부품 CSS 는 `node build_app.js` 가 `단어복습장_소스/design_snapshot_2026-10-05.css` 로 채운다(`--latest` 를 붙이면 공용 원본의 최신 CSS — 모양이 바뀐다).
+- **Do** 이 모양을 다른 프로젝트에서 쓸 때는 `design-tokens/`(토큰 `--voca-*` · 부품 `.voca-*` · 서체, 원본 `tokens.json` → `node build.mjs`). 값은 이 문서와 같다. 이 문서의 색·모양을 바꾸면 `design-tokens/tokens.json` 도 함께 고친다.
 - **Do** 새 보조 글자는 `muted-violet`(#6b5b93) 이상으로 진하게.
 
 ### Don't:

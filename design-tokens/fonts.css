@@ -1,0 +1,9 @@
+/* Voca 서체 — tokens.css 보다 먼저 불러온다. 글꼴 파일 경로는 이 파일 기준 fonts/ */
+@font-face{font-family:'GangwonEdu';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/gangwon-edu-400.woff2') format('woff2');}
+@font-face{font-family:'CookieRun';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/cookierun-400.woff2') format('woff2');}
+@font-face{font-family:'CookieRun';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/cookierun-700.woff2') format('woff2');}
+@font-face{font-family:'Maplestory';font-style:normal;font-weight:300;font-display:swap;src:url('fonts/maplestory-300.woff2') format('woff2');}
+@font-face{font-family:'Maplestory';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/maplestory-700.woff2') format('woff2');}
+@font-face{font-family:'Silkscreen';font-style:normal;font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F;src:url('fonts/silkscreen-400.woff2') format('woff2');}
+@font-face{font-family:'Silkscreen';font-style:normal;font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F;src:url('fonts/silkscreen-700.woff2') format('woff2');}
+@font-face{font-family:'NEXON Lv2 Gothic';font-style:normal;font-weight:500;font-display:swap;src:url('fonts/nexon-lv2-gothic-500.sub.woff') format('woff');}
