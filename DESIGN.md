@@ -207,7 +207,7 @@ components:
 
 **Character:** 손글씨 같은 큰 제목, 통통한 게임 글꼴의 줄 이름과 버튼, 둥근 게임 본문, 또렷한 고딕 예문, 옛 컴퓨터의 픽셀 숫자 — 다섯 목소리가 각자 한 역할만 맡는다. 단어복습장은 서체를 파일 안에 내장한다(아티팩트는 바깥 글꼴을 못 불러온다).
 
-**예문고르기의 글꼴:** 같은 메이플스토리를 웹 글꼴 이름 `메이플스토리` · `nexon-maplestory`(unpkg)로 불러와 본문과 화면 제목(22~28px 700)에 쓴다. 쿠키런은 소제목 · 버튼, Silkscreen 은 라벨. 예외 하나 — 작업 중인 큰 영어 단어는 Pretendard 800 46px(`tool-word`)로, PC 작업 화면에서 단어 철자를 또렷하게 보이기 위한 것이다. 단어복습장에는 쓰지 않는다. 단어복습장 안의 예문 고르기 화면은 바깥 글꼴을 못 불러오므로 단어복습장에 내장된 글꼴로 바꿔 쓴다: 소제목·버튼 `--msi-font-round`(쿠키런), 본문·화면 제목 `--msi-font-body`(메이플), 라벨 `--msi-font-pixel`(Silkscreen), 큰 단어·`kbd` 는 Pretendard 대신 시스템 글꼴(`Segoe UI`, `Apple SD Gothic Neo`, `Malgun Gothic`) 800.
+**예문고르기의 글꼴:** 같은 메이플스토리를 웹 글꼴 이름 `메이플스토리` · `nexon-maplestory`(unpkg)로 불러와 본문과 화면 제목(22~28px 700)에 쓴다. 쿠키런은 소제목 · 버튼, Silkscreen 은 라벨. 예외 하나 — 작업 중인 큰 영어 단어는 Pretendard 800 46px(`tool-word`)로, PC 작업 화면에서 단어 철자를 또렷하게 보이기 위한 것이다. 단어복습장에는 쓰지 않는다. 단어복습장 안의 예문 고르기 화면은 바깥 글꼴을 못 불러오므로 단어복습장에 내장된 글꼴로 바꿔 쓴다: 소제목·버튼 `--msi-font-round`(쿠키런), 본문·화면 제목 `--msi-font-body`(메이플), 라벨 `--msi-font-pixel`(Silkscreen), 큰 단어·`kbd` 는 Pretendard 대신 시스템 글꼴(`Segoe UI`, `Apple SD Gothic Neo`, `Malgun Gothic`) 800. 후보 문장·해석 · 고른 예문 · Anki 예문은 단어복습장과 같은 NEXON Lv2 Gothic 500(`--f-sentence`).
 
 ### Hierarchy
 

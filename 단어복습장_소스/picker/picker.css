@@ -7,6 +7,7 @@
   --f-head:var(--msi-font-round);
   --f-body:var(--msi-font-body);
   --f-label:var(--msi-font-pixel);
+  --f-sentence:var(--voca-font-sentence,var(--msi-font-body));   /* 예문·해석 문장(NEXON Lv2 Gothic, 단어복습장에 내장) */
   --b-thin:2px solid var(--ink); --b-base:3px solid var(--ink);
   --sh-sm:3px 3px 0 rgba(75,59,107,.15); --sh-md:5px 5px 0 rgba(75,59,107,.18); --sh-lg:8px 8px 0 rgba(75,59,107,.22);}
 #picker *{box-sizing:border-box}
@@ -346,3 +347,7 @@ html.picker-open,html.picker-open body{height:auto;min-height:100%}
 #picker .ask-list{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
 #picker .ask-list:empty{display:none}
 #picker .ask-row{width:100%;text-align:left}
+/* 예문(영어)·해석(한글) 문장은 단어복습장과 같은 NEXON Lv2 Gothic 500 (2026-11-14). 고른 예문은 .chosen 안에 바로 들어가므로
+   .chosen 전체에 주고, 작품 이름(.src)과 건너뜀 안내는 본문 글꼴로 되돌린다 */
+#picker .cand .s,#picker .cand .tr,#picker .chosen,#picker .kept-ex,#picker .kept-tr,#picker .receipt .r-sent{font-family:var(--f-sentence);font-weight:500}
+#picker .chosen .src,#picker .chosen.skip{font-family:var(--f-body);font-weight:300}
