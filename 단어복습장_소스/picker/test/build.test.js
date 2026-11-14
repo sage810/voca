@@ -29,3 +29,13 @@ test('apkg.js 는 node 에서 APKG.read 를 내보낸다', () => {
   const { APKG } = require(path.join(SRC_DIR, 'picker', 'apkg.js'));
   assert.equal(typeof APKG.read, 'function');
 });
+
+// git 이 파일을 CRLF 로 꺼내는 PC(core.autocrlf=true)에서도 빌드 결과가 커밋된 것과 같도록 LF 로만
+test('빌드 결과 picker.js 는 꺼낸 줄바꿈(CRLF/LF)과 상관없이 LF 만 쓴다', () => {
+  execFileSync(process.execPath, [path.join(SRC_DIR, 'build_app.js')], { stdio: 'pipe' });
+  const js = fs.readFileSync(path.join(SRC_DIR, 'dist', 'picker.js'), 'utf8');
+  assert.ok(!js.includes('\r'), 'picker.js 에 CR 문자가 있음');
+  const cssLine = js.split('\n').find(l => l.startsWith('const PICKER_CSS = '));
+  const css = JSON.parse(cssLine.slice('const PICKER_CSS = '.length, -1));
+  assert.ok(!css.includes('\r'), '안에 넣은 CSS 에 CR 이 있음');
+});

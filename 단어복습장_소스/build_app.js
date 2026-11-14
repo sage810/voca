@@ -22,8 +22,9 @@ console.log('built', (html.length/1e6).toFixed(2) + 'MB', process.argv.includes(
    게시할 때 files: {"picker.js": "단어복습장_소스/dist/picker.js"} 로 함께 올린다. */
 const P = __dirname + '/picker/';
 const PICKER_FILES = ['apkg.js', 'save_day.js', 'dbstore.js', 'ai.js', 'picker_app.js'];
-const pickerCss = fs.existsSync(P + 'picker.css') ? fs.readFileSync(P + 'picker.css', 'utf8') : '';
-const pickerParts = PICKER_FILES.filter(f => fs.existsSync(P + f)).map(f => `/* ---- ${f} ---- */\n` + fs.readFileSync(P + f, 'utf8'));
+const readLf = f => fs.readFileSync(f, 'utf8').replace(/\r\n?/g, '\n');   // git 이 CRLF 로 꺼낸 PC 에서도 결과가 같게
+const pickerCss = fs.existsSync(P + 'picker.css') ? readLf(P + 'picker.css') : '';
+const pickerParts = PICKER_FILES.filter(f => fs.existsSync(P + f)).map(f => `/* ---- ${f} ---- */\n` + readLf(P + f));
 const pickerJs = `/* 빌드 결과물 — 고치려면 단어복습장_소스/picker/ 를 고치고 node build_app.js */\n(function(){\nconst PICKER_CSS = ${JSON.stringify(pickerCss)};\n${pickerParts.join('\n')}\n})();\n`;
 fs.mkdirSync(__dirname + '/dist', {recursive: true});
 fs.writeFileSync(__dirname + '/dist/picker.js', pickerJs);
