@@ -60,6 +60,11 @@ typography:
     fontSize: "14px"
     fontWeight: 300
     lineHeight: 1.4
+  sentence:
+    fontFamily: "NEXON Lv2 Gothic, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontSize: "15px"
+    fontWeight: 500
+    lineHeight: 1.8
   label:
     fontFamily: "Silkscreen, monospace"
     fontSize: "11px"
@@ -149,7 +154,7 @@ components:
 
 - 굵은 밤하늘 잉크 테두리(창·대화상자 4px · 나머지 3px · 작은 알약 2px) + 흐림 0 의 어긋난 그림자.
 - 분홍→라벤더→하늘 제목줄 그라데이션이 화면 위 노치 영역까지 이어진다.
-- 네 글꼴의 역할 분담: 손글씨 제목(강원교육모두) · 통통한 게임 소제목(쿠키런) · 메이플 본문 · 영문 픽셀 라벨(Silkscreen).
+- 다섯 글꼴의 역할 분담: 손글씨 제목(강원교육모두) · 통통한 게임 소제목(쿠키런) · 메이플 본문 · 고딕 예문·해석(NEXON Lv2 Gothic) · 영문 픽셀 라벨(Silkscreen).
 - 누르면 그림자 쪽으로 이동(`translate(3px,3px)`)하며 그림자가 1px 로 줄어드는 손맛.
 - 맞음 = 민트, 틀림 = 연어 — 색과 함께 글·표시로도 알린다.
 
@@ -198,8 +203,9 @@ components:
 **Title Font:** 쿠키런(CookieRun 700) (with Jua)
 **Body Font:** 메이플스토리(Maplestory 300) (with Gowun Dodum)
 **Label Font:** Silkscreen (영문·숫자 전용 픽셀)
+**Sentence Font:** NEXON Lv2 Gothic Medium(500) (with Apple SD Gothic Neo, Malgun Gothic) — 예문(영어)과 해석(한글) 문장 전용(2026-11-14 피드백). `--voca-font-sentence`. 파일은 `단어복습장_소스/fonts/`: 전체본 woff + 내장용 서브셋(영문·문장부호·한글 2,350자, `make_subset.py`). 굵기는 500 하나라 문장 속 강조(`b` · 형광펜 `mark`)의 700 은 브라우저가 두껍게 그린다.
 
-**Character:** 손글씨 같은 큰 제목, 통통한 게임 글꼴의 줄 이름과 버튼, 둥근 게임 본문, 옛 컴퓨터의 픽셀 숫자 — 네 목소리가 각자 한 역할만 맡는다. 단어복습장은 서체를 파일 안에 내장한다(아티팩트는 바깥 글꼴을 못 불러온다).
+**Character:** 손글씨 같은 큰 제목, 통통한 게임 글꼴의 줄 이름과 버튼, 둥근 게임 본문, 또렷한 고딕 예문, 옛 컴퓨터의 픽셀 숫자 — 다섯 목소리가 각자 한 역할만 맡는다. 단어복습장은 서체를 파일 안에 내장한다(아티팩트는 바깥 글꼴을 못 불러온다).
 
 **예문고르기의 글꼴:** 같은 메이플스토리를 웹 글꼴 이름 `메이플스토리` · `nexon-maplestory`(unpkg)로 불러와 본문과 화면 제목(22~28px 700)에 쓴다. 쿠키런은 소제목 · 버튼, Silkscreen 은 라벨. 예외 하나 — 작업 중인 큰 영어 단어는 Pretendard 800 46px(`tool-word`)로, PC 작업 화면에서 단어 철자를 또렷하게 보이기 위한 것이다. 단어복습장에는 쓰지 않는다. 단어복습장 안의 예문 고르기 화면은 바깥 글꼴을 못 불러오므로 단어복습장에 내장된 글꼴로 바꿔 쓴다: 소제목·버튼 `--msi-font-round`(쿠키런), 본문·화면 제목 `--msi-font-body`(메이플), 라벨 `--msi-font-pixel`(Silkscreen), 큰 단어·`kbd` 는 Pretendard 대신 시스템 글꼴(`Segoe UI`, `Apple SD Gothic Neo`, `Malgun Gothic`) 800.
 
@@ -207,16 +213,17 @@ components:
 
 - **Display** (GangwonEdu 400, 38px, 1.2): 뜻 고르기 · 카드의 큰 영어 단어 한 개.
 - **Headline** (GangwonEdu 400, 25px, 1.2): 제목줄의 화면 제목("Voca", 폴더 이름). 대화상자 제목은 22px.
-- **Title** (CookieRun 700, 20px, 1.75): 빈칸 예문 문장(줄 간격 넉넉히 — 빈칸 상자가 들어간다), 빈 화면 제목.
+- **Title** (CookieRun 700, 20px, 1.75): 빈 화면 제목.
 - **Subtitle** (CookieRun 700, 17px, 1.3): 목록 줄 이름 · 선택지 · 메뉴 · 공부 시작 버튼. 출처·품사 알약은 13px.
-- **Body** (Maplestory 300, 15px, 1.7): 해석 문장 · 설명. 작은 설명은 14px.
+- **Sentence** (NEXON Lv2 Gothic 500): 빈칸 예문 문장 20px/1.75(줄 간격 넉넉히 — 빈칸 상자가 들어간다), 카드 예문 19px/1.7, 해석 문장 15px/1.8, 결과 화면 예문 14px/1.6.
+- **Body** (Maplestory 300, 15px, 1.7): 설명. 작은 설명은 14px.
 - **Label** (Silkscreen 400, 11~13px): 개수 배지(`WORDS 24`) · 진행 막대 숫자 · 선택지 번호.
 
 ### Named Rules
 
 **The Pixel-Is-English Rule.** Silkscreen 에는 한글을 넣지 않는다. 작품 이름 같은 한글 태그는 쿠키런 알약으로(출처 태그가 그 예).
 
-**The Four Voices Rule.** 글꼴은 네 개뿐이고 역할을 바꾸지 않는다.
+**The Five Voices Rule.** 글꼴은 다섯 개뿐이고 역할을 바꾸지 않는다(2026-11-14 예문 고딕이 더해져 넷 → 다섯).
 
 ## Layout
 

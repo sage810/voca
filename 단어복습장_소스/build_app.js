@@ -15,6 +15,15 @@ if (process.argv.includes('--latest')){
   html = html.replace(/\/\*__TOKENS__\*\/\r?\n\/\*__COMPONENTS__\*\//, () => snap);   // 윈도우에서 받은 템플릿은 줄 끝이 CRLF
 }
 if (html.includes('/*__TOKENS__*/') || html.includes('/*__COMPONENTS__*/')) throw new Error('디자인 CSS 자리를 채우지 못했어요');
+/* 단어복습장 전용 추가 글꼴(fonts/fonts.css) — 글꼴 파일을 base64 로 바꿔 </style> 바로 앞(디자인 CSS 뒤)에 넣는다 */
+const FONT_DIR = __dirname + '/fonts/';
+if (fs.existsSync(FONT_DIR + 'fonts.css')){
+  const extra = fs.readFileSync(FONT_DIR + 'fonts.css', 'utf8').replace(/url\('([^']+\.(woff2?))'\)/g, (m, f, ext) =>
+    `url(data:font/${ext};base64,${fs.readFileSync(FONT_DIR + f).toString('base64')})`);
+  const at = html.indexOf('</style>');
+  if (at < 0) throw new Error('추가 글꼴을 넣을 </style> 자리를 찾지 못했어요');
+  html = html.slice(0, at) + extra + '\n' + html.slice(at);
+}
 fs.writeFileSync(__dirname + '/../단어복습장.html', html);
 console.log('built', (html.length/1e6).toFixed(2) + 'MB', process.argv.includes('--latest') ? '(최신 공용 CSS)' : '(10-05 스냅샷)');
 

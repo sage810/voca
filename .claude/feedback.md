@@ -203,3 +203,19 @@
 - 화면: 단어복습장.html · 1920×945
 - 상태: [x] 처리됨 — 제목줄·맨 위 화면 제목 "Memory" → "Voca", 백업 파일 이름도 Voca_backup_날짜.json (예전 백업도 그대로 불러와짐) (단어복습장_소스/app_template.html)
 
+## 2026. 11. 14. 23시 0분 0초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: div.fw  (글자: "orbit")
+- 위치: div.win.msi-window > div#content > section#view-card > section#flashBox > div#flashBody > div.fw
+- 메모: 단어가 가로 1줄 안에 꼭 들어오도록, 단어가 너무 긴 경우에는 폰트 크기 줄이기
+- 화면: 단어복습장.html · 1920×945
+- 상태: [x] 처리됨 — 카드 앞·뒷면의 영어 단어를 한 줄로: 칸보다 넓으면 글자 크기를 줄임(최소 16px, 그보다 긴 구만 줄바꿈). 화면 회전·글꼴 늦게 뜰 때도 다시 맞춤 (단어복습장_소스/app_template.html)
+
+## 2026. 11. 14. 23시 10분 16초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: div.fex:nth-of-type(1)  (글자: "The space station completes one")
+- 위치: div#content > section#view-card > section#flashBox > div#flashBody > div.fblock:nth-of-type(3) > div.fex:nth-of-type(1)
+- 메모: 예문 영어와 한글 문장은 모두 nexon lv2 gothic 글꼴로 변경
+- 화면: 단어복습장.html · 1920×945
+- 상태: [x] 처리됨 — 예문(영어)·해석(한글) 문장을 모두 NEXON Lv2 Gothic Medium 으로: 카드 뒷면 · 빈칸 채우기 · 뜻 고르기 오답 펼침 · 결과 화면 예문. 영문·한글 2,350자만 남긴 서브셋을 빌드에 내장 (단어복습장_소스/fonts/, build_app.js, DESIGN.md)
+

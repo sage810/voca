@@ -5,7 +5,9 @@
 /*__COMPONENTS__*/
 /* 레이아웃: 화면 가득 "프로그램 창" 하나. 타이틀바 = 상단 바(노치 영역까지 이어짐), 본문은 스크롤, + 버튼은 오른쪽 아래.
    정보 수업 활동지 디자인 토큰(--msi-*)을 그대로 쓴다. 다크 모드는 디자인 규칙대로 없음. */
-:root{color-scheme:light}
+:root{color-scheme:light;
+  /* 예문(영어)·해석(한글) 문장 글꼴(2026-11-14). 내장본에 없는 드문 한글은 비슷한 시스템 고딕으로 */
+  --voca-font-sentence:'NEXON Lv2 Gothic','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
 *{box-sizing:border-box}
 html{height:100%;background:var(--msi-gradient-titlebar) top / 100% 160px no-repeat, var(--msi-paper)}
 body{height:100%;margin:0;background:var(--msi-paper);color:var(--msi-ink);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -137,10 +139,10 @@ select.msi-field{width:100%;min-height:46px}
 /* 출처 태그: 작품 이름(한글)이라 픽셀 서체 대신 둥근 서체의 알약 모양 */
 .srctag{display:inline-block;align-self:flex-start;font-family:var(--msi-font-round);font-weight:700;font-size:13px;line-height:1.5;padding:1px 10px;
   border:2px solid var(--msi-ink);border-radius:var(--msi-radius-pill);background:var(--msi-paper-pink)}
-.qsent{font-family:var(--msi-font-round);font-weight:700;font-size:20px;line-height:1.75;margin-bottom:6px}
+.qsent{font-family:var(--voca-font-sentence);font-weight:500;font-size:20px;line-height:1.75;margin-bottom:6px}
 .blank{display:inline-block;min-width:92px;text-align:center;background:var(--msi-yellow);border:var(--msi-bw-default) solid var(--msi-ink);border-radius:var(--msi-radius-tag);padding:0 8px;line-height:1.4;font-weight:700}
 .blank.filled{min-width:0}
-.qtr{font-size:15px;color:var(--msi-muted-2);line-height:1.8}
+.qtr{font-family:var(--voca-font-sentence);font-weight:500;font-size:15px;color:var(--msi-muted-2);line-height:1.8}
 /* 틀렸을 때 펼쳐지는 정답 예문(뜻 고르기) */
 .qreveal{margin-top:14px;padding-top:14px;border-top:var(--msi-bw-divider) dashed var(--msi-divider)}
 .qsent.qex{font-size:var(--msi-fs-subtitle)}
@@ -189,14 +191,16 @@ select.msi-field{width:100%;min-height:46px}
 .flash.front{align-items:center;text-align:center}
 .flash.back{justify-content:flex-start}
 .flash .fw{font-family:var(--msi-font-display);font-size:34px;line-height:1.2;word-break:break-word}
+/* 카드의 영어 단어는 한 줄로: 칸 폭에 맞춰 늘이고(가운데 정렬은 글자로), 넘치면 fitOneLine 이 글자 크기를 줄인다 */
+.flash.front .fw,.flash.back .fw{align-self:stretch;min-width:0;white-space:nowrap}
 .flash.front .fw{font-size:48px}
 .flash .fblock{display:flex;flex-direction:column;gap:8px}
 .flash .fblock + .fblock{border-top:var(--msi-bw-divider) dashed var(--msi-divider);padding-top:14px}
 .flash .fsense{display:flex;align-items:flex-start;gap:8px;font-family:var(--msi-font-round);font-weight:700;font-size:18px;line-height:1.5}
 .flash .fsense .pospill{margin-top:3px}
-.flash .fex{font-family:var(--msi-font-round);font-weight:400;font-size:19px;line-height:1.7}
+.flash .fex{font-family:var(--voca-font-sentence);font-weight:500;font-size:19px;line-height:1.7}
 .flash .fex b{background:var(--msi-yellow);border-radius:5px;padding:0 5px;font-weight:700}
-.flash .ftr{font-size:15px;color:var(--msi-muted-2);line-height:1.8}
+.flash .ftr{font-family:var(--voca-font-sentence);font-weight:500;font-size:15px;color:var(--msi-muted-2);line-height:1.8}
 .flash .ftr mark.hlword{background:var(--msi-pink);color:var(--msi-ink);border-radius:5px;padding:1px 6px;font-weight:700}
 .flash.done{cursor:default;align-items:center;text-align:center}
 .flash.done .fw{font-size:30px}
@@ -211,7 +215,7 @@ select.msi-field{width:100%;min-height:46px}
 .rrow .rmain{flex:1;min-width:0}
 .rrow .rw{font-family:var(--msi-font-round);font-weight:700;font-size:17px;line-height:1.3;word-break:break-word}
 .rrow .rd{font-size:var(--msi-fs-small);color:var(--msi-muted-2);line-height:1.5;word-break:break-word}
-.rrow .rex{margin-top:4px;font-size:var(--msi-fs-small);line-height:1.6;word-break:break-word}
+.rrow .rex{margin-top:4px;font-family:var(--voca-font-sentence);font-weight:500;font-size:var(--msi-fs-small);line-height:1.6;word-break:break-word}
 .rrow .rex b{background:var(--msi-yellow);border-radius:var(--msi-radius-tag);padding:0 4px}
 .rrow.ok .verdict{background:var(--msi-mint)}
 .rrow.bad .verdict{background:var(--msi-salmon)}
@@ -1580,6 +1584,7 @@ function renderFlash(){
   if (!f.shown[f.idx]){
     box.className = 'flash front';
     box.innerHTML = `<div class="fw">${esc(w.word)}</div>`;
+    fitFlashWord();
     return;
   }
   const senses = w.senses.map(s => `<div class="fsense">${posPill(s.pos)}<span>${esc(s.text)}</span></div>`).join('');
@@ -1588,7 +1593,25 @@ function renderFlash(){
   const src = w.source ? `<span class="srctag">${esc(w.source)}</span>` : '';
   box.className = 'flash back';
   box.innerHTML = `<div class="fw">${esc(w.word)}</div><div class="fblock">${senses}</div>` + (ex || tr || src ? `<div class="fblock">${ex}${tr}${src}</div>` : '');
+  fitFlashWord();
 }
+/* 글자가 칸보다 넓으면 한 줄에 들어오도록 글자 크기를 줄인다. min px 로도 안 들어가면(아주 긴 구) 그때만 줄바꿈 */
+function fitOneLine(el, min){
+  el.style.fontSize = ''; el.style.whiteSpace = '';
+  const avail = el.clientWidth;
+  if (!avail || el.scrollWidth <= avail) return;
+  let size = Math.max(min, Math.floor(parseFloat(getComputedStyle(el).fontSize) * avail / el.scrollWidth));
+  el.style.fontSize = size + 'px';
+  while (el.scrollWidth > el.clientWidth && size > min){ size--; el.style.fontSize = size + 'px'; }
+  if (el.scrollWidth > el.clientWidth) el.style.whiteSpace = 'normal';
+}
+function fitFlashWord(){
+  const el = document.querySelector('#flashBody.front .fw, #flashBody.back .fw');
+  if (el) fitOneLine(el, 16);
+}
+// 내장 글꼴이 늦게 그려지거나 화면을 돌리면 다시 맞춘다
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFlashWord);
+window.addEventListener('resize', () => { if (state.view === 'card') fitFlashWord(); });
 function flashNext(){ const f = state.flash; if (f && f.idx < f.order.length){ f.idx++; renderFlash(); } }
 function flashPrev(){ const f = state.flash; if (f && f.idx > 0){ f.idx--; renderFlash(); } }
 function flashTap(){
