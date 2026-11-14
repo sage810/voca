@@ -43,8 +43,6 @@ button.tbtn:active{transform:translate(1px,1px);box-shadow:none}
 .item .nm{font-family:var(--msi-font-round);font-weight:700;font-size:17px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .sub{font-size:14px;color:var(--msi-muted-2);line-height:1.4}
 .item .go{font-family:var(--msi-font-round);font-weight:700;font-size:22px;flex:none;padding-left:2px}
-/* 꾹 눌러서 이름 수정·삭제하는 줄: 길게 누를 때 글자 선택·iOS 확대 메뉴가 뜨지 않게 */
-.item.lp{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* 첫 페이지 트리 = 탐색기 창 하나(2026-11-14 시안 B). 창만 스티커 그림자, 안의 줄은 그림자 없는 평평한 줄(누르면 라벤더로 칠해짐).
    ▶ = 펼침/접힘, 줄의 나머지(이름 등) = 폴더 페이지, 꾹 누르기 = 이름 수정·삭제. 폴더 색(--accent)은 폴더마다 정해져 있고 안의 단어장도 같은 색 */
 .tree{border:var(--msi-bw-default) solid var(--msi-ink);border-radius:var(--msi-radius-card);background:var(--msi-paper);box-shadow:4px 4px 0 var(--msi-shadow);overflow:hidden}
@@ -75,6 +73,8 @@ button.tbtn:active{transform:translate(1px,1px);box-shadow:none}
 .tdk .doc{width:18px;height:22px;flex:none;box-sizing:border-box;border:var(--msi-bw-divider) solid var(--msi-ink);border-top-width:6px;border-radius:3px;background:var(--accent)}
 .tdk .dn{flex:1;min-width:0;font-family:var(--msi-font-round);font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tdk .wc{flex:none;font-size:14px;color:var(--msi-muted-2)}
+.tdk.top{min-height:54px;padding-left:47px;gap:13px;border-bottom:var(--msi-bw-divider) dotted var(--msi-divider)}   /* 종이 아이콘이 폴더 색 네모와 같은 칸, 이름도 같은 줄에 */
+.tree-bd > .tdk.top:last-child{border-bottom:0}
 .tree button:focus-visible{outline:3px solid var(--msi-pink-edge);outline-offset:-3px}
 .emptyline{padding:8px 4px;font-size:var(--msi-fs-small);color:var(--msi-muted-2)}
 select.msi-field{width:100%;min-height:46px}
@@ -867,22 +867,13 @@ async function openBrowse(folder){
   state.curFolder = folder || null;
   showView('browse', folder ? folder.name : 'Voca', folder ? {back:true, home:true} : {icon:true});
   const stale = () => state.curFolder !== (folder || null);   // 그 사이 다른 화면으로 옮겨 갔으면 이 그리기는 버린다
-  if (!folder){                                  // 첫 페이지: 폴더·하위 폴더·파일을 한 번에 불러 트리로 보여 준다
-    const [allFolders, allDecks] = await Promise.all([Store.allFolders(), Store.allDecks()]);
-    if (stale()) return;
-    state.curDecks = [];
-    state.tree = {folders: allFolders, decks: allDecks};
-    renderCrumb(null);
-    renderTree();
-    $('btnStudyFolder').hidden = true;
-    return;
-  }
-  const folders = await Store.childFolders(folder.id);
-  const decks = await Store.decksOf(folder.id);
+  // 첫 페이지와 폴더 페이지 모두 폴더·하위 폴더·파일을 한 번에 불러 탐색기 창 트리로 보여 준다
+  const [allFolders, allDecks] = await Promise.all([Store.allFolders(), Store.allDecks()]);
   if (stale()) return;
-  state.curDecks = decks;
-  renderCrumb(folder);
-  renderEntries(folders, decks);
+  state.curDecks = folder ? allDecks.filter(d => d.folderId === folder.id) : [];
+  state.tree = {folders: allFolders, decks: allDecks};
+  renderCrumb(folder || null);
+  renderTree();
   const study = $('btnStudyFolder');
   if (!folder){ study.hidden = true; return; }
   const total = (await Store.decksUnder(folder.id)).reduce((a,d)=>a+d.words.length, 0);
@@ -907,84 +898,61 @@ async function renderCrumb(folder){
 }
 
 function accentOf(i){ return `var(--msi-accent-${(i % 8) + 1})`; }
-function renderEntries(folders, decks){
-  const list = $('entryList');
-  list.innerHTML = '';
-  const isEmpty = folders.length + decks.length === 0;
-  $('browseEmpty').hidden = !isEmpty;
-  if (state.curFolder){
-    $('emptyIcon').textContent = '📂';
-    $('emptyTitle').textContent = '비어있어요';
-    $('emptyText').innerHTML = '오른쪽 아래 + 버튼으로<br>폴더나 파일을 추가하세요.';
-  } else {
-    $('emptyIcon').textContent = '📚';
-    $('emptyTitle').textContent = '아직 폴더가 없어요';
-    $('emptyText').innerHTML = '오른쪽 아래 + 버튼으로<br>첫 폴더를 만들어보세요.';
-  }
-  let n = 0;
-  folders.forEach(f => {
-    const row = document.createElement('div');
-    row.className = 'item lp';
-    row.setAttribute('role','button');
-    row.style.setProperty('--accent', accentOf(n++));
-    row.innerHTML = `<div class="ic">📁</div><div class="info"><div class="nm">${esc(f.name)}</div>
-      <div class="sub" data-count>...</div></div><span class="go">›</span>`;
-    bindLongPress(row,
-      () => openItemActions({name: f.name, ask: () => deleteText('folder', f.id, f.name), addSub: () => askNewFolder(f),
-        rename: name => Store.renameFolder(f.id, name), remove: () => Store.deleteFolder(f.id)}),
-      () => openBrowse(f));
-    list.appendChild(row);
-    Promise.all([Store.childFolders(f.id), Store.decksOf(f.id)]).then(([subs, ds]) => {
-      row.querySelector('[data-count]').textContent = subs.length + ds.length ? `항목 ${subs.length + ds.length}개` : '비어있음';
-    });
-  });
-  decks.forEach(d => list.appendChild(deckRow(d, n++)));
-}
-/* 파일 줄 (폴더 페이지와 트리가 같이 씀): 탭 = 복습 시작, 꾹 누르기 = 이름 수정·삭제 */
-function deckRow(d, i){
-  const row = document.createElement('div');
-  row.className = 'item lp';
-  row.setAttribute('role','button');
-  row.style.setProperty('--accent', accentOf(i));
-  row.innerHTML = `<div class="ic">📄</div><div class="info"><div class="nm">${esc(d.name)}</div>
-    <div class="sub">단어 ${d.words.length}개</div></div>`;
-  bindLongPress(row,
-    () => openItemActions({name: d.name, ask: () => deleteText('deck', d.id, d.name),
-      rename: name => Store.renameDeck(d.id, name), remove: () => Store.deleteDeck(d.id)}),
-    () => startSet([d], d.name));
-  return row;
-}
-/* 첫 페이지 트리 = 탐색기 창 하나. 처음엔 모두 접혀 있고, 펼친 폴더는 state.expanded 에 기억한다(화면을 오가도 유지).
-   ▶ 를 누르면 펼침/접힘, 줄의 나머지를 누르면 폴더 페이지, 꾹 누르면 이름 수정·삭제 */
+/* 탐색기 창 트리 — 첫 페이지(모든 폴더)와 폴더 페이지(그 폴더 안) 둘 다. 처음엔 모두 접혀 있고, 펼친 폴더는 state.expanded 에
+   기억한다(화면을 오가도 유지). ▶ 를 누르면 펼침/접힘, 줄의 나머지를 누르면 폴더 페이지, 꾹 누르면 이름 수정·삭제 */
 const TREE_INDENT = 22;   // 한 단계 들여쓰기(px) — ▶ 칸(44px)의 가운데에서 단어장 연결선이 시작된다
 const TW_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12l7-6z"/></svg>';
 /* 폴더 색: 차례대로 돌리지 않고 폴더 id 로 정해서, 폴더를 만들거나 지워도 다른 폴더 색이 거의 바뀌지 않는다.
-   바로 위 형제 폴더와 같은 색이 나오면 다음 색으로 한 칸 민다 */
+   바로 위 형제 폴더(첫 하위 폴더는 부모 폴더)와 같은 색이 나오면 다음 색으로 한 칸 민다.
+   전체 트리를 한 번에 정하므로 첫 페이지에서 보든 폴더 페이지에서 보든 같은 폴더는 같은 색 */
 function folderHue(id){ let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 8; }
+function folderHues(kidsF){
+  const hues = new Map();
+  const walk = (parentId, parentHue) => {
+    let prev = parentHue;
+    (kidsF.get(parentId) || []).forEach(f => {
+      let h = folderHue(f.id);
+      if (h === prev) h = (h + 1) % 8;
+      prev = h; hues.set(f.id, h);
+      walk(f.id, h);
+    });
+  };
+  walk(null, -1);
+  return hues;
+}
+const plural = (n, word) => `${n} ${word}${n > 1 ? 'S' : ''}`;
 function renderTree(){
   const {folders, decks} = state.tree;
+  const here = state.curFolder ? state.curFolder.id : null;    // null = 첫 페이지
   const list = $('entryList');
   list.innerHTML = '';
   const kidsF = new Map(), kidsD = new Map();
   folders.forEach(f => { const k = f.parentId || null; if (!kidsF.has(k)) kidsF.set(k, []); kidsF.get(k).push(f); });
   decks.forEach(d => { if (!kidsD.has(d.folderId)) kidsD.set(d.folderId, []); kidsD.get(d.folderId).push(d); });
-  const roots = kidsF.get(null) || [];
-  $('browseEmpty').hidden = roots.length > 0;
-  $('emptyIcon').textContent = '📚';
-  $('emptyTitle').textContent = '아직 폴더가 없어요';
-  $('emptyText').innerHTML = '오른쪽 아래 + 버튼으로<br>첫 폴더를 만들어보세요.';
-  if (!roots.length) return;
+  const hues = folderHues(kidsF);
+  const subsHere = kidsF.get(here) || [], decksHere = here === null ? [] : (kidsD.get(here) || []);
+  const empty = !subsHere.length && !decksHere.length;
+  $('browseEmpty').hidden = !empty;
+  if (here === null){
+    $('emptyIcon').textContent = '📚';
+    $('emptyTitle').textContent = '아직 폴더가 없어요';
+    $('emptyText').innerHTML = '오른쪽 아래 + 버튼으로<br>첫 폴더를 만들어보세요.';
+  } else {
+    $('emptyIcon').textContent = '📂';
+    $('emptyTitle').textContent = '비어있어요';
+    $('emptyText').innerHTML = '오른쪽 아래 + 버튼으로<br>폴더나 파일을 추가하세요.';
+  }
+  if (empty) return;
+  const label = [subsHere.length && plural(subsHere.length, 'FOLDER'), decksHere.length && plural(decksHere.length, 'DECK')].filter(Boolean).join(' / ');
+  const hint = subsHere.length ? '▶ 눌러 펼치기 · 이름 눌러 열기 · 꾹 눌러 이름 수정' : '눌러서 복습 시작 · 꾹 눌러 이름 수정';
   const tree = document.createElement('div');
   tree.className = 'tree';
-  tree.innerHTML = `<div class="tree-hd"><b>내 단어장</b><span>${roots.length} FOLDER${roots.length > 1 ? 'S' : ''}</span></div>
-    <div class="tree-bd"></div><div class="tree-ft">▶ 눌러 펼치기 · 이름 눌러 열기 · 꾹 눌러 이름 수정</div>`;
-  const build = (parentId, into, depth, parentHue) => {
-    let prevHue = parentHue;                               // 첫 하위 폴더는 부모 폴더와도 다른 색
+  tree.innerHTML = `<div class="tree-hd"><b>${here === null ? '내 단어장' : '이 폴더 안'}</b><span>${label}</span></div>
+    <div class="tree-bd"></div><div class="tree-ft">${hint}</div>`;
+  const build = (parentId, into, depth) => {
     (kidsF.get(parentId) || []).forEach(f => {
       const subs = kidsF.get(f.id) || [], ds = kidsD.get(f.id) || [];
-      let hue = folderHue(f.id);
-      if (hue === prevHue) hue = (hue + 1) % 8;
-      prevHue = hue;
+      const hue = hues.get(f.id);
       const open = state.expanded.has(f.id), count = subs.length + ds.length, accent = accentOf(hue);
       const row = document.createElement('div');
       row.className = 'tr' + (open ? ' on' : '');
@@ -1014,21 +982,24 @@ function renderTree(){
         const kids = document.createElement('div');
         kids.className = 'kids';
         if (!count) kids.innerHTML = `<div class="emptyline" style="padding-left:${depth * TREE_INDENT + 44}px">비어있음</div>`;
-        build(f.id, kids, depth + 1, hue);
+        build(f.id, kids, depth + 1);
         ds.forEach(d => kids.appendChild(treeDeckRow(d, accent, depth)));
         into.appendChild(kids);
       }
     });
   };
-  build(null, tree.querySelector('.tree-bd'), 0, -1);
+  const bd = tree.querySelector('.tree-bd');
+  build(here, bd, 0);
+  decksHere.forEach(d => bd.appendChild(treeDeckRow(d, accentOf(hues.get(here)), -1)));   // 폴더 페이지: 이 폴더의 단어장은 맨 바깥 줄로
   list.appendChild(tree);
 }
-/* 트리 안 단어장 줄: 폴더 색을 물려받는다. 탭 = 복습 시작, 꾹 누르기 = 이름 수정·삭제 */
+/* 트리 안 단어장 줄: 폴더 색을 물려받는다. 탭 = 복습 시작, 꾹 누르기 = 이름 수정·삭제.
+   depth -1 = 폴더 페이지의 맨 바깥 단어장 줄(연결선 없이 폴더 줄과 같은 높이·같은 칸에 맞춤) */
 function treeDeckRow(d, accent, depth){
   const row = document.createElement('button');
-  row.className = 'tdk';
+  row.className = 'tdk' + (depth < 0 ? ' top' : '');
   row.style.setProperty('--accent', accent);
-  row.innerHTML = `<span class="br" style="margin-left:${depth * TREE_INDENT + 21}px"></span><span class="doc"></span>
+  row.innerHTML = (depth < 0 ? '' : `<span class="br" style="margin-left:${depth * TREE_INDENT + 21}px"></span>`) + `<span class="doc"></span>
     <span class="dn">${esc(d.name)}</span><span class="wc">${d.words.length}단어</span>`;
   bindLongPress(row,
     () => openItemActions({name: d.name, ask: () => deleteText('deck', d.id, d.name),
