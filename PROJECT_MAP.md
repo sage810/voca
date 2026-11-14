@@ -1,0 +1,43 @@
+# PROJECT_MAP — voca (단어복습장 · 예문고르기)
+
+이 프로젝트에 어떤 파일/폴더가 있고 각각 뭘 하는지만 적는다. 왜 그렇게 만들었는지는 `PRODUCT.md`·`DESIGN.md`·`docs/` 몫이다.
+"로컬 전용"은 저작물·개인 자료라 `.gitignore` 로 GitHub 에 올리지 않는 것.
+
+## 구조
+
+```
+voca/
+├─ 단어복습장.html                빌드 결과(휴대폰 앱, claude.ai 아티팩트로 게시)
+├─ 단어복습장_소스/
+│  ├─ app_template.html          단어복습장 원본
+│  ├─ build_app.js               원본 + 디자인 스냅샷 → 단어복습장.html, picker/ → dist/picker.js
+│  ├─ design_snapshot_2026-10-05.css
+│  ├─ picker/                    예문 고르기(PC) 화면 원본 + test/
+│  └─ dist/picker.js             picker/ 빌드 결과(아티팩트에 picker.js 로 같이 게시)
+├─ 예문고르기.html                로컬 대안판 예문 고르기(Upstage AI)
+├─ build_db.py · build_toeic.py · collect_transcripts.py
+├─ feedback-dev.mjs · tools/feedback-mode/
+├─ PRODUCT.md · DESIGN.md · CLAUDE.md · PROJECT_MAP.md
+├─ docs/superpowers/             계획(plans) · 설계(specs)
+├─ .impeccable/                  디자인 시스템 메모 · 평가 기록
+├─ .claude/feedback.md · .claude/AGENTS_MAP.md
+└─ (로컬 전용) sentences.js · toeic.js · transcript/ · 노랭이/ · 노랭이_예문 기반/ · ETS(DAY).zip · 해커스토익기출보카.pdf
+```
+
+## 파일별 설명
+
+| 경로 | 역할 |
+|---|---|
+| `단어복습장_소스/app_template.html` | 단어복습장 원본. 첫 화면과 폴더 페이지의 폴더·단어장은 탐색기 창 트리(`renderTree`), 공부 모드 고르기는 카드 줄(`.item`) |
+| `단어복습장.html` | `node 단어복습장_소스/build_app.js` 결과. 직접 고치지 않는다 — 원본을 고치고 다시 빌드 |
+| `단어복습장_소스/design_snapshot_2026-10-05.css` | 빌드가 읽는 공용 디자인 CSS 고정본(토큰·서체·부품). `--latest` 빌드는 공용 원본을 읽는다 |
+| `단어복습장_소스/picker/` | 단어복습장 안 예문 고르기 화면 원본(apkg 읽기·DB 저장·AI·DAY 저장). `test/` 는 `node --test "단어복습장_소스/picker/test/*.test.js"` |
+| `단어복습장_소스/dist/picker.js` | picker/ 를 한 파일로 묶은 결과. 넓은 화면에서 + 메뉴를 처음 열 때만 불러온다 |
+| `예문고르기.html` | 단어복습장 안 예문 고르기와 같은 일을 하는 로컬 파일판. AI 가 Claude 대신 Upstage |
+| `build_db.py` | `transcript/` → `sentences.js`(문장 DB). `build_toeic.py` 는 노랭이 예문 txt → `toeic.js` 로 같은 일 |
+| `collect_transcripts.py` | 드라마 대본·자막을 받아 `transcript/` 에 저장 |
+| `feedback-dev.mjs` · `tools/feedback-mode/` | HTML 에 피드백 오버레이를 끼워 보여 주는 로컬 서버(127.0.0.1:5199) → `.claude/feedback.md` 에 쌓임 |
+| `PRODUCT.md` · `DESIGN.md` | 제품 방향 · 디자인 시스템(Folder Tree 포함) |
+| `CLAUDE.md` | 이력관리 규칙(한글 커밋) |
+| `docs/superpowers/` | 예문 보내기 · 예문고르기→단어복습장 합치기 계획과 설계 |
+| `design-tokens/` | [확인 필요] — 2026-11-14 다른 세션에서 만드는 중(tokens.json·tokens.css·components.css·preview.html), 아직 커밋 안 됨 |

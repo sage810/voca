@@ -15,10 +15,12 @@
 !/PRODUCT.md
 !/DESIGN.md
 !/CLAUDE.md
+!/PROJECT_MAP.md
 !/.impeccable/
 /.impeccable/hook.cache.json
 !/.claude/
 /.claude/*
 !/.claude/feedback.md
+!/.claude/AGENTS_MAP.md
 node_modules/
 __pycache__/
