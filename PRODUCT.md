@@ -48,7 +48,7 @@ web
 
 ## Brand Commitments
 
-- 단어복습장 화면 제목 "Memory", 앱 아이콘 💾(사용자가 고름). 브라우저 탭 제목은 "단어 복습장".
+- 단어복습장 화면 제목 "Voca"(이전 "Memory"), 앱 아이콘 💾(사용자가 고름). 브라우저 탭 제목은 "단어 복습장".
 - 단어복습장은 공용 디자인 시스템(`code/info class/design` 의 tokens.css·components.css, 강원교육 서체)을 쓴다. 10월 5일 빌드의 모양을 유지하는 중 — 최신 공용 CSS 반영은 사용자가 정할 일.
 
 ## Evidence on Hand

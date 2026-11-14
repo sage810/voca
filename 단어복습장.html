@@ -300,14 +300,37 @@ button.tbtn:active{transform:translate(1px,1px);box-shadow:none}
 .item .go{font-family:var(--msi-font-round);font-weight:700;font-size:22px;flex:none;padding-left:2px}
 /* 꾹 눌러서 이름 수정·삭제하는 줄: 길게 누를 때 글자 선택·iOS 확대 메뉴가 뜨지 않게 */
 .item.lp{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-/* 첫 페이지 트리: 줄을 탭하면 펼침/접힘, 안쪽은 점선 가이드로 들여쓰기 */
-.node{display:flex;flex-direction:column}
-.tg{flex:none;width:0;height:0;border-left:9px solid var(--msi-ink);border-top:6px solid transparent;border-bottom:6px solid transparent;margin:0 2px 0 -2px;transition:transform .15s}
-.item.open .tg{transform:rotate(90deg)}
-.openbtn{flex:none;min-height:44px;padding:0 10px;border:var(--msi-bw-default) solid var(--msi-ink);border-radius:var(--msi-radius-field);background:var(--msi-paper);
-  font-family:var(--msi-font-round);font-weight:700;font-size:14px;box-shadow:var(--msi-shadow-chip);cursor:pointer;color:var(--msi-ink)}
-.openbtn:active{transform:translate(2px,2px);box-shadow:none}
-.branch{display:flex;flex-direction:column;gap:10px;margin:10px 0 2px 14px;padding-left:12px;border-left:var(--msi-bw-default) dashed var(--msi-divider)}
+/* 첫 페이지 트리 = 탐색기 창 하나(2026-11-14 시안 B). 창만 스티커 그림자, 안의 줄은 그림자 없는 평평한 줄(누르면 라벤더로 칠해짐).
+   ▶ = 펼침/접힘, 줄의 나머지(이름 등) = 폴더 페이지, 꾹 누르기 = 이름 수정·삭제. 폴더 색(--accent)은 폴더마다 정해져 있고 안의 단어장도 같은 색 */
+.tree{border:var(--msi-bw-default) solid var(--msi-ink);border-radius:var(--msi-radius-card);background:var(--msi-paper);box-shadow:4px 4px 0 var(--msi-shadow);overflow:hidden}
+.tree-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--msi-gradient-topic);border-bottom:var(--msi-bw-default) solid var(--msi-ink)}
+.tree-hd b{font-family:var(--msi-font-round);font-weight:700;font-size:15px}
+.tree-hd span{font-family:var(--msi-font-pixel);font-size:var(--msi-fs-pixel)}
+.tree-bd > :last-child{border-bottom:0}
+.tree-ft{padding:8px 12px;border-top:var(--msi-bw-default) solid var(--msi-ink);background:var(--msi-paper-pink);font-size:13px;line-height:1.5;color:var(--msi-muted-2)}
+.tr{display:flex;align-items:center;min-height:54px;padding-right:10px;border-bottom:var(--msi-bw-divider) dotted var(--msi-divider);cursor:pointer;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tr.on,.kids{background:var(--msi-paper-pink);background:color-mix(in srgb,var(--msi-purple) 28%,var(--msi-paper))}
+.tr:active,.tdk:active{background:var(--msi-purple);background:color-mix(in srgb,var(--msi-purple) 60%,var(--msi-paper))}
+.tw{width:44px;align-self:stretch;flex:none;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.tw svg{width:16px;height:16px;fill:var(--msi-ink);transition:transform .15s}
+.tr.on .tw svg{transform:rotate(90deg)}
+.tsq{width:24px;height:20px;flex:none;box-sizing:border-box;margin-right:10px;border:var(--msi-bw-divider) solid var(--msi-ink);border-radius:3px 6px 4px 4px;background:var(--accent)}
+.tnm{flex:1;min-width:0;min-height:54px;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:var(--msi-ink);
+  font-family:var(--msi-font-round);font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tct{flex:none;margin-left:8px;font-family:var(--msi-font-pixel);font-size:var(--msi-fs-pixel);border:var(--msi-bw-divider) solid var(--msi-ink);border-radius:var(--msi-radius-tag);padding:2px 6px;background:var(--msi-paper)}
+.kids{padding:4px 0 6px;border-bottom:var(--msi-bw-divider) dotted var(--msi-divider)}
+.kids .tr{border-bottom:0}
+.kids .kids{padding:0;border-bottom:0}
+.kids .emptyline{padding-top:10px;padding-bottom:8px}
+.tdk{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px 0 0;border:0;background:none;text-align:left;cursor:pointer;color:var(--msi-ink);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tdk .br{width:22px;height:24px;flex:none;box-sizing:border-box;border-left:var(--msi-bw-divider) dashed var(--msi-muted-3);border-bottom:var(--msi-bw-divider) dashed var(--msi-muted-3);
+  border-radius:0 0 0 6px;transform:translateY(-12px)}
+.tdk .doc{width:18px;height:22px;flex:none;box-sizing:border-box;border:var(--msi-bw-divider) solid var(--msi-ink);border-top-width:6px;border-radius:3px;background:var(--accent)}
+.tdk .dn{flex:1;min-width:0;font-family:var(--msi-font-round);font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdk .wc{flex:none;font-size:14px;color:var(--msi-muted-2)}
+.tree button:focus-visible{outline:3px solid var(--msi-pink-edge);outline-offset:-3px}
 .emptyline{padding:8px 4px;font-size:var(--msi-fs-small);color:var(--msi-muted-2)}
 select.msi-field{width:100%;min-height:46px}
 .actions{display:flex;flex-direction:column;gap:10px}
@@ -467,7 +490,7 @@ select.msi-field{width:100%;min-height:46px}
       <button class="tbtn" id="btnBack" hidden aria-label="뒤로">
         <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
-      <div class="ttl" id="barTitle">Memory</div>
+      <div class="ttl" id="barTitle">Voca</div>
       <button class="storebadge" id="storeBadge" hidden>📱 이 기기 저장</button>
       <button class="tbtn x" id="btnHome" hidden aria-label="처음 화면으로">X</button>
     </div>
@@ -1097,7 +1120,7 @@ $('btnHome').onclick = () => confirmNav('처음 화면으로 돌아갈까요?', 
 /* ----- 폴더/파일 목록 (folder가 null이면 맨 위 화면) ----- */
 async function openBrowse(folder){
   state.curFolder = folder || null;
-  showView('browse', folder ? folder.name : 'Memory', folder ? {back:true, home:true} : {icon:true});
+  showView('browse', folder ? folder.name : 'Voca', folder ? {back:true, home:true} : {icon:true});
   const stale = () => state.curFolder !== (folder || null);   // 그 사이 다른 화면으로 옮겨 갔으면 이 그리기는 버린다
   if (!folder){                                  // 첫 페이지: 폴더·하위 폴더·파일을 한 번에 불러 트리로 보여 준다
     const [allFolders, allDecks] = await Promise.all([Store.allFolders(), Store.allDecks()]);
@@ -1186,7 +1209,13 @@ function deckRow(d, i){
     () => startSet([d], d.name));
   return row;
 }
-/* 첫 페이지 트리. 처음엔 모두 접혀 있고, 펼친 폴더는 state.expanded 에 기억한다(화면을 오가도 유지) */
+/* 첫 페이지 트리 = 탐색기 창 하나. 처음엔 모두 접혀 있고, 펼친 폴더는 state.expanded 에 기억한다(화면을 오가도 유지).
+   ▶ 를 누르면 펼침/접힘, 줄의 나머지를 누르면 폴더 페이지, 꾹 누르면 이름 수정·삭제 */
+const TREE_INDENT = 22;   // 한 단계 들여쓰기(px) — ▶ 칸(44px)의 가운데에서 단어장 연결선이 시작된다
+const TW_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12l7-6z"/></svg>';
+/* 폴더 색: 차례대로 돌리지 않고 폴더 id 로 정해서, 폴더를 만들거나 지워도 다른 폴더 색이 거의 바뀌지 않는다.
+   바로 위 형제 폴더와 같은 색이 나오면 다음 색으로 한 칸 민다 */
+function folderHue(id){ let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 8; }
 function renderTree(){
   const {folders, decks} = state.tree;
   const list = $('entryList');
@@ -1199,39 +1228,68 @@ function renderTree(){
   $('emptyIcon').textContent = '📚';
   $('emptyTitle').textContent = '아직 폴더가 없어요';
   $('emptyText').innerHTML = '오른쪽 아래 + 버튼으로<br>첫 폴더를 만들어보세요.';
-  let n = 0;
-  const build = (parentId, into) => {
+  if (!roots.length) return;
+  const tree = document.createElement('div');
+  tree.className = 'tree';
+  tree.innerHTML = `<div class="tree-hd"><b>내 단어장</b><span>${roots.length} FOLDER${roots.length > 1 ? 'S' : ''}</span></div>
+    <div class="tree-bd"></div><div class="tree-ft">▶ 눌러 펼치기 · 이름 눌러 열기 · 꾹 눌러 이름 수정</div>`;
+  const build = (parentId, into, depth, parentHue) => {
+    let prevHue = parentHue;                               // 첫 하위 폴더는 부모 폴더와도 다른 색
     (kidsF.get(parentId) || []).forEach(f => {
       const subs = kidsF.get(f.id) || [], ds = kidsD.get(f.id) || [];
-      const open = state.expanded.has(f.id);
-      const node = document.createElement('div');
-      node.className = 'node';
+      let hue = folderHue(f.id);
+      if (hue === prevHue) hue = (hue + 1) % 8;
+      prevHue = hue;
+      const open = state.expanded.has(f.id), count = subs.length + ds.length, accent = accentOf(hue);
       const row = document.createElement('div');
-      row.className = 'item lp' + (open ? ' open' : '');
-      row.setAttribute('role','button');
-      row.setAttribute('aria-expanded', String(open));
-      row.style.setProperty('--accent', accentOf(n++));
-      row.innerHTML = `<span class="tg"></span><div class="ic">📁</div><div class="info"><div class="nm">${esc(f.name)}</div>
-        <div class="sub">${subs.length + ds.length ? `항목 ${subs.length + ds.length}개` : '비어있음'}</div></div>
-        <button class="openbtn" aria-label="${esc(f.name)} 폴더 페이지 열기">열기 ›</button>`;
-      row.querySelector('.openbtn').onclick = e => { e.stopPropagation(); openBrowse(f); };
+      row.className = 'tr' + (open ? ' on' : '');
+      row.dataset.fid = String(f.id);
+      row.style.paddingLeft = depth * TREE_INDENT + 'px';
+      row.style.setProperty('--accent', accent);
+      row.innerHTML = `<button class="tw">${TW_ICON}</button><span class="tsq"></span>
+        <button class="tnm">${esc(f.name)}</button><span class="tct">${count}</span>`;
+      const tw = row.querySelector('.tw');
+      tw.setAttribute('aria-expanded', String(open));
+      tw.setAttribute('aria-label', `${f.name} ${open ? '접기' : '펼치기'}`);
+      row.querySelector('.tct').title = count ? `항목 ${count}개` : '비어있음';
       bindLongPress(row,
         () => openItemActions({name: f.name, ask: () => deleteText('folder', f.id, f.name), addSub: () => askNewFolder(f),
           rename: name => Store.renameFolder(f.id, name), remove: () => Store.deleteFolder(f.id)}),
-        () => { if (open) state.expanded.delete(f.id); else state.expanded.add(f.id); renderTree(); });
-      node.appendChild(row);
+        e => {
+          if (!e.target.closest('.tw')) return openBrowse(f);
+          if (open) state.expanded.delete(f.id); else state.expanded.add(f.id);
+          renderTree();
+          if (e.detail === 0){                             // 키보드로 눌렀으면 다시 그린 뒤에도 같은 ▶ 에 머문다
+            const again = [...$('entryList').querySelectorAll('.tr')].find(r => r.dataset.fid === String(f.id));
+            if (again) again.querySelector('.tw').focus();
+          }
+        });
+      into.appendChild(row);
       if (open){
-        const branch = document.createElement('div');
-        branch.className = 'branch';
-        if (!subs.length && !ds.length) branch.innerHTML = '<div class="emptyline">비어있음</div>';
-        build(f.id, branch);
-        ds.forEach(d => branch.appendChild(deckRow(d, n++)));
-        node.appendChild(branch);
+        const kids = document.createElement('div');
+        kids.className = 'kids';
+        if (!count) kids.innerHTML = `<div class="emptyline" style="padding-left:${depth * TREE_INDENT + 44}px">비어있음</div>`;
+        build(f.id, kids, depth + 1, hue);
+        ds.forEach(d => kids.appendChild(treeDeckRow(d, accent, depth)));
+        into.appendChild(kids);
       }
-      into.appendChild(node);
     });
   };
-  build(null, list);
+  build(null, tree.querySelector('.tree-bd'), 0, -1);
+  list.appendChild(tree);
+}
+/* 트리 안 단어장 줄: 폴더 색을 물려받는다. 탭 = 복습 시작, 꾹 누르기 = 이름 수정·삭제 */
+function treeDeckRow(d, accent, depth){
+  const row = document.createElement('button');
+  row.className = 'tdk';
+  row.style.setProperty('--accent', accent);
+  row.innerHTML = `<span class="br" style="margin-left:${depth * TREE_INDENT + 21}px"></span><span class="doc"></span>
+    <span class="dn">${esc(d.name)}</span><span class="wc">${d.words.length}단어</span>`;
+  bindLongPress(row,
+    () => openItemActions({name: d.name, ask: () => deleteText('deck', d.id, d.name),
+      rename: name => Store.renameDeck(d.id, name), remove: () => Store.deleteDeck(d.id)}),
+    () => startSet([d], d.name));
+  return row;
 }
 
 /* ----- 꾹 눌러서 이름 수정·삭제 (터치는 0.5초 누르기, PC는 마우스 오른쪽 버튼이나 0.5초 누르기) ----- */
@@ -1249,7 +1307,7 @@ function bindLongPress(el, onLong, onTap){
   el.addEventListener('contextmenu', e => { e.preventDefault(); if (!fired) fire(); });
   el.addEventListener('click', e => {
     if (fired){ fired = false; e.preventDefault(); e.stopPropagation(); return; }     // 꾹 누른 뒤에 따라오는 탭은 무시
-    onTap();
+    onTap(e);                                              // 트리 줄은 e.target 으로 ▶ 와 이름을 나눈다
   });
 }
 function openItemActions(o){
@@ -1284,7 +1342,7 @@ $('actionsDim').onclick = closeActions;
 function notice(title, message){ openDialog({title, message, noInput:true, okLabel:'확인'}); }
 async function saveBackup(){
   const text = JSON.stringify({app:'memory-voca', version:1, exportedAt:new Date().toISOString(), folders: await Store.allFolders(), decks: await Store.allDecks()});
-  const filename = `Memory_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  const filename = `Voca_backup_${new Date().toISOString().slice(0, 10)}.json`;
   try {
     const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
     if (dl){ await dl.save({filename, data: text}); return 'saved'; }
@@ -1337,7 +1395,7 @@ $('backupInput').onchange = () => {
     let data = null;
     try { data = JSON.parse(String(reader.result || '')); } catch (e) {}
     if (!data || data.app !== 'memory-voca' || !Array.isArray(data.folders) || !Array.isArray(data.decks)){
-      notice('백업 파일이 아니에요', 'Memory에서 저장한 백업(.json) 파일을 골라 주세요.');
+      notice('백업 파일이 아니에요', 'Voca에서 저장한 백업(.json) 파일을 골라 주세요.');
       return;
     }
     openDialog({

@@ -187,3 +187,19 @@
 - 화면: 단어복습장.html · 1280×719
 - 상태: [x] 처리됨 — 위 항목과 같은 요청(중복) — 같이 처리 (단어복습장_소스/app_template.html)
 
+## 2026. 11. 14. 21시 50분 5초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: div.item.lp
+- 위치: div.win.msi-window > div#content > section#view-browse > div#entryList > div.node > div.item.lp
+- 메모: 이 디자인 말고 다른 시안 추천
+- 화면: 단어복습장.html · 1920×945
+- 상태: [x] 처리됨 — 시안 A·B·C 중 사용자가 B(탐색기 창) 선택 → 첫 화면 트리를 탐색기 창 하나로: ▶ = 펼침, 이름 = 폴더 페이지, 폴더마다 정해진 색, 안쪽 단어장은 점선 꺾쇠로 연결 (단어복습장_소스/app_template.html, DESIGN.md)
+
+## 2026. 11. 14. 21시 50분 15초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 글자 수정
+- 요소: div#barTitle  (글자: "Memory")
+- 위치: div.msi-page.app-root:nth-of-type(1) > div.win.msi-window > div.tb.msi-titlebar:nth-of-type(1) > div#barTitle
+- 수정: "Memory" → "Voca"
+- 화면: 단어복습장.html · 1920×945
+- 상태: [x] 처리됨 — 제목줄·맨 위 화면 제목 "Memory" → "Voca", 백업 파일 이름도 Voca_backup_날짜.json (예전 백업도 그대로 불러와짐) (단어복습장_소스/app_template.html)
+
