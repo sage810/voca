@@ -1782,6 +1782,7 @@ function showDeckDrop(){
   $("dbState").textContent = `대본 DB 준비됨 · ${SERIES.length}개 작품 · ${DB.rows.length.toLocaleString()}문장`;
   $("directText").value = readDraft().text;
   renderDirectStatus();
+  reloadDirectStatus();
 }
 
 /* ============ 직접 입력 (첫 화면 입력 상자) ============ */
@@ -1812,6 +1813,11 @@ async function renderDirectStatus(){
   if (token !== directStatusToken) return;       // 그사이 글이 또 바뀌었으면 최신 것만 보인다
   const src = daySource(DIRECT_SOURCE, directDayKey(date));
   box.textContent = `단어 ${items.length}개 · 저장할 곳: ${where} · ` + (decks.some(d => d.pickerSource === src) ? "오늘 단어장에 이어서" : "새로 만들어요");
+}
+/* 첫 화면을 보일 때: 다른 기기가 서버에 저장한 것까지 상태 줄에 보이게 다시 읽고 그린다(못 읽으면 옛 목록 그대로) */
+async function reloadDirectStatus(){
+  try { if (host && host.Store && host.Store.reload) await host.Store.reload(); } catch(e){}
+  renderDirectStatus();
 }
 function startDirect(){
   const text = $("directText").value, {items, missing, dups} = parseDirectInput(text);
@@ -1901,6 +1907,7 @@ async function saveDay(dayKey, quiet){
   let words = host.parseAnkiExport(ex.text);
   if (!words.length) return;
   const S = host.Store, source = daySource(file.sourceName, dayKey), path = dayPath(dayKey), name = path[path.length - 1];
+  if (direct && S.reload) await S.reload();     // 이어 붙이기 전에 서버 것을 다시 읽는다(다른 기기가 그날 단어장에 더한 단어를 지우지 않게). 못 읽으면 저장 안 함
   const [folders, decks] = await Promise.all([S.allFolders(), S.allDecks()]);
   let plan = planSave({folders, decks, path, source});
   const notSaved = () => toast(`'${name}' 단어장은 저장하지 않았어요. 단어를 다시 고르면 다시 물어봐요.`);
@@ -2041,7 +2048,9 @@ async function open(h){
     const user = await use('user');
     uid = user ? String(await user.id()) : null;
   }
-  if (!DB) await loadAndStart();
+  if (!DB){ await loadAndStart(); return; }       // 처음 열 때: showDeckDrop 이 첫 화면을 그리며 다시 읽는다
+  /* 다시 열 때(DB 가 이미 있음): showDeckDrop 이 불리지 않으므로 첫 화면이면 여기서 다시 읽는다 */
+  if (!$("start").hidden && !$("drop").hidden) reloadDirectStatus();
 }
 async function close(){
   if (!root) return;

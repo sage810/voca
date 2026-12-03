@@ -55,3 +55,21 @@ test('replaceDeckWords: 같은 id·폴더·이름, 단어·출처·가져온 시
   assert.deepEqual([d.id, d.folderId, d.name, d.words.length, d.pickerSource], [9, 2, 'DAY 03', 2, 's']);
   assert.ok(d.importedAt > 5);
 });
+
+test('Store.reload: 다른 기기가 쓴 단어장을 다시 읽는다', async () => {
+  const db = fakeDb(), A = makeCloudBackend(db.api, 'u'), B = makeCloudBackend(db.api, 'u');   // 같은 서버의 두 기기
+  await A.load();
+  await B.putDeck({id: 1, folderId: null, name: 'x', words: [w(1), w(2), w(3)], importedAt: 1});
+  const Store = makeStore(A, () => 9);
+  assert.deepEqual(await Store.allDecks(), []);
+  await Store.reload();
+  const decks = await Store.allDecks();
+  assert.equal(decks.length, 1);
+  assert.deepEqual(decks[0].words.map(x => x.word), ['w1', 'w2', 'w3']);
+});
+
+test('Store.reload: load 가 없는 백엔드(이 기기 저장)에서는 아무 일도 안 한다', async () => {
+  const Store = makeStore({decks: async () => [], folders: async () => []}, () => 1);
+  await Store.reload();
+  assert.deepEqual(await Store.allDecks(), []);
+});

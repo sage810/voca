@@ -883,6 +883,8 @@ const Store = {
   },
   addFolder: async (name, parentId) => { const f = {id:newId(), name, parentId: parentId||null, createdAt:Date.now()}; await backend.putFolder(f); return f.id; },
   allDecks: () => backend.decks(),
+  /* 서버 것을 다시 읽는다(다른 기기가 그사이 쓴 것까지). 이 기기 저장은 load 가 없어 그대로. 못 읽으면 던진다 */
+  reload: async () => { if (backend.load) await backend.load(); },
   decksOf: async folderId => (await Store.allDecks()).filter(d => d.folderId === folderId),
   addDeck: async (folderId, name, words, pickerSource) => {
     const d = {id:newId(), folderId, name, words, importedAt:Date.now(), ...(pickerSource ? {pickerSource} : {})};
