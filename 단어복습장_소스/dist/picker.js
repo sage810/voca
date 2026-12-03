@@ -628,10 +628,11 @@ const directKey = w => String(w == null ? '' : w).trim().toLowerCase();
 const directEsc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const directFlat = s => String(s == null ? '' : s).replace(/[\t\r\n]+/g, ' ').trim();
 
-// 한 줄을 [단어, 뜻] 으로. Tab 이 있으면 Tab(나머지 칸은 버림), 없으면 첫 " - " (–, — 도).
+// 한 줄을 [단어, 뜻] 으로. Tab 이 있으면 Tab(나머지 칸은 버림), 없으면 첫 나눔표 -, –, — (앞이나 뒤 한쪽이라도 띄어 쓴 것.
+// well-known · e-mail 처럼 양쪽이 글자인 단어 속 하이픈은 나누지 않는다).
 function directSplit(line) {
   if (line.includes('\t')) { const c = line.split('\t'); return [c[0].trim(), (c[1] || '').trim()]; }
-  const m = /\s+[-–—]\s+/.exec(line);
+  const m = /\s+[-–—]\s*|\s*[-–—]\s+/.exec(line);
   if (!m) return [line.trim(), ''];
   return [line.slice(0, m.index).trim(), line.slice(m.index + m[0].length).trim()];
 }
@@ -639,7 +640,8 @@ function directSplit(line) {
 function parseDirectInput(text) {
   const items = [], missing = [], dups = [], seen = new Set();
   String(text == null ? '' : text).split(/\r\n|\r|\n/).forEach((line, i) => {
-    if (!line.trim()) return;
+    const t = line.trim();
+    if (!t || t.startsWith('#')) return;        // 빈 줄 · # 줄(Anki 내보내기 머리줄 #separator:tab 등)은 건너뜀
     const [word, meaning] = directSplit(line);
     if (!word || !meaning) { missing.push(i + 1); return; }
     const k = directKey(word);
@@ -672,9 +674,27 @@ function mergeDeckWords(oldWords, newWords) {
 // 끝난 직접 입력 세션의 진행 기록 키만 골라낸다: `anki-example-picker:direct:<at>` 중 지금(keepAt) 것이 아닌 것.
 // 임시 글(direct-draft)·파일 세션·auto·fold 키는 접두사가 달라 걸리지 않는다.
 const DIRECT_SESSION_PREFIX = 'anki-example-picker:direct:';
-const directStaleKeys = (keys, keepAt) => keys.filter(k => k.startsWith(DIRECT_SESSION_PREFIX) && k !== DIRECT_SESSION_PREFIX + keepAt);
+const directSessionKey = at => DIRECT_SESSION_PREFIX + at;      // 세션(at = 처음 시작한 시각) 진행 기록의 전체 localStorage 키
+const directStaleKeys = (keys, keepAt) => keys.filter(k => k.startsWith(DIRECT_SESSION_PREFIX) && k !== directSessionKey(keepAt));
 
-if (typeof module !== 'undefined') module.exports = {DIRECT_FOLDER, DIRECT_SOURCE, parseDirectInput, directTitle, directDayKey, itemsToTsv, mergeDeckWords, directStaleKeys};
+// 시작한 뒤 글을 고쳤을 때 고르던 진행(saved = {state, cur, deck, notetype, touched})을 새 글의 단어 순서로 옮긴다.
+// 같은 단어(대소문자 무시, 뜻은 안 봄)는 옛 상태 그대로, 새 단어 자리는 null, 지운 단어는 버린다.
+// 진행이 옛 글과 맞지 않거나 겹치는 단어가 하나도 없으면 null(새 세션). 입력은 바꾸지 않는다.
+function remapDirectProgress(oldItems, newItems, saved) {
+  if (!saved || !Array.isArray(saved.state) || saved.state.length !== oldItems.length) return null;
+  const was = new Map(oldItems.map((it, i) => [directKey(it.word), i]));
+  const from = newItems.map(it => was.has(directKey(it.word)) ? was.get(directKey(it.word)) : -1);
+  if (!from.some(i => i >= 0)) return null;
+  const touchedOld = new Set(Array.isArray(saved.touched) ? saved.touched : []);
+  const state = from.map(i => i >= 0 ? saved.state[i] : null);
+  const touched = from.map((i, j) => i >= 0 && touchedOld.has(i) ? j : -1).filter(j => j >= 0);
+  let cur = typeof saved.cur === 'number' ? from.indexOf(saved.cur) : -1;
+  if (cur < 0) cur = state.indexOf(null);
+  if (cur < 0) cur = 0;
+  return {state, cur, deck: saved.deck, notetype: saved.notetype, touched};
+}
+
+if (typeof module !== 'undefined') module.exports = {DIRECT_FOLDER, DIRECT_SOURCE, parseDirectInput, directTitle, directDayKey, itemsToTsv, mergeDeckWords, directStaleKeys, directSessionKey, remapDirectProgress};
 
 /* ---- picker_app.js ---- */
 /* ============ 예문 고르기 — 단어복습장 안의 PC·태블릿 작업 화면 ============
@@ -1109,7 +1129,7 @@ function parseFile(name, text){
   }
   return {name, words};
 }
-function storeKey(){ return "anki-example-picker:" + (file.key || file.name); }
+function storeKey(){ return file.key || "anki-example-picker:" + file.name; }   // file.key: 직접 입력 세션의 전체 키(directSessionKey)
 function save(){
   try { localStorage.setItem(storeKey(), JSON.stringify({state, cur, deck:$("deck").value, notetype:$("notetype").value, touched:[...touched]})); } catch(e){}
 }
@@ -1148,7 +1168,7 @@ function startWork(parsed, deckName, notetypeName){
     const saved = loadSaved();
     const ok = saved && saved.state && saved.state.length === file.words.length;
     state = file.words.map((w,k) => {
-      if (ok) return saved.state[k];
+      if (ok && saved.state[k]) return saved.state[k];     // null = 직접 입력에서 시작한 뒤 새로 적은 단어 → 처음 상태
       if (w.existing && w.existing.ex) return {status:"kept"};
       return {status: hasAny(k) ? "pending" : "none"};
     });
@@ -1794,8 +1814,19 @@ function readDraft(){
 function writeDraft(d){ try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch(e){} }
 function clearDraft(){ try { localStorage.removeItem(DRAFT_KEY); } catch(e){} }
 const directMissingText = missing => missing.join(", ") + "번째 줄에 뜻이 없어요";
-/* 이 글이 이미 시작한 글이면 그때 시각, 아니면 지금. 같은 글은 자정을 넘겨도 같은 날 단어장에 들어간다 */
-function directSessionAt(text){ const s = readDraft().started; return s && s.text === text ? s.at : Date.now(); }
+/* 이 글의 세션 시각. 시작한 글과 같으면 그때 시각(자정을 넘겨도 같은 날 단어장). 시작한 뒤 글을 고쳤어도 겹치는 단어가 있으면
+   같은 세션(처음 시작한 날)이고, move 이면 고르던 진행을 새 글의 단어 순서로 옮겨 둔다(상태 줄은 읽기만). 그 밖에는 지금(새 세션) */
+function directSessionAt(text, items, move){
+  const s = readDraft().started;
+  if (!s) return Date.now();
+  if (s.text === text) return s.at;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(directSessionKey(s.at))); } catch(e){}
+  const moved = remapDirectProgress(parseDirectInput(s.text).items, items, saved);
+  if (!moved) return Date.now();
+  if (move) try { localStorage.setItem(directSessionKey(s.at), JSON.stringify(moved)); } catch(e){}
+  return s.at;
+}
 let directStatusToken = 0;
 async function renderDirectStatus(){
   const box = $("directStatus"), btn = $("directStart");
@@ -1806,7 +1837,7 @@ async function renderDirectStatus(){
   if (missing.length){ box.textContent = directMissingText(missing); btn.disabled = false; return; }
   if (!items.length){ box.textContent = "단어를 적으면 여기에 저장될 곳이 보여요"; btn.disabled = true; return; }
   btn.disabled = false;
-  const date = new Date(directSessionAt(text)), where = `${DIRECT_FOLDER} › ${directTitle(date)}`;
+  const date = new Date(directSessionAt(text, items, false)), where = `${DIRECT_FOLDER} › ${directTitle(date)}`;
   box.textContent = `단어 ${items.length}개 · 저장할 곳: ${where}`;
   let decks = [];
   try { decks = host && host.Store ? await host.Store.allDecks() : []; } catch(e){}
@@ -1822,7 +1853,7 @@ async function reloadDirectStatus(){
 function startDirect(){
   const text = $("directText").value, {items, missing, dups} = parseDirectInput(text);
   if (missing.length || !items.length){ renderDirectStatus(); return; }
-  const at = directSessionAt(text), date = new Date(at);
+  const at = directSessionAt(text, items, true), date = new Date(at);     // 고친 글이면 진행을 먼저 옮겨 쓰고, 그 뒤 지난 세션 정리
   writeDraft({text, started: {text, at}});
   try { directStaleKeys(Object.keys(localStorage), at).forEach(k => localStorage.removeItem(k)); } catch(e){}   // 끝난 세션의 진행 기록이 쌓이지 않게
   if (dups.length) toast("같은 단어가 두 번 있어 하나만 넣었어요: " + dups.join(", "));
@@ -1830,7 +1861,7 @@ function startDirect(){
   const parsed = parseFile(`${DIRECT_FOLDER} › ${title} (직접 입력)`, itemsToTsv(items));
   if (!parsed.words.length){ toast("단어를 찾지 못했어요."); return; }
   pkg = null;
-  startWork(Object.assign(parsed, {sourceName: DIRECT_SOURCE, deckName: dayKey, key: "direct:" + at, direct: {at, title}}), dayKey, DEFAULT_NOTETYPE);
+  startWork(Object.assign(parsed, {sourceName: DIRECT_SOURCE, deckName: dayKey, key: directSessionKey(at), direct: {at, title}}), dayKey, DEFAULT_NOTETYPE);
 }
 async function loadAndStart(){
   if (!dbApi || !uid){
@@ -1943,9 +1974,15 @@ async function saveDay(dayKey, quiet){
   if (made || !quiet) toast(made ? `단어복습장에 '${name}' 단어장을 만들었어요 · 예문 ${ex.withEx}개`
     : merged ? `단어복습장의 '${name}' 단어장에 이어 붙였어요 · 모두 ${words.length}개`
     : `단어복습장의 '${name}' 단어장을 고쳤어요 · 예문 ${ex.withEx}개`);
-  if (direct){        // 저장이 끝났으니 임시 저장한 글을 비운다(그 사이 새로 시작한 글이면 그대로 둔다)
+  if (direct){        // 이 세션의 저장이 끝났다: 임시 글을 정리한다(그 사이 새로 시작한 세션이면 그대로 둔다)
     const d = readDraft();
-    if (d.started && d.started.at === direct.at){ clearDraft(); const t = $("directText"); if (t) t.value = ""; renderDirectStatus(); }
+    if (d.started && d.started.at === direct.at){
+      if (d.text === d.started.text){            // 시작한 글 그대로면 지우고 칸도 비운다
+        clearDraft();
+        const t = $("directText"); if (t && t.value === d.started.text) t.value = "";
+      } else writeDraft({text: d.text, started: null});      // 그 뒤 새로 적은 글은 남기고 세션만 끝낸다
+      renderDirectStatus();
+    }
   }
   if (root.hidden && host.onClose) host.onClose();       // 창을 닫은 뒤에 끝난 저장이면 단어복습장 목록도 다시 그림
 }
