@@ -49,9 +49,18 @@
 #picker #pk-direct h2{font-size:22px}
 #picker #pk-direct p{margin:0 0 12px}
 #picker #pk-directText{display:block;width:100%;box-sizing:border-box;font:16px/1.5 var(--f-sentence);border:var(--b-thin);border-radius:10px;background:var(--input);padding:10px 12px;resize:vertical}
-#picker #pk-directStatus{margin:10px 0 14px;font-size:14px;min-height:1.5em}
+#picker #pk-direct #pk-directStatus{margin:10px 0 14px;font-size:14px;min-height:1.5em}
 #picker #pk-directStatus.err{color:#8a4a3c}
 #picker #pk-directStart{min-height:44px}
+/* 넓은 화면(아이패드 가로·PC): 두 상자를 나란히 놓고 위·안 여백을 줄여 시작 버튼이 스크롤 없이 보이게. 좁으면 위아래 그대로.
+   #pk-drop 이 보일 때(첫 화면)만 걸려 DB 올리기·덱 고르기 화면 배치는 그대로 */
+@media (min-width:1000px){
+#picker .start:not([hidden]):has(#pk-drop:not([hidden])){max-width:1160px;margin:4vh auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+#picker .start:has(#pk-drop:not([hidden])) #pk-direct{margin-top:0}
+#picker .start:has(#pk-drop:not([hidden])) #pk-dbState{grid-column:1/-1;margin-top:0}
+#picker .start:has(#pk-drop:not([hidden])) #pk-drop .inner{padding:32px 28px 30px}
+#picker .start:has(#pk-drop:not([hidden])) #pk-direct .inner{padding:24px 28px 26px}
+}
 #picker .dbstate{margin-top:20px;text-align:center;font-size:14px;color:var(--ink-muted)}
 #picker .dbstate.err{background:#fdf3f0;color:#8a4a3c;border:var(--b-thin);border-radius:11px;padding:14px 18px;text-align:left;box-shadow:var(--sh-sm)}
 #picker .work{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;max-width:1180px;margin:0 auto;padding:28px 24px 60px}

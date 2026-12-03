@@ -48,9 +48,9 @@ const MARKUP = `
   <div class="drop direct" id="pk-direct">
     <div class="win"><i></i><i></i><i></i>MY WORDS</div>
     <div class="inner">
-      <h2>공부하다 찾은 단어 넣기</h2>
+      <h2 id="pk-directTitle">공부하다 찾은 단어 넣기</h2>
       <p>한 줄에 하나씩 <b>단어 - 뜻</b> 으로 적어 주세요. 예) resilient - 회복력 있는</p>
-      <textarea id="pk-directText" rows="6" placeholder="resilient - 회복력 있는&#10;put off - 미루다"></textarea>
+      <textarea id="pk-directText" rows="6" placeholder="resilient - 회복력 있는&#10;put off - 미루다" aria-labelledby="pk-directTitle" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
       <p id="pk-directStatus" role="status"></p>
       <button class="btn primary" id="pk-directStart">예문 고르기 시작</button>
     </div>
@@ -454,6 +454,7 @@ function openFile(f){
 function startWork(parsed, deckName, notetypeName){
   file = parsed;
   showWork();
+  $("btnNew").textContent = file.direct ? "처음 화면으로" : "다른 파일 열기";   // 직접 입력은 파일을 연 게 아니라서
   $("btnDeckAgain").hidden = !file.apkg;
   $("deckRows").hidden = !!file.apkg || !!file.direct; $("deckInfo").hidden = !file.apkg && !file.direct;
   if (file.apkg) $("deckInfo").innerHTML = `<b>${esc(file.apkg.deck)}</b><span>${esc(file.apkg.notetype)} · ${file.words.length}개</span>`;
@@ -982,7 +983,8 @@ function buildExportText(opts = {}){
     out.push([...(isPkg ? [w.guid] : []), ...FIELDS.map(f => clean(row[f]))].join("\t"));
   });
   const missing = isPkg ? FIELDS.filter(f => !F.includes(f)) : [];
-  return {text: out.join("\n") + "\n", name: deckFileName(deck) + ".txt", deck, nt, picked, moved, withEx, missing, total: only ? only.size : file.words.length};
+  const fileName = (deckFileName(deck).replace(/\.+$/, "") || "예문") + ".txt";      // 26.12.03. 처럼 끝이 점이면 '..txt' 가 되지 않게
+  return {text: out.join("\n") + "\n", name: fileName, deck, nt, picked, moved, withEx, missing, total: only ? only.size : file.words.length};
 }
 function showGuide(info){
   $("gName").textContent = info.name;
@@ -1135,7 +1137,7 @@ async function renderDirectStatus(){
   const text = $("directText").value, token = ++directStatusToken;
   const {items, missing} = parseDirectInput(text);
   box.classList.toggle("err", missing.length > 0);
-  if (missing.length){ box.textContent = directMissingText(missing); btn.disabled = false; return; }
+  if (missing.length){ box.textContent = directMissingText(missing); btn.disabled = true; return; }     // 까닭은 상태 줄에 보임
   if (!items.length){ box.textContent = "단어를 적으면 여기에 저장될 곳이 보여요"; btn.disabled = true; return; }
   btn.disabled = false;
   const date = new Date(directSessionAt(text, items, false)), where = `${DIRECT_FOLDER} › ${directTitle(date)}`;
@@ -1143,8 +1145,8 @@ async function renderDirectStatus(){
   let decks = [];
   try { decks = host && host.Store ? await host.Store.allDecks() : []; } catch(e){}
   if (token !== directStatusToken) return;       // 그사이 글이 또 바뀌었으면 최신 것만 보인다
-  const src = daySource(DIRECT_SOURCE, directDayKey(date));
-  box.textContent = `단어 ${items.length}개 · 저장할 곳: ${where} · ` + (decks.some(d => d.pickerSource === src) ? "오늘 단어장에 이어서" : "새로 만들어요");
+  const src = daySource(DIRECT_SOURCE, directDayKey(date)), join = directTitle(date) === directTitle(new Date()) ? "오늘 단어장에 이어서" : "그날 단어장에 이어서";
+  box.textContent = `단어 ${items.length}개 · 저장할 곳: ${where} · ` + (decks.some(d => d.pickerSource === src) ? join : "새로 만들어요");
 }
 /* 첫 화면을 보일 때: 다른 기기가 서버에 저장한 것까지 상태 줄에 보이게 다시 읽고 그린다(못 읽으면 옛 목록 그대로) */
 async function reloadDirectStatus(){
@@ -1253,7 +1255,7 @@ async function saveDay(dayKey, quiet){
     if (!top){ notSaved(); return; }
     plan = planSave({folders, decks, path, source, topFolderId: top.id});
   }
-  let made = true, merged = false;
+  let made = true, grew = false;     // grew: 직접 입력이 그날 단어장에 없던 단어를 붙였는지(알림 문구)
   if (plan.kind === 'conflict'){
     const v = await askChoice({title: `단어복습장에 이미 '${name}' 단어장이 있어요`,
       message: '바꾸면 그 단어장의 단어가 지금 고른 것으로 바뀌어요. 따로 만들면 같은 이름 단어장이 하나 더 생겨요.',
@@ -1263,8 +1265,9 @@ async function saveDay(dayKey, quiet){
     else { notSaved(); return; }
   } else if (plan.kind === 'replace'){
     if (direct){        // 같은 날 두 번째부터: 그날 단어장에 이어 붙인다(같은 단어는 새 것으로)
-      merged = true;
-      words = mergeDeckWords(decks.find(d => d.id === plan.deckId).words, words);
+      const old = decks.find(d => d.id === plan.deckId).words, had = new Set(old.map(w => directKey(w.word)));
+      grew = words.some(w => !had.has(directKey(w.word)));     // 합치기 전 옛 목록 기준
+      words = mergeDeckWords(old, words);
     }
     await S.replaceDeckWords(plan.deckId, words, source); made = false;
   } else {
@@ -1273,9 +1276,10 @@ async function saveDay(dayKey, quiet){
     await S.addDeck(pid, plan.name, words, source);
   }
   if (made || !quiet) toast(made ? `단어복습장에 '${name}' 단어장을 만들었어요 · 예문 ${ex.withEx}개`
-    : merged ? `단어복습장의 '${name}' 단어장에 이어 붙였어요 · 모두 ${words.length}개`
+    : grew ? `단어복습장의 '${name}' 단어장에 이어 붙였어요 · 모두 ${words.length}개`
     : `단어복습장의 '${name}' 단어장을 고쳤어요 · 예문 ${ex.withEx}개`);
   if (direct){        // 이 세션의 저장이 끝났다: 임시 글을 정리한다(그 사이 새로 시작한 세션이면 그대로 둔다)
+    direct.saved = true;                         // 다시 열면 이 끝난 작업 화면 대신 첫 화면부터(open)
     const d = readDraft();
     if (d.started && d.started.at === direct.at){
       if (d.text === d.started.text){            // 시작한 글 그대로면 지우고 칸도 비운다
@@ -1387,7 +1391,8 @@ async function open(h){
     uid = user ? String(await user.id()) : null;
   }
   if (!DB){ await loadAndStart(); return; }       // 처음 열 때: showDeckDrop 이 첫 화면을 그리며 다시 읽는다
-  /* 다시 열 때(DB 가 이미 있음): showDeckDrop 이 불리지 않으므로 첫 화면이면 여기서 다시 읽는다 */
+  /* 다시 열 때(DB 가 이미 있음): 저장이 끝난 직접 입력 세션이면 첫 화면으로. showDeckDrop 이 불리지 않으므로 첫 화면이면 여기서 다시 읽는다 */
+  if (file && file.direct && file.direct.saved) backToStart();
   if (!$("start").hidden && !$("drop").hidden) reloadDirectStatus();
 }
 async function close(){
