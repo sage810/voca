@@ -1271,7 +1271,7 @@ function backupExtra(){
 $('fab').onclick = () => {
   if (!$('fabMenu').hidden) return closeMenu();
   const atRoot = !state.curFolder, hasFolders = !!(state.tree && state.tree.folders.length);
-  const wide = matchMedia('(min-width: 900px) and (pointer: fine)').matches;   // 예문 고르기는 PC 화면에서만
+  const wide = matchMedia(PICK_SCREEN).matches;   // 예문 고르기는 PC·태블릿 화면에서만
   if (atRoot && !hasFolders && !wide) return askNewFolder();     // 폴더가 하나도 없으면 바로 새 폴더 만들기
   $('menuPick').hidden = !wide;
   $('menuImport').hidden = atRoot;                      // 파일은 폴더 안에서만 가져올 수 있음
@@ -1287,7 +1287,10 @@ $('menuDelete').onclick = () => { closeMenu(); askDeleteFolder(); };
 $('menuImport').onclick = () => { closeMenu(); $('fileInput').click(); };
 $('menuPick').onclick = () => { closeMenu(); openPicker(); };
 
-/* ----- 예문 고르기 (PC) — 고르기 코드(picker.js)는 들어갈 때 처음 불러온다(휴대폰은 받지 않음) ----- */
+/* ----- 예문 고르기 (PC·태블릿) — 고르기 코드(picker.js)는 들어갈 때 처음 불러온다(휴대폰은 받지 않음) ----- */
+/* 입구 조건: 마우스 여부는 묻지 않는다(아이패드는 터치가 주 입력). 대신 높이를 봐서 가로로 든 휴대폰(높이 440px 안팎)은
+   빼고, 대본 DB(약 28MB)를 모바일 데이터로 받지 않게 한다. 아이패드는 미니 세로(744px)부터 가로까지 모두 들어온다. */
+const PICK_SCREEN = '(min-width: 744px) and (min-height: 500px)';
 let pickerLoading = null;
 function loadPickerScript(){
   if (window.VocaPicker) return Promise.resolve();

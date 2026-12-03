@@ -1,4 +1,4 @@
-/* ============ 예문 고르기 — 단어복습장 안의 PC 작업 화면 ============
+/* ============ 예문 고르기 — 단어복습장 안의 PC·태블릿 작업 화면 ============
    단어복습장이 넓은 화면의 + 메뉴에서 이 파일을 불러와 VocaPicker.open(host) 를 부른다.
    host = {Store, parseAnkiExport, use(name) -> Promise<namespace|null>, onClose() -> Promise}
    열려 있는 동안 단어복습장 창(.app-root)은 숨기고 이 화면이 페이지 스크롤을 쓴다.
@@ -28,7 +28,7 @@ const MARKUP = `
     <div class="win"><i></i><i></i><i></i>SENTENCES.JS</div>
     <div class="inner">
       <h2>대본 DB를 올려 주세요</h2>
-      <p>sentences.js 와 toeic.js 를 함께 끌어다 놓거나 골라 주세요. 한 번 올리면 어느 PC에서든 바로 써요.</p>
+      <p>sentences.js 와 toeic.js 를 함께 끌어다 놓거나 골라 주세요. 한 번 올리면 어느 PC·아이패드에서든 바로 써요.</p>
       <div class="dbup-actions"><button class="btn primary" id="pk-dbPick">파일 고르기</button><button class="btn" id="pk-dbCancel" hidden>취소</button></div>
       <input type="file" id="pk-dbInput" accept=".js" multiple hidden>
       <p class="space" id="pk-dbSpace"></p>
@@ -1220,6 +1220,9 @@ function bindEvents(){
     try { const v = localStorage.getItem(key); if (v !== null) d.open = v === "1"; } catch(e){}
     d.addEventListener("toggle", () => { try { localStorage.setItem(key, d.open ? "1" : "0"); } catch(e){} fitWords(); });
   });
+  /* 터치 화면(아이패드 등): 파일 앱이 .apkg 처럼 낯선 확장자를 accept 로 지정하면 흐리게 막아 고를 수 없다.
+     거기서는 accept 를 빼고 모든 파일을 보여 준다 — 고른 뒤 openFile·handleDbFiles 가 이름과 내용으로 거른다. */
+  if (matchMedia("(pointer: coarse)").matches) ["fileInput", "dbInput"].forEach(id => $(id).removeAttribute("accept"));
   $("btnPick").onclick = () => $("fileInput").click();
   $("fileInput").onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value=""; };
   $("dbPick").onclick = () => $("dbInput").click();

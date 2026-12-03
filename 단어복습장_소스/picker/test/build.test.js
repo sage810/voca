@@ -39,3 +39,28 @@ test('빌드 결과 picker.js 는 꺼낸 줄바꿈(CRLF/LF)과 상관없이 LF �
   const css = JSON.parse(cssLine.slice('const PICKER_CSS = '.length, -1));
   assert.ok(!css.includes('\r'), '안에 넣은 CSS 에 CR 이 있음');
 });
+
+// 입구 조건(PICK_SCREEN)을 기기 화면 크기에 대 본다. 'and' 로 이은 min/max-width·height 만 쓰는 조건이어야 한다.
+test('예문 고르기 입구는 PC·아이패드에서 열리고 휴대폰(세로·가로)에서는 숨는다', () => {
+  const html = fs.readFileSync(path.join(SRC_DIR, 'app_template.html'), 'utf8');
+  const q = (html.match(/const PICK_SCREEN = '([^']+)'/) || [])[1];
+  assert.ok(q, 'PICK_SCREEN 조건을 찾지 못함');
+  assert.doesNotMatch(q, /pointer|hover/, '마우스 여부를 물으면 아이패드(터치)가 막힌다');
+  const fits = (w, h) => q.split(/\s+and\s+/).every(part => {
+    const m = part.match(/^\((min|max)-(width|height):\s*(\d+)px\)$/);
+    assert.ok(m, '알 수 없는 조건: ' + part);
+    const v = m[2] === 'width' ? w : h;
+    return m[1] === 'min' ? v >= +m[3] : v <= +m[3];
+  });
+  const open = {                                            // 브라우저 안 보이는 크기(CSS px)
+    'PC 1920×960': [1920, 960], 'PC 좁힌 창 1000×700': [1000, 700],
+    '아이패드 미니 세로 744×1050': [744, 1050], '아이패드 미니 가로 1133×630': [1133, 630],
+    '아이패드 11인치 세로 820×1100': [820, 1100], '아이패드 13인치 가로 1366×950': [1366, 950],
+  };
+  const shut = {
+    '아이폰 세로 393×760': [393, 760], '아이폰 프로 맥스 가로 932×430': [932, 430],
+    '갤럭시 울트라 가로 915×412': [915, 412],
+  };
+  for (const [name, [w, h]] of Object.entries(open)) assert.ok(fits(w, h), name + ' 에서 입구가 안 보임');
+  for (const [name, [w, h]] of Object.entries(shut)) assert.ok(!fits(w, h), name + ' 에서 입구가 보임(DB 를 모바일 데이터로 받을 수 있음)');
+});
