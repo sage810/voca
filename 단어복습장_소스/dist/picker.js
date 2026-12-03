@@ -1847,10 +1847,15 @@ async function renderDirectStatus(){
   const src = daySource(DIRECT_SOURCE, directDayKey(date)), join = directTitle(date) === directTitle(new Date()) ? "오늘 단어장에 이어서" : "그날 단어장에 이어서";
   box.textContent = `단어 ${items.length}개 · 저장할 곳: ${where} · ` + (decks.some(d => d.pickerSource === src) ? join : "새로 만들어요");
 }
-/* 첫 화면을 보일 때: 다른 기기가 서버에 저장한 것까지 상태 줄에 보이게 다시 읽고 그린다(못 읽으면 옛 목록 그대로) */
-async function reloadDirectStatus(){
-  try { if (host && host.Store && host.Store.reload) await host.Store.reload(); } catch(e){}
-  renderDirectStatus();
+/* 첫 화면을 보일 때: 다른 기기가 서버에 저장한 것까지 상태 줄에 보이게 다시 읽고 그린다(못 읽으면 옛 목록 그대로).
+   저장 줄(saveChain)에 서서 읽는다 — 진행 중인 저장이 끝난 뒤에 읽고, 읽는 동안 새 저장은 기다린다.
+   (저장 도중 닫았다 다시 열면 저장 전 서버 모습이 저장 결과를 메모리에서 덮어쓰던 것을 막음) 이 일은 실패해도 줄을 막지 않는다 */
+function reloadDirectStatus(){
+  const job = saveChain.catch(() => {}).then(async () => {
+    try { if (host && host.Store && host.Store.reload) await host.Store.reload(); } catch(e){}
+  });
+  saveChain = job;
+  return job.then(() => renderDirectStatus());
 }
 function startDirect(){
   const text = $("directText").value, {items, missing, dups} = parseDirectInput(text);
