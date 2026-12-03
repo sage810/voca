@@ -34,6 +34,7 @@ voca/
 | `단어복습장_소스/design_snapshot_2026-10-05.css` | 빌드가 읽는 공용 디자인 CSS 고정본(토큰·서체·부품). `--latest` 빌드는 공용 원본을 읽는다 |
 | `단어복습장_소스/fonts/` | 예문·해석 문장 글꼴(NEXON Lv2 Gothic Medium). snapshot CSS 에 든 네 글꼴과 달리 `fonts.css` 를 build_app.js 가 따로 붙여 내장. 전체본 woff + 내장용 서브셋(`make_subset.py`) |
 | `단어복습장_소스/picker/` | 단어복습장 안 예문 고르기 화면 원본(apkg 읽기·DB 저장·AI·DAY 저장). `test/` 는 `node --test "단어복습장_소스/picker/test/*.test.js"` |
+| `단어복습장_소스/picker/direct_input.js` | `save_day.js` 처럼 화면과 무관한 순수 함수(UI 없음). 직접 입력용 — 글 나누기 · 날짜 제목 · 같은 날 단어 합치기 |
 | `단어복습장_소스/dist/picker.js` | picker/ 를 한 파일로 묶은 결과. PC·아이패드 화면에서 + → 예문 고르기를 처음 열 때만 불러온다(휴대폰은 받지 않음) |
 | `예문고르기.html` | 단어복습장 안 예문 고르기와 같은 일을 하는 로컬 파일판. AI 가 Claude 대신 Upstage |
 | `build_db.py` | `transcript/` → `sentences.js`(문장 DB). `build_toeic.py` 는 노랭이 예문 txt → `toeic.js` 로 같은 일 |
