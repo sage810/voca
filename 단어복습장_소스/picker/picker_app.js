@@ -45,6 +45,16 @@ const MARKUP = `
       <input type="file" id="pk-fileInput" accept=".apkg,.txt,.tsv,.csv" hidden>
     </div>
   </div>
+  <div class="drop direct" id="pk-direct">
+    <div class="win"><i></i><i></i><i></i>MY WORDS</div>
+    <div class="inner">
+      <h2>공부하다 찾은 단어 넣기</h2>
+      <p>한 줄에 하나씩 <b>단어 - 뜻</b> 으로 적어 주세요. 예) resilient - 회복력 있는</p>
+      <textarea id="pk-directText" rows="6" placeholder="resilient - 회복력 있는&#10;put off - 미루다"></textarea>
+      <p id="pk-directStatus" role="status"></p>
+      <button class="btn primary" id="pk-directStart">예문 고르기 시작</button>
+    </div>
+  </div>
   <div class="dbstate" id="pk-dbState" role="status"></div>
   <div class="drop deckpick" id="pk-deckPick" hidden>
     <div class="win"><i></i><i></i><i></i><span id="pk-deckPickName">DECK.APKG</span></div>
@@ -420,7 +430,7 @@ function parseFile(name, text){
   }
   return {name, words};
 }
-function storeKey(){ return "anki-example-picker:" + file.name; }
+function storeKey(){ return "anki-example-picker:" + (file.key || file.name); }
 function save(){
   try { localStorage.setItem(storeKey(), JSON.stringify({state, cur, deck:$("deck").value, notetype:$("notetype").value, touched:[...touched]})); } catch(e){}
 }
@@ -445,8 +455,9 @@ function startWork(parsed, deckName, notetypeName){
   file = parsed;
   showWork();
   $("btnDeckAgain").hidden = !file.apkg;
-  $("deckRows").hidden = !!file.apkg; $("deckInfo").hidden = !file.apkg;
+  $("deckRows").hidden = !!file.apkg || !!file.direct; $("deckInfo").hidden = !file.apkg && !file.direct;
   if (file.apkg) $("deckInfo").innerHTML = `<b>${esc(file.apkg.deck)}</b><span>${esc(file.apkg.notetype)} · ${file.words.length}개</span>`;
+  else if (file.direct) $("deckInfo").innerHTML = `<b>${esc(DIRECT_FOLDER)} › ${esc(file.direct.title)}</b><span>직접 입력 · ${file.words.length}개</span>`;
 
   $("wordPane").innerHTML = "";
   $("panel").innerHTML = '<div class="empty">예문을 찾는 중…</div>';
@@ -466,7 +477,7 @@ function startWork(parsed, deckName, notetypeName){
     touched = new Set(ok && Array.isArray(saved.touched) ? saved.touched : []);
     $("deck").value = (saved && saved.deck) || deckName;
     $("notetype").value = (saved && saved.notetype) || notetypeName;
-    if (!file.apkg) file.deckName = $("deck").value.trim() || file.deckName;
+    if (!file.apkg && !file.direct) file.deckName = $("deck").value.trim() || file.deckName;
     cur = ok && typeof saved.cur === "number" && saved.cur < file.words.length ? saved.cur : 0;
     if (ok) toast("이전에 고르던 내용을 이어서 불러왔어요.");
     $("aiProg").textContent = "";
@@ -1090,6 +1101,50 @@ async function showSpace(){
 function showDeckDrop(){
   $("dbUp").hidden = true; $("drop").hidden = false; $("deckPick").hidden = true;
   $("dbState").textContent = `대본 DB 준비됨 · ${SERIES.length}개 작품 · ${DB.rows.length.toLocaleString()}문장`;
+  $("directText").value = readDraft().text;
+  renderDirectStatus();
+}
+
+/* ============ 직접 입력 (첫 화면 입력 상자) ============ */
+const DRAFT_KEY = "anki-example-picker:direct-draft";
+function readDraft(){
+  try { const v = JSON.parse(localStorage.getItem(DRAFT_KEY)); if (v && typeof v.text === "string") return {text: v.text, started: v.started || null}; } catch(e){}
+  return {text: "", started: null};
+}
+function writeDraft(d){ try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch(e){} }
+function clearDraft(){ try { localStorage.removeItem(DRAFT_KEY); } catch(e){} }
+const directMissingText = missing => missing.join(", ") + "번째 줄에 뜻이 없어요";
+/* 이 글이 이미 시작한 글이면 그때 시각, 아니면 지금. 같은 글은 자정을 넘겨도 같은 날 단어장에 들어간다 */
+function directSessionAt(text){ const s = readDraft().started; return s && s.text === text ? s.at : Date.now(); }
+let directStatusToken = 0;
+async function renderDirectStatus(){
+  const box = $("directStatus"), btn = $("directStart");
+  if (!box || !btn) return;
+  const text = $("directText").value, token = ++directStatusToken;
+  const {items, missing} = parseDirectInput(text);
+  box.classList.toggle("err", missing.length > 0);
+  if (missing.length){ box.textContent = directMissingText(missing); btn.disabled = false; return; }
+  if (!items.length){ box.textContent = "단어를 적으면 여기에 저장될 곳이 보여요"; btn.disabled = true; return; }
+  btn.disabled = false;
+  const date = new Date(directSessionAt(text)), where = `${DIRECT_FOLDER} › ${directTitle(date)}`;
+  box.textContent = `단어 ${items.length}개 · 저장할 곳: ${where}`;
+  let decks = [];
+  try { decks = host && host.Store ? await host.Store.allDecks() : []; } catch(e){}
+  if (token !== directStatusToken) return;       // 그사이 글이 또 바뀌었으면 최신 것만 보인다
+  const src = daySource(DIRECT_SOURCE, directDayKey(date));
+  box.textContent = `단어 ${items.length}개 · 저장할 곳: ${where} · ` + (decks.some(d => d.pickerSource === src) ? "오늘 단어장에 이어서" : "새로 만들어요");
+}
+function startDirect(){
+  const text = $("directText").value, {items, missing, dups} = parseDirectInput(text);
+  if (missing.length || !items.length){ renderDirectStatus(); return; }
+  const at = directSessionAt(text), date = new Date(at);
+  writeDraft({text, started: {text, at}});
+  if (dups.length) toast("같은 단어가 두 번 있어 하나만 넣었어요: " + dups.join(", "));
+  const title = directTitle(date), dayKey = directDayKey(date);
+  const parsed = parseFile(`${DIRECT_FOLDER} › ${title} (직접 입력)`, itemsToTsv(items));
+  if (!parsed.words.length){ toast("단어를 찾지 못했어요."); return; }
+  pkg = null;
+  startWork(Object.assign(parsed, {sourceName: DIRECT_SOURCE, deckName: dayKey, key: "direct:" + at, direct: {at, title}}), dayKey, DEFAULT_NOTETYPE);
 }
 async function loadAndStart(){
   if (!dbApi || !uid){
@@ -1159,10 +1214,11 @@ function checkDayKey(dayKey, quiet){
   });
 }
 async function saveDay(dayKey, quiet){
+  const direct = file.direct;       // 저장하는 동안 다른 파일로 바뀌어도 이 저장의 것을 기준으로
   const idx = dayGroups(file).get(dayKey) || [];
   if (!isDayReady(idx, state, touched)) return;          // 기다리는 동안 되돌렸으면 저장 안 함
   const ex = buildExportText({indices: idx, silent: true});
-  const words = host.parseAnkiExport(ex.text);
+  let words = host.parseAnkiExport(ex.text);
   if (!words.length) return;
   const S = host.Store, source = daySource(file.sourceName, dayKey), path = dayPath(dayKey), name = path[path.length - 1];
   const [folders, decks] = await Promise.all([S.allFolders(), S.allDecks()]);
@@ -1178,7 +1234,7 @@ async function saveDay(dayKey, quiet){
     if (!top){ notSaved(); return; }
     plan = planSave({folders, decks, path, source, topFolderId: top.id});
   }
-  let made = true;
+  let made = true, merged = false;
   if (plan.kind === 'conflict'){
     const v = await askChoice({title: `단어복습장에 이미 '${name}' 단어장이 있어요`,
       message: '바꾸면 그 단어장의 단어가 지금 고른 것으로 바뀌어요. 따로 만들면 같은 이름 단어장이 하나 더 생겨요.',
@@ -1187,13 +1243,23 @@ async function saveDay(dayKey, quiet){
     else if (v === 'new') await S.addDeck(plan.folderId, name, words, source);
     else { notSaved(); return; }
   } else if (plan.kind === 'replace'){
+    if (direct){        // 같은 날 두 번째부터: 그날 단어장에 이어 붙인다(같은 단어는 새 것으로)
+      merged = true;
+      words = mergeDeckWords(decks.find(d => d.id === plan.deckId).words, words);
+    }
     await S.replaceDeckWords(plan.deckId, words, source); made = false;
   } else {
     let pid = plan.parentId;
     for (const n of plan.makeFolders) pid = await S.addFolder(n, pid);
     await S.addDeck(pid, plan.name, words, source);
   }
-  if (made || !quiet) toast(made ? `단어복습장에 '${name}' 단어장을 만들었어요 · 예문 ${ex.withEx}개` : `단어복습장의 '${name}' 단어장을 고쳤어요 · 예문 ${ex.withEx}개`);
+  if (made || !quiet) toast(made ? `단어복습장에 '${name}' 단어장을 만들었어요 · 예문 ${ex.withEx}개`
+    : merged ? `단어복습장의 '${name}' 단어장에 이어 붙였어요 · 모두 ${words.length}개`
+    : `단어복습장의 '${name}' 단어장을 고쳤어요 · 예문 ${ex.withEx}개`);
+  if (direct){        // 저장이 끝났으니 임시 저장한 글을 비운다(그 사이 새로 시작한 글이면 그대로 둔다)
+    const d = readDraft();
+    if (d.started && d.started.at === direct.at){ clearDraft(); const t = $("directText"); if (t) t.value = ""; renderDirectStatus(); }
+  }
   if (root.hidden && host.onClose) host.onClose();       // 창을 닫은 뒤에 끝난 저장이면 단어복습장 목록도 다시 그림
 }
 
@@ -1209,7 +1275,7 @@ async function exportFile(){
 }
 
 /* ============ 이벤트 ============ */
-function backToStart(){ ++scanToken; file = null; pkg = null; $("work").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; $("dbUp").hidden = true; ["progress","btnNew","btnExport"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; }
+function backToStart(){ ++scanToken; file = null; pkg = null; $("work").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; $("dbUp").hidden = true; ["progress","btnNew","btnExport"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; renderDirectStatus(); }
 function bindEvents(){
   try { const v = localStorage.getItem(KEY_STORE + ":auto"); if (v !== null) $("aiAuto").checked = v === "1"; } catch(e){}
   $("aiAuto").onchange = e => { try{ localStorage.setItem(KEY_STORE + ":auto", e.target.checked ? "1" : "0"); }catch(_){} if (file) renderPanel(); };
@@ -1223,6 +1289,8 @@ function bindEvents(){
   /* 터치 화면(아이패드 등): 파일 앱이 .apkg 처럼 낯선 확장자를 accept 로 지정하면 흐리게 막아 고를 수 없다.
      거기서는 accept 를 빼고 모든 파일을 보여 준다 — 고른 뒤 openFile·handleDbFiles 가 이름과 내용으로 거른다. */
   if (matchMedia("(pointer: coarse)").matches) ["fileInput", "dbInput"].forEach(id => $(id).removeAttribute("accept"));
+  $("directText").addEventListener("input", () => { writeDraft({text: $("directText").value, started: readDraft().started}); renderDirectStatus(); });
+  $("directStart").onclick = startDirect;
   $("btnPick").onclick = () => $("fileInput").click();
   $("fileInput").onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value=""; };
   $("dbPick").onclick = () => $("dbInput").click();
@@ -1241,7 +1309,7 @@ function bindEvents(){
   $("btnDeckAgain").onclick = () => { if (pkg) showDeckPicker(); };
   $("btnClose").onclick = close;
   $("gClose").onclick = () => $("guide").close();
-  $("deck").oninput = () => { if (file && !file.apkg) file.deckName = $("deck").value.trim() || file.deckName; save(); };
+  $("deck").oninput = () => { if (file && !file.apkg && !file.direct) file.deckName = $("deck").value.trim() || file.deckName; save(); };
   $("notetype").oninput = save;
   window.addEventListener("resize", fitWords);
   /* 단축키: 1~9 고르기 · S 건너뛰기 · Z 되돌리기 · ←/→ 이전·다음 — e.code 로 판단 → 한글 입력 상태(ㄴ, ㅋ)여도 동작 */

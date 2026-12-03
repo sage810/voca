@@ -42,6 +42,16 @@
 #picker .drop.over{transform:rotate(-1deg) scale(1.01)}
 #picker .drop h2{font-family:var(--f-body);font-weight:700;letter-spacing:0;font-size:28px;margin:0 0 10px}
 #picker .drop p{margin:0 0 24px;color:var(--ink-muted)}
+/* 직접 입력 상자: 파일 상자(#pk-drop)와 함께 보이고 숨는다 */
+#picker #pk-drop[hidden] + #pk-direct{display:none}
+#picker #pk-direct{margin-top:24px}
+#picker #pk-direct .inner{padding:28px 32px 32px;text-align:left}
+#picker #pk-direct h2{font-size:22px}
+#picker #pk-direct p{margin:0 0 12px}
+#picker #pk-directText{display:block;width:100%;box-sizing:border-box;font:16px/1.5 var(--f-sentence);border:var(--b-thin);border-radius:10px;background:var(--input);padding:10px 12px;resize:vertical}
+#picker #pk-directStatus{margin:10px 0 14px;font-size:14px;min-height:1.5em}
+#picker #pk-directStatus.err{color:#8a4a3c}
+#picker #pk-directStart{min-height:44px}
 #picker .dbstate{margin-top:20px;text-align:center;font-size:14px;color:var(--ink-muted)}
 #picker .dbstate.err{background:#fdf3f0;color:#8a4a3c;border:var(--b-thin);border-radius:11px;padding:14px 18px;text-align:left;box-shadow:var(--sh-sm)}
 #picker .work{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;max-width:1180px;margin:0 auto;padding:28px 24px 60px}
