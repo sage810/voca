@@ -1,7 +1,7 @@
 // 예문고르기 직접 입력: 글 나누기 · 날짜 제목 · 단어 합치기
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseDirectInput, directTitle, directDayKey, itemsToTsv, mergeDeckWords } = require('../direct_input.js');
+const { parseDirectInput, directTitle, directDayKey, itemsToTsv, mergeDeckWords, directStaleKeys } = require('../direct_input.js');
 
 test('parse: " - " 와 Tab 으로 나누고 빈 줄은 건너뛴다', () => {
   const r = parseDirectInput('resilient - 회복력 있는\n\nput off - 미루다\r\nwell-known - 잘 알려진\nabate\t줄다\t발음\t예문');
@@ -33,4 +33,12 @@ test('merge: 있던 순서 유지, 같은 단어는 그 자리 교체, 새 단�
 test('merge: 같은 목록을 두 번 합쳐도 늘지 않는다', () => {
   const ws = [{word: 'a'}, {word: 'b'}];
   assert.deepEqual(mergeDeckWords(mergeDeckWords([], ws), ws), ws);
+});
+
+test('directStaleKeys: 지금 세션 것만 남기고 지난 direct:<at> 키를 고른다, 다른 키는 건드리지 않는다', () => {
+  const P = 'anki-example-picker:';
+  const keys = [P + 'direct:100', P + 'direct:200', P + 'direct-draft', P + 'words.txt', P + 'direct.txt', P + ':auto', P + 'auto', P + 'fold:ex', 'other:direct:100'];
+  assert.deepEqual(directStaleKeys(keys, 200), [P + 'direct:100']);
+  assert.deepEqual(directStaleKeys(keys, 999), [P + 'direct:100', P + 'direct:200']);
+  assert.deepEqual(directStaleKeys([P + 'direct:200'], 200), []);
 });

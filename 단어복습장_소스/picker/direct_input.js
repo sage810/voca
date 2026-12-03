@@ -47,4 +47,9 @@ function mergeDeckWords(oldWords, newWords) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = {DIRECT_FOLDER, DIRECT_SOURCE, parseDirectInput, directTitle, directDayKey, itemsToTsv, mergeDeckWords};
+// 끝난 직접 입력 세션의 진행 기록 키만 골라낸다: `anki-example-picker:direct:<at>` 중 지금(keepAt) 것이 아닌 것.
+// 임시 글(direct-draft)·파일 세션·auto·fold 키는 접두사가 달라 걸리지 않는다.
+const DIRECT_SESSION_PREFIX = 'anki-example-picker:direct:';
+const directStaleKeys = (keys, keepAt) => keys.filter(k => k.startsWith(DIRECT_SESSION_PREFIX) && k !== DIRECT_SESSION_PREFIX + keepAt);
+
+if (typeof module !== 'undefined') module.exports = {DIRECT_FOLDER, DIRECT_SOURCE, parseDirectInput, directTitle, directDayKey, itemsToTsv, mergeDeckWords, directStaleKeys};

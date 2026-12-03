@@ -1139,6 +1139,7 @@ function startDirect(){
   if (missing.length || !items.length){ renderDirectStatus(); return; }
   const at = directSessionAt(text), date = new Date(at);
   writeDraft({text, started: {text, at}});
+  try { directStaleKeys(Object.keys(localStorage), at).forEach(k => localStorage.removeItem(k)); } catch(e){}   // 끝난 세션의 진행 기록이 쌓이지 않게
   if (dups.length) toast("같은 단어가 두 번 있어 하나만 넣었어요: " + dups.join(", "));
   const title = directTitle(date), dayKey = directDayKey(date);
   const parsed = parseFile(`${DIRECT_FOLDER} › ${title} (직접 입력)`, itemsToTsv(items));
