@@ -212,6 +212,10 @@ select.msi-field{width:100%;min-height:46px}
 .bmbtn svg{width:17px;height:21px;pointer-events:none}
 .bmbtn path{fill:var(--msi-paper);stroke:var(--msi-ink);stroke-width:3;stroke-linejoin:round}
 #flashBox{position:relative}
+#btnDel{position:absolute;right:66px;margin-top:14px;z-index:1;box-shadow:3px 3px 0 rgba(75,59,107,.25)}
+.msi-table.cover td.d{width:44px;padding:8px 8px 8px 0;vertical-align:middle}
+.bmbtn.sm{width:36px;height:36px;border-radius:10px}
+.bmbtn.sm svg{width:14px;height:18px}
 #btnStar{position:absolute;right:14px;margin-top:14px;z-index:1;box-shadow:3px 3px 0 rgba(75,59,107,.25)}
 .flash.back .fw{padding-right:48px}
 .result-score{font-family:var(--msi-font-display);font-size:68px;line-height:1.1}
@@ -299,7 +303,7 @@ select.msi-field{width:100%;min-height:46px}
       <section id="view-table" hidden>
         <div class="toolbar"><button class="msi-btn secondary" id="btnToggleAll">뜻 전체 가리기</button></div>
         <div class="msi-table-scroll">
-          <table class="msi-table cover"><thead><tr><th id="thWord" class="sortable">단어</th><th>뜻</th></tr></thead><tbody id="coverBody"></tbody></table>
+          <table class="msi-table cover"><thead><tr><th id="thWord" class="sortable">단어</th><th>뜻</th><th></th></tr></thead><tbody id="coverBody"></tbody></table>
         </div>
       </section>
 
@@ -308,6 +312,7 @@ select.msi-field{width:100%;min-height:46px}
         <div class="prog"><b id="cardProgressBar" style="width: 0%"></b><span class="ptxt" id="cardProgText"></span></div>
         <section class="msi-card" id="flashBox" style="--accent:var(--msi-accent-4)">
           <div class="msi-card-head"><span id="cardLabel">FLASH_CARD</span><span class="r" id="cardCount"></span></div>
+          <button class="bmbtn" id="btnDel" aria-label="이 단어 삭제"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M6 9h12l-1 18H7z"/><path d="M3 9h18M9 9V4h6v5"/></svg></button>
           <button class="bmbtn" id="btnStar" aria-label="북마크 단어에 넣기" aria-pressed="false"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 1.5h18v27l-9-7-9 7z"/></svg></button>
           <div class="flash front" id="flashBody" role="button" tabindex="0"></div>
         </section>
@@ -1524,10 +1529,40 @@ function paintStar(btn, on){
   btn.setAttribute('aria-label', on ? '북마크 단어에서 빼기' : '북마크 단어에 넣기');
 }
 
+/* ============ 단어 삭제 ============
+   단어 카드·가리고 외우기 표의 휴지통. 그 단어가 들어 있던 단어장에서 지운다(마지막 단어면 단어장도 지움 — 빈 단어장은 공부할 수 없음).
+   북마크 단어장은 따로 든 사본이라 원래 단어장에서 지워도 남는다. */
+function askDeleteWord(w){
+  if (!w) return;
+  openDialog({title: '정말 삭제할까요?', message: `"${w.word}"을(를) 단어장에서 지워요. 되돌릴 수 없어요.`, noInput: true, confirm: true, okLabel: '삭제', danger: true,
+    onOk: () => deleteWord(w)});
+}
+async function deleteWord(w){
+  const deck = (await Store.allDecks()).find(d => d.id === state.wordDeck.get(w));
+  if (deck){
+    const same = x => x.word === w.word && x.before === w.before && x.after === w.after;
+    let i = deck.words.findIndex(same);
+    if (i < 0) i = deck.words.findIndex(x => x.word === w.word);
+    if (i >= 0){
+      const words = deck.words.filter((_, j) => j !== i);
+      if (words.length) await backend.putDeck({...deck, words}); else await Store.deleteDeck(deck.id);
+    }
+  }
+  await loadStars();                                        // 북마크 단어장에서 지웠을 수도 있다
+  state.curWords = state.curWords.filter(x => x !== w);
+  if (!state.curWords.length){ await openBrowse(state.curFolder); return; }   // 다 지웠으면 폴더 화면으로
+  const f = state.flash, t = state.table;
+  if (f){ const i = f.order.indexOf(w); if (i >= 0){ f.order.splice(i, 1); f.shown.splice(i, 1); f.colors.splice(i, 1); if (i < f.idx) f.idx--; } }
+  if (t){ const i = t.words.indexOf(w); if (i >= 0){ t.words.splice(i, 1); t.revealed.splice(i, 1); } }
+  if (state.view === 'card') renderFlash(); else if (state.view === 'table') renderTable();
+}
+
 /* ============ 모드 선택 ============ */
 function startSet(decks, name){
   loadStars();
   state.curWords = decks.reduce((a,d) => a.concat(d.words), []);
+  state.wordDeck = new Map();                               // 단어 → 들어 있는 단어장 id (단어 삭제용)
+  decks.forEach(d => d.words.forEach(w => state.wordDeck.set(w, d.id)));
   state.curSetName = name;
   openModeSelect();
 }
@@ -1682,13 +1717,14 @@ function renderTable(){
   body.innerHTML = idxs.map(i => { const w = t.words[i];
     const meaningHtml = w.senses.map(s => `<div class="mline">${posPill(s.pos)}<span>${esc(s.text)}</span></div>`).join('');
     const cell = t.revealed[i] ? meaningHtml : '<span class="covered">👁 탭해서 보기</span>';
-    return `<tr><td class="w">${esc(w.word)}</td><td class="m" data-i="${i}">${cell}</td></tr>`;
+    return `<tr><td class="w">${esc(w.word)}</td><td class="m" data-i="${i}">${cell}</td><td class="d"><button class="bmbtn sm" data-del="${i}" aria-label="${esc(w.word)} 삭제"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M6 9h12l-1 18H7z"/><path d="M3 9h18M9 9V4h6v5"/></svg></button></td></tr>`;
   }).join('');
   body.querySelectorAll('td.m').forEach(td => td.onclick = () => {
     const i = +td.dataset.i;
     t.revealed[i] = !t.revealed[i];
     renderTable();
   });
+  body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => askDeleteWord(t.words[+b.dataset.del]));
 }
 $('thWord').onclick = () => { state.table.alpha = !state.table.alpha; renderTable(); };
 $('btnToggleAll').onclick = () => {
@@ -1722,7 +1758,7 @@ function renderFlash(){
   $('btnPrev').textContent = done ? '다시 보기' : '이전';
   $('btnPrev').disabled = !done && f.idx === 0;
   $('btnCardNext').textContent = done ? '끝내기' : '다음';
-  $('btnStar').hidden = done;
+  $('btnStar').hidden = $('btnDel').hidden = done;
   if (!done) paintStar($('btnStar'), isStarred(f.order[f.idx]));
   if (done){
     box.className = 'flash done';
@@ -1770,6 +1806,7 @@ function flashTap(){
 }
 $('flashBody').onclick = flashTap;
 $('btnStar').onclick = () => { const f = state.flash; if (f && f.idx < f.order.length) paintStar($('btnStar'), toggleStar(f.order[f.idx])); };
+$('btnDel').onclick = () => { const f = state.flash; if (f && f.idx < f.order.length) askDeleteWord(f.order[f.idx]); };
 $('btnCardNext').onclick = () => { if (state.flash.idx >= state.flash.order.length) openModeSelect(); else flashNext(); };
 $('btnPrev').onclick = () => { if (state.flash.idx >= state.flash.order.length) startFlash(state.flash.random); else flashPrev(); };
 /* 이전/다음 버튼 아래 빈 곳을 눌러도 [다음]과 같이 동작 (끝 화면에서는 실수로 나가지 않게 무시) */
