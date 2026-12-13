@@ -1265,8 +1265,9 @@ ${CONTEXT_RULE}
     state[k].gen = {items};
   }catch(e){
     state[k].gen = {items: [], error: e.message};
+  }finally{
+    genBusy.delete(k);                                      // 어떤 경우에도 풀어 준다
   }
-  genBusy.delete(k);
   save();
   if (k===cur) renderPanel();
 }
@@ -1382,7 +1383,7 @@ async function addWord(){
   $("newWord").focus();
 }
 function removeWord(){
-  if (aiBusy.size){ toast("AI가 찾는 중이에요. 끝난 뒤에 지워 주세요."); return; }
+  if (aiBusy.size || genBusy.size){ toast("AI가 찾는 중이에요. 끝난 뒤에 지워 주세요."); return; }
   if (!confirm(`"${file.words[cur].word}"을(를) 목록에서 지울까요?`)) return;
   [file.words, pools, state].forEach(a => a.splice(cur, 1));
   cur = Math.max(0, Math.min(cur, file.words.length - 1));
