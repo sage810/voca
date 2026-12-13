@@ -181,8 +181,13 @@ select.msi-field{width:100%;min-height:46px}
 .mline .pospill{font-size:12px;padding:0 8px;flex:none;margin-top:2px}
 .covered{display:inline-block;padding:3px 12px;border:2px dashed var(--msi-status-upcoming-line);border-radius:var(--msi-radius-pill);background:var(--msi-paper);
   color:var(--msi-status-upcoming-ink);font-family:var(--msi-font-round);font-weight:700;font-size:13px}
-.toolbar{margin-bottom:14px}
-.toolbar .msi-btn{width:100%;min-height:52px}
+.toolbar{display:flex;gap:10px;margin-bottom:14px}
+.toolbar .msi-btn{flex:1;min-width:0;min-height:52px}
+/* 단어 삭제: [단어 삭제] 를 누르면 고르는 상태가 되고, 줄을 눌러 여러 개를 고른 뒤 한 번에 지운다 */
+.delbar{display:contents}
+.msi-table.cover.picking tbody tr{cursor:pointer}
+.msi-table.cover tr.picked td{background:var(--msi-pink)}
+.pickbox{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:var(--msi-bw-default) solid var(--msi-ink);border-radius:10px;background:var(--msi-paper);font-weight:700;font-size:20px;line-height:1}
 
 /* 결과 */
 /* 단어 카드: 처음엔 영어 단어만, 탭하면 뜻·예문·해석·출처가 펼쳐짐 */
@@ -206,18 +211,16 @@ select.msi-field{width:100%;min-height:46px}
 .flash.done .fw{font-size:30px}
 .cardnav{display:flex;gap:12px;margin-top:16px}
 .cardnav .msi-btn{flex:1;min-height:54px}
-/* 북마크: 누르면 "북마크 단어" 단어장에 넣고(칸이 노랗게), 다시 누르면 뺀다 (단어 카드의 오른쪽 위, 결과 목록의 줄마다) */
+/* 북마크: 누르면 "북마크 단어" 단어장에 넣고(칸이 노랗게), 다시 누르면 뺀다 (단어 카드 위, 가리고 외우기 표·결과 목록의 줄마다) */
 .bmbtn{flex:none;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border:var(--msi-bw-default) solid var(--msi-ink);border-radius:12px;background:var(--msi-paper);cursor:pointer}
 .bmbtn[aria-pressed="true"]{background:var(--msi-yellow)}
 .bmbtn svg{width:17px;height:21px;pointer-events:none}
 .bmbtn path{fill:var(--msi-paper);stroke:var(--msi-ink);stroke-width:3;stroke-linejoin:round}
-#flashBox{position:relative}
-#btnDel{position:absolute;right:66px;margin-top:14px;z-index:1;box-shadow:3px 3px 0 rgba(75,59,107,.25)}
+.cardtools{display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px}
+.cardtools .bmbtn{box-shadow:3px 3px 0 rgba(75,59,107,.25)}
 .msi-table.cover td.d{width:44px;padding:8px 8px 8px 0;vertical-align:middle}
 .bmbtn.sm{width:36px;height:36px;border-radius:10px}
 .bmbtn.sm svg{width:14px;height:18px}
-#btnStar{position:absolute;right:14px;margin-top:14px;z-index:1;box-shadow:3px 3px 0 rgba(75,59,107,.25)}
-.flash.back .fw{padding-right:48px}
 .result-score{font-family:var(--msi-font-display);font-size:68px;line-height:1.1}
 .result-msg{font-family:var(--msi-font-round);font-weight:700;font-size:var(--msi-fs-title)}
 /* 결과 화면의 단어별 정답/오답 목록: 색과 글자(✓ 정답 / ✕ 오답)를 함께 쓴다 */
@@ -285,6 +288,9 @@ select.msi-field{width:100%;min-height:46px}
           <button class="item" data-mode="blank" style="--accent:var(--msi-accent-4)">
             <div class="ic">✏️</div><div class="info"><div class="nm">빈칸 채우기</div><div class="sub">예문의 빈칸에 들어갈 단어 고르기</div></div><span class="go">›</span>
           </button>
+          <button class="item" data-mode="pdf" style="--accent:var(--msi-accent-1)">
+            <div class="ic">📄</div><div class="info"><div class="nm">PDF로 내려받기</div><div class="sub">뽑아서 단어를 따라 쓰는 A4 표</div></div><span class="go">›</span>
+          </button>
         </div>
       </section>
 
@@ -301,7 +307,8 @@ select.msi-field{width:100%;min-height:46px}
 
       <!-- 가리고 외우기 표 -->
       <section id="view-table" hidden>
-        <div class="toolbar"><button class="msi-btn secondary" id="btnToggleAll">뜻 전체 가리기</button></div>
+        <div class="toolbar"><button class="msi-btn secondary" id="btnToggleAll">뜻 전체 가리기</button>
+          <div class="delbar"><button class="msi-btn secondary" id="btnPickCancel" hidden>취소</button><button class="msi-btn secondary" id="btnPickDel">단어 삭제</button></div></div>
         <div class="msi-table-scroll">
           <table class="msi-table cover"><thead><tr><th id="thWord" class="sortable">단어</th><th>뜻</th><th></th></tr></thead><tbody id="coverBody"></tbody></table>
         </div>
@@ -310,10 +317,12 @@ select.msi-field{width:100%;min-height:46px}
       <!-- 단어 카드 -->
       <section id="view-card" hidden>
         <div class="prog"><b id="cardProgressBar" style="width: 0%"></b><span class="ptxt" id="cardProgText"></span></div>
-        <section class="msi-card" id="flashBox" style="--accent:var(--msi-accent-4)">
-          <div class="msi-card-head"><span id="cardLabel">FLASH_CARD</span><span class="r" id="cardCount"></span></div>
+        <div class="cardtools" id="cardTools">
           <button class="bmbtn" id="btnDel" aria-label="이 단어 삭제"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M6 9h12l-1 18H7z"/><path d="M3 9h18M9 9V4h6v5"/></svg></button>
           <button class="bmbtn" id="btnStar" aria-label="북마크 단어에 넣기" aria-pressed="false"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 1.5h18v27l-9-7-9 7z"/></svg></button>
+        </div>
+        <section class="msi-card" id="flashBox" style="--accent:var(--msi-accent-4)">
+          <div class="msi-card-head"><span id="cardLabel">FLASH_CARD</span><span class="r" id="cardCount"></span></div>
           <div class="flash front" id="flashBody" role="button" tabindex="0"></div>
         </section>
         <div class="cardnav">
@@ -420,7 +429,7 @@ function renderMarked(s){
 }
 /* 품사 알약 색 (색 + 글자 둘 다 보이게) */
 function posColor(pos){
-  return pos === '명사' ? 'var(--msi-sky)' : pos === '동사' ? 'var(--msi-pink)' : pos === '형용사' ? 'var(--msi-yellow)'
+  return pos === '명사' || pos === '자동사' ? 'var(--msi-sky)' : pos === '동사' || pos === '타동사' ? 'var(--msi-pink)' : pos === '형용사' ? 'var(--msi-yellow)'
        : pos === '부사' ? 'var(--msi-green)' : 'var(--msi-purple)';
 }
 function posPill(pos){ return pos ? `<span class="pospill" style="--p:${posColor(pos)}">${esc(pos)}</span>` : ''; }
@@ -479,6 +488,7 @@ function parseAnkiExport(text){
   }
   const idx = name => columns.indexOf(name);
   const iWord = idx('단어'), iMeaning = idx('뜻'), iExample = idx('예문'), iTrans = idx('예문해석'), iSource = idx('출처');
+  const iEx2 = idx('예문2'), iTr2 = idx('예문해석2');        // 비교해서 외우는 단어(자동사/타동사 등)의 둘째 예문
   const words = [];
   for (const cells of rows){
     if (iWord < 0 || !cells[iWord]) continue;
@@ -489,12 +499,17 @@ function parseAnkiExport(text){
     const ex = iExample>=0 ? parseExample(cells[iExample]) : {before:'',blank:'',after:''};
     const translation = iTrans>=0 ? unescapeHtml(stripTags(cells[iTrans]||'')).trim() : '';
     const source = iSource>=0 ? unescapeHtml(stripTags(cells[iSource]||'')).trim() : '';
-    words.push({
+    const w = {
       word, senses,
       before: ex.before, blank: ex.blank || word, after: ex.after,
       translation, marked: makeHighlighted(translation, senses),
       source
-    });
+    };
+    if (iEx2 >= 0 && (cells[iEx2] || '').trim()){
+      const e2 = parseExample(cells[iEx2]), t2 = iTr2 >= 0 ? unescapeHtml(stripTags(cells[iTr2] || '')).trim() : '';
+      w.ex2 = {before: e2.before, blank: e2.blank || word, after: e2.after, translation: t2, marked: makeHighlighted(t2, senses)};
+    }
+    words.push(w);
   }
   return words;
 }
@@ -656,6 +671,7 @@ const Store = {
   },
   deleteDeck: id => backend.delDeck(id),
   renameFolder: async (id, name) => { const f = await Store.folderById(id); if (f) await backend.putFolder({...f, name}); },
+  moveFolder: async (id, parentId) => { const f = await Store.folderById(id); if (f) await backend.putFolder({...f, parentId: parentId || null}); },
   renameDeck: async (id, name) => { const d = (await Store.allDecks()).find(x => x.id === id); if (d) await backend.putDeck({...d, name}, true); },
   /* folderId 자신 + 모든 하위 폴더 id 모음 */
   descendantIds: async rootId => {
@@ -970,7 +986,7 @@ function renderTree(){
   }
   if (empty) return;
   const label = [subsHere.length && plural(subsHere.length, 'FOLDER'), decksHere.length && plural(decksHere.length, 'DECK')].filter(Boolean).join(' / ');
-  const hint = subsHere.length ? '▶ 눌러 펼치기 · 이름 눌러 열기 · 꾹 눌러 이름 수정' : '눌러서 복습 시작 · 꾹 눌러 이름 수정';
+  const hint = subsHere.length ? '▶ 눌러 펼치기 · 이름 눌러 열기 · 꾹 눌러 이동·이름 수정' : '눌러서 복습 시작 · 꾹 눌러 이름 수정';
   const tree = document.createElement('div');
   tree.className = 'tree';
   tree.innerHTML = `<div class="tree-hd"><b>${here === null ? '내 단어장' : '이 폴더 안'}</b><span>${label}</span></div>
@@ -992,7 +1008,7 @@ function renderTree(){
       tw.setAttribute('aria-label', `${f.name} ${open ? '접기' : '펼치기'}`);
       row.querySelector('.tct').title = count ? `항목 ${count}개` : '비어있음';
       bindLongPress(row,
-        () => openItemActions({name: f.name, ask: () => deleteText('folder', f.id, f.name), addSub: () => askNewFolder(f),
+        () => openItemActions({name: f.name, ask: () => deleteText('folder', f.id, f.name), addSub: () => askNewFolder(f), move: () => askMoveFolder(f),
           rename: name => Store.renameFolder(f.id, name), remove: () => Store.deleteFolder(f.id)}),
         e => {
           if (!e.target.closest('.tw')) return openBrowse(f);
@@ -1063,6 +1079,7 @@ function openItemActions(o){
     body.appendChild(b);
   };
   if (o.addSub) add('📁 하위 폴더 추가', 'secondary', () => { closeActions(); o.addSub(); });
+  if (o.move) add('📂 폴더 이동', 'secondary', () => { closeActions(); o.move(); });
   add('✏️ 이름 수정', 'secondary', () => {
     closeActions();
     openDialog({title:'이름 수정', value:o.name, placeholder:'새 이름', okLabel:'저장',
@@ -1084,20 +1101,61 @@ $('actionsDim').onclick = closeActions;
 function notice(title, message){ openDialog({title, message, noInput:true, okLabel:'확인'}); }
 async function saveBackup(){
   const text = JSON.stringify({app:'memory-voca', version:1, exportedAt:new Date().toISOString(), folders: await Store.allFolders(), decks: await Store.allDecks()});
-  const filename = `Voca_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  return saveFile(`Voca_backup_${new Date().toISOString().slice(0, 10)}.json`, new Blob([text], {type:'application/json'}));
+}
+/* 파일 하나를 내려받게 한다. 'saved' | 'declined'(저장 안 함을 누름) | 'failed' */
+async function saveFile(filename, blob){
   try {
     const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
-    if (dl){ await dl.save({filename, data: text}); return 'saved'; }
+    if (dl){ await dl.save({filename, data: blob}); return 'saved'; }
   } catch (e) {
     if (e && e.code === 'declined') return 'declined';
     return 'failed';
   }
   const a = document.createElement('a');                    // claude.ai 밖(PC 개발 화면 등)에서는 일반 다운로드
-  a.href = URL.createObjectURL(new Blob([text], {type:'application/json'}));
+  a.href = URL.createObjectURL(blob);
   a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   return 'saved';
+}
+
+/* ----- 따라 쓰기 PDF (모드 선택의 "PDF로 내려받기") -----
+   A4 세로, 4열 표. 1·3열에 영어 단어를 무작위 순서로 한 칸에 하나씩 넣고, 2·4열은 뽑아서 직접 쓰는 빈칸.
+   글자가 영어뿐이라 PDF 기본 글꼴(Helvetica)로 직접 만든다 — 글꼴을 넣지 않아 파일이 작다. */
+function writingPdf(words){
+  const W = 595, H = 842, M = 36, ROW = 28, COLW = (W - M * 2) / 4, ROWS = Math.floor((H - M * 2) / ROW);
+  const clean = s => String(s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7e\xa0-\xff]/g, '?').trim();
+  const list = shuffle(words.map(w => clean(w.word)).filter(Boolean));
+  const pages = [];
+  for (let at = 0; at < list.length; at += ROWS * 2){
+    const part = list.slice(at, at + ROWS * 2), rows = Math.ceil(part.length / 2), top = H - M, bottom = top - rows * ROW;
+    let s = '0.6 w 0.3 G\n';
+    for (let r = 0; r <= rows; r++) s += `${M} ${top - r * ROW} m ${W - M} ${top - r * ROW} l S\n`;
+    for (let c = 0; c <= 4; c++) s += `${M + c * COLW} ${top} m ${M + c * COLW} ${bottom} l S\n`;
+    part.forEach((t, i) => {
+      const size = Math.max(7, Math.min(13, Math.floor((COLW - 12) / (t.length * 0.5))));   // 긴 구는 칸에 들어오게 글자를 줄인다
+      const x = M + (i % 2) * 2 * COLW + 6, y = top - Math.floor(i / 2) * ROW - ROW / 2 - size * 0.35;
+      s += `BT /F1 ${size} Tf ${x} ${y.toFixed(1)} Td (${t.replace(/[\\()]/g, '\\$&')}) Tj ET\n`;
+    });
+    pages.push(s);
+  }
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Kids [${pages.map((_, i) => `${4 + i * 2} 0 R`).join(' ')}] /Count ${pages.length} >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
+  pages.forEach((s, i) => objs.push(
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`,
+    `<< /Length ${s.length} >>\nstream\n${s}endstream`));
+  let pdf = '%PDF-1.4\n';
+  const offs = objs.map((o, i) => { const at = pdf.length; pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; return at; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') +
+    `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new Blob([Uint8Array.from(pdf, ch => ch.charCodeAt(0))], {type: 'application/pdf'});   // 글자 하나 = 1바이트(위에서 Latin-1 밖 글자를 걸렀다)
+}
+async function savePdf(){
+  const name = String(state.curSetName || 'Voca').replace(/[\\/:*?"<>|›]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (await saveFile(`${name} 따라 쓰기.pdf`, writingPdf(state.curWords)) === 'failed') notice('저장하지 못했어요', 'PDF 파일을 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
 }
 function openDataMenu(){
   const body = $('actionsBody');
@@ -1253,6 +1311,22 @@ async function askNewFolder(parent){
     placeholder: '폴더 이름 (예: 토익 1월)',
     okLabel: '만들기',
     onOk: async name => { await Store.addFolder(name, where.id); expandPath(where.id); refreshView(); }
+  });
+}
+/* 폴더를 다른 폴더 안(또는 맨 위)으로 옮긴다. 안에 든 폴더·단어장은 그대로 따라간다. 자기 자신과 그 아래 폴더로는 옮길 수 없다 */
+async function askMoveFolder(f){
+  const {options} = await folderChoices(), inside = await Store.descendantIds(f.id);
+  openDialog({
+    title: `"${f.name}" 옮기기`, noInput: true, confirm: true, okLabel: '옮기기',
+    select: {label: '옮길 곳', value: f.parentId ? String(f.parentId) : '',
+      options: [{value: '', label: '맨 위 (최상위)'}, ...options.filter(o => !inside.has(Number(o.value)))]},
+    onOk: async (_, at) => {
+      const pid = at ? Number(at) : null;
+      if (pid === (f.parentId || null)) return;
+      await Store.moveFolder(f.id, pid);
+      if (pid) expandPath(pid);
+      refreshView();
+    }
   });
 }
 async function askRenameFolder(){
@@ -1530,30 +1604,33 @@ function paintStar(btn, on){
 }
 
 /* ============ 단어 삭제 ============
-   단어 카드·가리고 외우기 표의 휴지통. 그 단어가 들어 있던 단어장에서 지운다(마지막 단어면 단어장도 지움 — 빈 단어장은 공부할 수 없음).
-   북마크 단어장은 따로 든 사본이라 원래 단어장에서 지워도 남는다. */
-function askDeleteWord(w){
-  if (!w) return;
-  openDialog({title: '정말 삭제할까요?', message: `"${w.word}"을(를) 단어장에서 지워요. 되돌릴 수 없어요.`, noInput: true, confirm: true, okLabel: '삭제', danger: true,
-    onOk: () => deleteWord(w)});
+   단어 카드의 휴지통(한 단어), 가리고 외우기 표의 [단어 삭제](여러 단어를 골라 한 번에). 그 단어가 들어 있던 단어장에서 지운다
+   (마지막 단어면 단어장도 지움 — 빈 단어장은 공부할 수 없음). 북마크 단어장은 따로 든 사본이라 원래 단어장에서 지워도 남는다. */
+function askDeleteWords(ws){
+  if (!ws.length) return;
+  const what = ws.length === 1 ? `"${ws[0].word}"을(를)` : `"${ws[0].word}" 외 ${ws.length - 1}개를`;
+  openDialog({title: '정말 삭제할까요?', message: `${what} 단어장에서 지워요. 되돌릴 수 없어요.`, noInput: true, confirm: true, okLabel: '삭제', danger: true,
+    onOk: () => deleteWords(ws)});
 }
-async function deleteWord(w){
-  const deck = (await Store.allDecks()).find(d => d.id === state.wordDeck.get(w));
-  if (deck){
-    const same = x => x.word === w.word && x.before === w.before && x.after === w.after;
-    let i = deck.words.findIndex(same);
+async function deleteWords(ws){
+  const decks = await Store.allDecks(), changed = new Map();   // 단어장마다 한 번만 저장한다
+  for (const w of ws){
+    const id = state.wordDeck.get(w), deck = changed.get(id) || decks.find(d => d.id === id);
+    if (!deck) continue;
+    let i = deck.words.findIndex(x => x.word === w.word && x.before === w.before && x.after === w.after);
     if (i < 0) i = deck.words.findIndex(x => x.word === w.word);
-    if (i >= 0){
-      const words = deck.words.filter((_, j) => j !== i);
-      if (words.length) await backend.putDeck({...deck, words}); else await Store.deleteDeck(deck.id);
-    }
+    if (i >= 0) changed.set(id, {...deck, words: deck.words.filter((_, j) => j !== i)});
   }
+  for (const d of changed.values()){ if (d.words.length) await backend.putDeck(d); else await Store.deleteDeck(d.id); }
   await loadStars();                                        // 북마크 단어장에서 지웠을 수도 있다
-  state.curWords = state.curWords.filter(x => x !== w);
+  state.curWords = state.curWords.filter(x => !ws.includes(x));
   if (!state.curWords.length){ await openBrowse(state.curFolder); return; }   // 다 지웠으면 폴더 화면으로
   const f = state.flash, t = state.table;
-  if (f){ const i = f.order.indexOf(w); if (i >= 0){ f.order.splice(i, 1); f.shown.splice(i, 1); f.colors.splice(i, 1); if (i < f.idx) f.idx--; } }
-  if (t){ const i = t.words.indexOf(w); if (i >= 0){ t.words.splice(i, 1); t.revealed.splice(i, 1); } }
+  for (const w of ws){
+    if (f){ const i = f.order.indexOf(w); if (i >= 0){ f.order.splice(i, 1); f.shown.splice(i, 1); f.colors.splice(i, 1); if (i < f.idx) f.idx--; } }
+    if (t){ const i = t.words.indexOf(w); if (i >= 0){ t.words.splice(i, 1); t.revealed.splice(i, 1); } }
+  }
+  if (t) t.sel = null;
   if (state.view === 'card') renderFlash(); else if (state.view === 'table') renderTable();
 }
 
@@ -1575,6 +1652,7 @@ document.querySelectorAll('#view-mode .item').forEach(btn => {
     const mode = btn.dataset.mode;
     if (mode === 'table') startTable();
     else if (mode === 'card') askFlashOrder();
+    else if (mode === 'pdf') savePdf();
     else startQuiz(mode);
   };
 });
@@ -1620,7 +1698,7 @@ function startQuiz(mode, words){
     const correct = key(w).text;
     const wrongs = pickDistractors(state.curWords, w, key, 2);
     const options = shuffle([correct, ...wrongs].map(text => ({text, correct: text===correct})));
-    return {w, options};
+    return {w, options, ex: mode === 'blank' && w.ex2 && Math.random() < 0.5 ? w.ex2 : w};   // ex: 이번 문제에 쓸 예문
   });
   state.quiz = {mode, questions, idx:0, score:0, answered:false, timer:null, log:[]};
   showView('quiz', state.curSetName, {back:true, home:true});
@@ -1638,8 +1716,9 @@ function renderQuiz(){
   let html = '';
   if (mode === 'blank'){
     html += w.source ? `<span class="srctag">${esc(w.source)}</span>` : '';
-    html += `<div class="qsent">${esc(w.before)}<span class="blank">&nbsp;</span>${esc(w.after)}</div>`;
-    html += `<div class="qtr">${renderMarked(w.marked || w.translation || '')}</div>`;
+    const x = cur.ex;
+    html += `<div class="qsent">${esc(x.before)}<span class="blank">&nbsp;</span>${esc(x.after)}</div>`;
+    html += `<div class="qtr">${renderMarked(x.marked || x.translation || '')}</div>`;
   } else {
     const s0 = w.senses[0] || {pos:'',text:''};
     html += posPill(s0.pos || '품사 미상');
@@ -1659,7 +1738,7 @@ function answerQuiz(btn, cur){
   const i = +btn.dataset.i, picked = cur.options[i];
   if (picked.correct) q.score++;
   q.lastOk = picked.correct;
-  q.log.push({w: cur.w, ok: picked.correct, picked: picked.text, answer: (cur.options.find(o => o.correct) || {}).text || ''});   // 결과 화면의 단어별 목록용
+  q.log.push({w: cur.w, ex: cur.ex, ok: picked.correct, picked: picked.text, answer: (cur.options.find(o => o.correct) || {}).text || ''});   // 결과 화면의 단어별 목록용
   $('quizChoices').querySelectorAll('.choice').forEach((b,j) => {
     b.classList.add('disabled');
     if (cur.options[j].correct){ b.classList.add('correct'); b.insertAdjacentHTML('beforeend','<span class="verdict">✓ 정답</span>'); }
@@ -1683,7 +1762,7 @@ function revealAnswer(cur){
   const w = cur.w;
   if (state.quiz.mode === 'blank'){
     const b = $('quizCard').querySelector('.blank');
-    if (b){ b.className = 'blank filled'; b.textContent = w.blank || w.word; }
+    if (b){ b.className = 'blank filled'; b.textContent = cur.ex.blank || w.word; }
     return;
   }
   if (!w.before && !w.after) return;
@@ -1711,21 +1790,44 @@ function renderTable(){
   const t = state.table;
   $('btnToggleAll').textContent = t.allShown ? '뜻 전체 가리기' : '뜻 전체 보이기';
   $('thWord').textContent = t.alpha ? '단어 A→Z ⇅' : '단어 ⇅';   // 헤더를 누르면 원래 순서 ↔ 알파벳순
-  const body = $('coverBody');
+  const body = $('coverBody'), sel = t.sel;                 // sel: 삭제할 단어를 고르는 중이면 고른 단어들, 아니면 null
+  $('btnPickCancel').hidden = !sel;
+  $('btnToggleAll').hidden = !!sel;                         // 고르는 동안에는 [취소][고른 N개 삭제] 두 개만 한 줄에
+  $('btnPickDel').textContent = sel ? `고른 ${sel.size}개 삭제` : '단어 삭제';
+  $('btnPickDel').disabled = !!sel && !sel.size;
+  $('btnPickDel').classList.toggle('danger', !!sel);
+  $('btnPickDel').classList.toggle('secondary', !sel);
+  body.parentNode.classList.toggle('picking', !!sel);
   const idxs = t.words.map((_, i) => i);
   if (t.alpha) idxs.sort((a, b) => t.words[a].word.localeCompare(t.words[b].word, 'en', {sensitivity:'base'}) || a - b);
   body.innerHTML = idxs.map(i => { const w = t.words[i];
     const meaningHtml = w.senses.map(s => `<div class="mline">${posPill(s.pos)}<span>${esc(s.text)}</span></div>`).join('');
     const cell = t.revealed[i] ? meaningHtml : '<span class="covered">👁 탭해서 보기</span>';
-    return `<tr><td class="w">${esc(w.word)}</td><td class="m" data-i="${i}">${cell}</td><td class="d"><button class="bmbtn sm" data-del="${i}" aria-label="${esc(w.word)} 삭제"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M6 9h12l-1 18H7z"/><path d="M3 9h18M9 9V4h6v5"/></svg></button></td></tr>`;
+    const on = sel ? sel.has(w) : isStarred(w);
+    const last = sel ? `<span class="pickbox" role="checkbox" aria-checked="${on}" aria-label="${esc(w.word)} 고르기">${on ? '✓' : ''}</span>`
+      : `<button class="bmbtn sm" data-star="${i}" aria-pressed="${on}" aria-label="${on ? '북마크 단어에서 빼기' : '북마크 단어에 넣기'}"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 1.5h18v27l-9-7-9 7z"/></svg></button>`;
+    return `<tr data-i="${i}"${sel && on ? ' class="picked"' : ''}><td class="w">${esc(w.word)}</td><td class="m" data-i="${i}">${cell}</td><td class="d">${last}</td></tr>`;
   }).join('');
+  if (sel){                                                 // 고르는 동안에는 줄 어디를 눌러도 고르기/빼기
+    body.querySelectorAll('tr').forEach(tr => tr.onclick = () => {
+      const w = t.words[+tr.dataset.i];
+      if (sel.has(w)) sel.delete(w); else sel.add(w);
+      renderTable();
+    });
+    return;
+  }
   body.querySelectorAll('td.m').forEach(td => td.onclick = () => {
     const i = +td.dataset.i;
     t.revealed[i] = !t.revealed[i];
     renderTable();
   });
-  body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => askDeleteWord(t.words[+b.dataset.del]));
+  body.querySelectorAll('[data-star]').forEach(b => b.onclick = () => paintStar(b, toggleStar(t.words[+b.dataset.star])));
 }
+$('btnPickDel').onclick = () => {
+  const t = state.table;
+  if (!t.sel){ t.sel = new Set(); renderTable(); } else askDeleteWords([...t.sel]);
+};
+$('btnPickCancel').onclick = () => { state.table.sel = null; renderTable(); };
 $('thWord').onclick = () => { state.table.alpha = !state.table.alpha; renderTable(); };
 $('btnToggleAll').onclick = () => {
   const t = state.table;
@@ -1758,7 +1860,7 @@ function renderFlash(){
   $('btnPrev').textContent = done ? '다시 보기' : '이전';
   $('btnPrev').disabled = !done && f.idx === 0;
   $('btnCardNext').textContent = done ? '끝내기' : '다음';
-  $('btnStar').hidden = $('btnDel').hidden = done;
+  $('cardTools').hidden = done;
   if (!done) paintStar($('btnStar'), isStarred(f.order[f.idx]));
   if (done){
     box.className = 'flash done';
@@ -1777,6 +1879,15 @@ function renderFlash(){
   const tr = w.translation ? `<div class="ftr">${renderMarked(w.marked || w.translation)}</div>` : '';
   const src = w.source ? `<span class="srctag">${esc(w.source)}</span>` : '';
   box.className = 'flash back';
+  if (w.ex2){                                               // 둘째 예문이 있는 단어: 뜻 ↔ 예문을 짝지어 비교(뜻이 둘이 아니면 뜻은 위에 모아 둔다)
+    const pair = w.senses.length === 2, x = w.ex2;
+    const sense = i => `<div class="fsense">${posPill(w.senses[i].pos)}<span>${esc(w.senses[i].text)}</span></div>`;
+    const ex2 = `<div class="fex">${esc(x.before)}<b>${esc(x.blank || w.word)}</b>${esc(x.after)}</div>` + (x.translation ? `<div class="ftr">${renderMarked(x.marked || x.translation)}</div>` : '');
+    box.innerHTML = `<div class="fw">${esc(w.word)}</div>` + (pair ? '' : `<div class="fblock">${senses}</div>`) +
+      `<div class="fblock">${pair ? sense(0) : ''}${ex}${tr}</div><div class="fblock">${pair ? sense(1) : ''}${ex2}${src}</div>`;
+    fitFlashWord();
+    return;
+  }
   box.innerHTML = `<div class="fw">${esc(w.word)}</div><div class="fblock">${senses}</div>` + (ex || tr || src ? `<div class="fblock">${ex}${tr}${src}</div>` : '');
   fitFlashWord();
 }
@@ -1806,7 +1917,7 @@ function flashTap(){
 }
 $('flashBody').onclick = flashTap;
 $('btnStar').onclick = () => { const f = state.flash; if (f && f.idx < f.order.length) paintStar($('btnStar'), toggleStar(f.order[f.idx])); };
-$('btnDel').onclick = () => { const f = state.flash; if (f && f.idx < f.order.length) askDeleteWord(f.order[f.idx]); };
+$('btnDel').onclick = () => { const f = state.flash; if (f && f.idx < f.order.length) askDeleteWords([f.order[f.idx]]); };
 $('btnCardNext').onclick = () => { if (state.flash.idx >= state.flash.order.length) openModeSelect(); else flashNext(); };
 $('btnPrev').onclick = () => { if (state.flash.idx >= state.flash.order.length) startFlash(state.flash.random); else flashPrev(); };
 /* 이전/다음 버튼 아래 빈 곳을 눌러도 [다음]과 같이 동작 (끝 화면에서는 실수로 나가지 않게 무시) */
@@ -1842,8 +1953,8 @@ function renderReport(){
     const detail = q.mode === 'meaning'
       ? `뜻: ${esc(r.answer)}${r.ok ? '' : ` · 내 답: ${esc(r.picked)}`}`      // 뜻 고르기: 정답 뜻을 항상 보여 줌
       : (r.ok ? '' : `내 답: ${esc(r.picked)}`);                              // 빈칸 채우기: 제목이 곧 정답 단어
-    const w = r.w, ex = !r.ok && (w.before || w.after)                       // 틀린 단어는 정답이 들어간 예문도 함께
-      ? `<div class="rex">${esc(w.before)}<b>${esc(w.blank || w.word)}</b>${esc(w.after)}</div>` : '';
+    const w = r.w, x = r.ex || w, ex = !r.ok && (x.before || x.after)        // 틀린 단어는 정답이 들어간 예문도 함께(문제에 나온 예문)
+      ? `<div class="rex">${esc(x.before)}<b>${esc(x.blank || w.word)}</b>${esc(x.after)}</div>` : '';
     return `<div class="rrow ${r.ok ? 'ok' : 'bad'}"><div class="rmain"><div class="rw">${esc(w.word)}</div>${detail ? `<div class="rd">${detail}</div>` : ''}${ex}</div>
       <button class="bmbtn" data-i="${i}" aria-pressed="${isStarred(w)}" aria-label="${isStarred(w) ? '북마크 단어에서 빼기' : '북마크 단어에 넣기'}"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 1.5h18v27l-9-7-9 7z"/></svg></button>
       <span class="verdict">${r.ok ? '✓ 정답' : '✕ 오답'}</span></div>`;
