@@ -206,6 +206,14 @@ select.msi-field{width:100%;min-height:46px}
 .flash.done .fw{font-size:30px}
 .cardnav{display:flex;gap:12px;margin-top:16px}
 .cardnav .msi-btn{flex:1;min-height:54px}
+/* 북마크: 누르면 "북마크 단어" 단어장에 넣고(칸이 노랗게), 다시 누르면 뺀다 (단어 카드의 오른쪽 위, 결과 목록의 줄마다) */
+.bmbtn{flex:none;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border:var(--msi-bw-default) solid var(--msi-ink);border-radius:12px;background:var(--msi-paper);cursor:pointer}
+.bmbtn[aria-pressed="true"]{background:var(--msi-yellow)}
+.bmbtn svg{width:17px;height:21px;pointer-events:none}
+.bmbtn path{fill:var(--msi-paper);stroke:var(--msi-ink);stroke-width:3;stroke-linejoin:round}
+#flashBox{position:relative}
+#btnStar{position:absolute;right:14px;margin-top:14px;z-index:1;box-shadow:3px 3px 0 rgba(75,59,107,.25)}
+.flash.back .fw{padding-right:48px}
 .result-score{font-family:var(--msi-font-display);font-size:68px;line-height:1.1}
 .result-msg{font-family:var(--msi-font-round);font-weight:700;font-size:var(--msi-fs-title)}
 /* 결과 화면의 단어별 정답/오답 목록: 색과 글자(✓ 정답 / ✕ 오답)를 함께 쓴다 */
@@ -300,6 +308,7 @@ select.msi-field{width:100%;min-height:46px}
         <div class="prog"><b id="cardProgressBar" style="width: 0%"></b><span class="ptxt" id="cardProgText"></span></div>
         <section class="msi-card" id="flashBox" style="--accent:var(--msi-accent-4)">
           <div class="msi-card-head"><span id="cardLabel">FLASH_CARD</span><span class="r" id="cardCount"></span></div>
+          <button class="bmbtn" id="btnStar" aria-label="북마크 단어에 넣기" aria-pressed="false"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 1.5h18v27l-9-7-9 7z"/></svg></button>
           <div class="flash front" id="flashBody" role="button" tabindex="0"></div>
         </section>
         <div class="cardnav">
@@ -493,6 +502,7 @@ function ankiDeckName(text){
   const line = String(text||'').split(/\r?\n/).find(l => l.startsWith('#deck:'));
   return line ? line.slice(6).split('::').pop().trim() : '';
 }
+
 /* #folder: 머리줄(예문고르기가 적어 보내는 폴더 이름 — "매일 조금씩!"). 없으면 '' */
 function datedFolderName(text){
   const line = String(text||'').split(/\r?\n/).find(l => l.startsWith('#folder:'));
@@ -1430,8 +1440,54 @@ $('pasteArea').addEventListener('input', () => {             // 휴대폰 키보
   if (looksLikeAnkiExport(text)) importPastedText(text);
 });
 
+/* ============ 북마크 단어 ============
+   안 외워지는 단어에 북마크를 누르면 맨 위 "북마크" 폴더의 "북마크 단어" 단어장에 그 단어(뜻·예문 포함)를 넣는다.
+   다시 누르면 뺀다. 같은 단어인지는 영어 단어로 본다. 마지막 단어를 빼면 단어장도 지운다(빈 단어장은 공부할 수 없음) */
+const STAR_FOLDER = '북마크', STAR_DECK = '북마크 단어';
+const STAR_OLD_FOLDER = '별표', STAR_OLD_DECK = '별표 단어';              // 예전 이름. 남아 있으면 새 이름으로 바꾼다
+let starSet = new Set(), starQueue = Promise.resolve();
+async function starPlace(){
+  const folder = (await Store.allFolders()).find(f => !f.parentId && f.name === STAR_FOLDER) || null;
+  const deck = folder ? (await Store.decksOf(folder.id)).find(d => d.name === STAR_DECK) || null : null;
+  return {folder, deck};
+}
+async function loadStars(){
+  try {
+    const all = await Store.allFolders();
+    const old = all.find(f => !f.parentId && f.name === STAR_OLD_FOLDER);
+    if (old && !all.some(f => !f.parentId && f.name === STAR_FOLDER)){
+      const od = (await Store.decksOf(old.id)).find(d => d.name === STAR_OLD_DECK);
+      if (od) await Store.renameDeck(od.id, STAR_DECK);
+      await Store.renameFolder(old.id, STAR_FOLDER);
+    }
+  } catch (e) {}
+  try { const {deck} = await starPlace(); starSet = new Set(deck ? deck.words.map(w => w.word) : []); } catch (e) {}
+}
+const isStarred = w => starSet.has(w.word);
+function toggleStar(w){
+  const on = !isStarred(w);
+  if (on) starSet.add(w.word); else starSet.delete(w.word);                 // 화면은 바로 바꾸고, 저장은 누른 순서대로
+  starQueue = starQueue.then(async () => {
+    let {folder, deck} = await starPlace();
+    if (on){
+      if (!folder) folder = {id: await Store.addFolder(STAR_FOLDER, null)};
+      if (!deck) await Store.addDeck(folder.id, STAR_DECK, [w]);
+      else if (!deck.words.some(x => x.word === w.word)) await backend.putDeck({...deck, words: [...deck.words, w]});
+    } else if (deck){
+      const words = deck.words.filter(x => x.word !== w.word);
+      if (words.length) await backend.putDeck({...deck, words}); else await Store.deleteDeck(deck.id);
+    }
+  }).catch(e => { loadStars(); Promise.reject(e); });   // 다음 북마크는 계속 저장되게 하고, 오류는 저장 오류 안내로 넘긴다
+  return on;
+}
+function paintStar(btn, on){
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', on ? '북마크 단어에서 빼기' : '북마크 단어에 넣기');
+}
+
 /* ============ 모드 선택 ============ */
 function startSet(decks, name){
+  loadStars();
   state.curWords = decks.reduce((a,d) => a.concat(d.words), []);
   state.curSetName = name;
   openModeSelect();
@@ -1627,6 +1683,8 @@ function renderFlash(){
   $('btnPrev').textContent = done ? '다시 보기' : '이전';
   $('btnPrev').disabled = !done && f.idx === 0;
   $('btnCardNext').textContent = done ? '끝내기' : '다음';
+  $('btnStar').hidden = done;
+  if (!done) paintStar($('btnStar'), isStarred(f.order[f.idx]));
   if (done){
     box.className = 'flash done';
     box.innerHTML = `<div class="fw">모두 봤어요!</div><div class="ftr">${n}단어를 한 바퀴 돌았어요</div>`;
@@ -1672,6 +1730,7 @@ function flashTap(){
   if (!f.shown[f.idx]){ f.shown[f.idx] = true; renderFlash(); } else flashNext();
 }
 $('flashBody').onclick = flashTap;
+$('btnStar').onclick = () => { const f = state.flash; if (f && f.idx < f.order.length) paintStar($('btnStar'), toggleStar(f.order[f.idx])); };
 $('btnCardNext').onclick = () => { if (state.flash.idx >= state.flash.order.length) openModeSelect(); else flashNext(); };
 $('btnPrev').onclick = () => { if (state.flash.idx >= state.flash.order.length) startFlash(state.flash.random); else flashPrev(); };
 /* 이전/다음 버튼 아래 빈 곳을 눌러도 [다음]과 같이 동작 (끝 화면에서는 실수로 나가지 않게 무시) */
@@ -1703,16 +1762,21 @@ function showResult(score, total){
 function renderReport(){
   const q = state.quiz, log = (q && q.log) || [];
   $('reportCount').textContent = `${log.filter(r => r.ok).length} / ${log.length}`;
-  $('reportList').innerHTML = log.map(r => {
+  $('reportList').innerHTML = log.map((r, i) => {
     const detail = q.mode === 'meaning'
       ? `뜻: ${esc(r.answer)}${r.ok ? '' : ` · 내 답: ${esc(r.picked)}`}`      // 뜻 고르기: 정답 뜻을 항상 보여 줌
       : (r.ok ? '' : `내 답: ${esc(r.picked)}`);                              // 빈칸 채우기: 제목이 곧 정답 단어
     const w = r.w, ex = !r.ok && (w.before || w.after)                       // 틀린 단어는 정답이 들어간 예문도 함께
       ? `<div class="rex">${esc(w.before)}<b>${esc(w.blank || w.word)}</b>${esc(w.after)}</div>` : '';
     return `<div class="rrow ${r.ok ? 'ok' : 'bad'}"><div class="rmain"><div class="rw">${esc(w.word)}</div>${detail ? `<div class="rd">${detail}</div>` : ''}${ex}</div>
+      <button class="bmbtn" data-i="${i}" aria-pressed="${isStarred(w)}" aria-label="${isStarred(w) ? '북마크 단어에서 빼기' : '북마크 단어에 넣기'}"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 1.5h18v27l-9-7-9 7z"/></svg></button>
       <span class="verdict">${r.ok ? '✓ 정답' : '✕ 오답'}</span></div>`;
   }).join('');
 }
+$('reportList').addEventListener('click', e => {
+  const b = e.target.closest('.bmbtn'), log = (state.quiz && state.quiz.log) || [];
+  if (b && log[b.dataset.i]) paintStar(b, toggleStar(log[b.dataset.i].w));
+});
 $('btnOtherMode').onclick = () => openModeSelect();
 $('btnResultHome').onclick = () => openBrowse(state.curFolder);
 
@@ -1722,6 +1786,7 @@ $('btnResultHome').onclick = () => openBrowse(state.curFolder);
   await initStorage();
   updateStoreBadge();
   try { await seedDemoIfFirstRun(); } catch (e) { console.warn(e); }
+  await loadStars();
   await openBrowse(null);
   if (migratedInfo && (migratedInfo.addedF || migratedInfo.addedD)){
     notice('서버에 저장했어요', `이 기기에 있던 폴더 ${migratedInfo.addedF}개, 단어장 ${migratedInfo.addedD}개를 서버로 옮겼어요. 이제 브라우저 데이터를 지워도 남아요.`);

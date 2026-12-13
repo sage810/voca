@@ -7,6 +7,8 @@
 - Each item includes date + "Do instead".
 
 ## Execution & Validation (Highest Priority)
+0. **[2026-12-13] 이 폴더가 GitHub(origin/main)보다 한 달(33커밋) 뒤처진 채로 하루 작업을 해서 7개 파일이 충돌함**
+   Do instead: 작업 전에 `git fetch` 후 `git status -sb` 로 behind 수를 확인하고, 뒤처져 있으면 고치기 전에 사용자에게 먼저 알린다. `git pull` 은 충돌 범위를 본 뒤에 한다.
 1. **[2026-12-13] `단어복습장.html` 은 빌드 결과(2MB대, 서체 내장)라 직접 고치면 다음 빌드에 사라짐**
    Do instead: `단어복습장_소스/app_template.html` 을 고치고 `node 단어복습장_소스/build_app.js` 로 다시 만든다(기본은 10-05 디자인 스냅샷, `--latest` 는 모양이 바뀔 수 있으니 요청받았을 때만).
 2. **[2026-12-13] `index (1).html` 은 `예문고르기.html` 의 예전 사본(내용이 다름, git 에 안 올라감)**
