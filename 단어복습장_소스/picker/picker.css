@@ -196,6 +196,12 @@
 #picker .aibox:not(.tbox) .ai-head{background:var(--time);color:var(--ink);border-bottom:var(--b-base)}
 #picker .aibox:not(.tbox) .ai-head .again{border-color:var(--ink);color:var(--ink);background:var(--paper)}
 #picker .aibox:not(.tbox) .cand .sense{background:var(--time);color:var(--time-ink)}
+/* 대본 기반 예문 생성 상자 (연두) */
+#picker .aibox.gbox .ai-head{background:var(--co2);color:var(--co2-ink);border-bottom:var(--b-base)}
+#picker .aibox.gbox .ai-head .again{border-color:var(--co2-ink);color:var(--co2-ink);background:var(--paper)}
+#picker .aibox.gbox .cand .sense{background:var(--co2);color:var(--co2-ink)}
+#picker .gbox .cand .l{color:var(--co2-ink)}
+#picker .aibox.gbox .note{color:var(--co2-ink)}
 #picker .aibox .note{color:var(--co3-ink)}
 #picker .group{background:var(--paper)}
 #picker .group-head{background:var(--panel)}

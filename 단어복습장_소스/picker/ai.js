@@ -64,6 +64,37 @@ ${CONTEXT_RULE}
 {"words":[{"word":"interview","meaning":[{"pos":"명사","text":"면접"}],"picks":[{"no":3,"sense":"면접","translation":"..."}]}]}`;
 }
 
+/* 대본 기반 예문 만들기: DB 에서 찾는 게 아니라 AI 가 작품 내용에 맞춰 새로 쓴다. works: [{name, en}] */
+function genPrompt({word, meaning, works}){
+  return `${SYSTEM_PROMPT}
+
+단어: ${word}
+단어장 뜻: ${meaning}
+
+작품 목록 (한국어 이름 (원제)):
+${works.map(w => w.en && w.en !== w.name ? `- ${w.name} (${w.en})` : `- ${w.name}`).join("\n")}
+
+할 일:
+작품 목록의 작품에 나오는 인물·사건·장면으로, 이 단어가 쓰인 영어 예문을 정확히 5개 써라. 되도록 서로 다른 작품에서 하나씩 쓴다.
+- work 에는 작품 목록의 한국어 이름을 글자 그대로 적는다 (원제나 괄호는 빼고).
+- 단어(또는 그 활용형)는 단어장 뜻(나열된 뜻 중 하나)과 같은 의미로 쓴다. 다른 의미로 쓰면 안 된다. sense 에는 쓰인 뜻을 적는다.
+- 그 작품에 실제로 나오는 인물·사건·장면만 쓴다. 지어낸 사건이나, 인물 이름만 바꿔 넣은 일반 문장은 안 된다.
+- 예문은 한 문장, 12~22 단어로 쓴다.
+- translation 은 자연스러운 한국어 해석이다. 이 단어는 단어장 뜻을 살려 옮긴다.
+- 등장인물 이름, 지명, 고유한 용어는 그 작품의 한국어판(번역서·자막)에서 쓰는 표기를 따른다 (예: 해리포터의 Hermione→헤르미온느, Muggle→머글, 스타워즈의 the Force→포스).
+- 해석 안의 대사 인용은 작은따옴표(')로 쓰고 큰따옴표(")는 쓰지 않는다.
+
+출력 (JSON만):
+{"items":[{"sentence":"...","work":"...","sense":"...","translation":"..."}]}`;
+}
+/* 받은 예문 거르기: 목록에 없는 작품, 단어가 안 들어간 문장(has 가 판단)은 버리고 5개까지 */
+function cleanGen(r, {works, has}){
+  const names = new Set(works.map(w => w.name));
+  return (r && Array.isArray(r.items) ? r.items : [])
+    .filter(x => x && typeof x.sentence === "string" && typeof x.work === "string" && names.has(x.work.trim()) && has(x.sentence))
+    .slice(0, 5).map(x => ({s: x.sentence.trim(), work: x.work.trim(), sense: String(x.sense||""), tr: String(x.translation||"")}));
+}
+
 const promptBytes = s => new TextEncoder().encode(s).length;
 function packBatches(items, maxBytes = 200000, maxWords = 6){
   const out = []; let cur = [];
@@ -107,4 +138,4 @@ async function runBatches({sample, batches, onResult}){
   return {stoppedBy: null};
 }
 
-if (typeof module !== 'undefined') module.exports = {SYSTEM_PROMPT, CONTEXT_RULE, pickPrompt, translatePrompt, batchPickPrompt, packBatches, askJson, aiErrorText, runBatches};
+if (typeof module !== 'undefined') module.exports = {SYSTEM_PROMPT, CONTEXT_RULE, pickPrompt, translatePrompt, batchPickPrompt, genPrompt, cleanGen, packBatches, askJson, aiErrorText, runBatches};

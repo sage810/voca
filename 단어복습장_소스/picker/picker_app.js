@@ -216,10 +216,11 @@ shake:["shook","shaken"],steal:["stole","stolen"],strike:["struck"],weep:["wept"
 /* ============ 상태 ============ */
 let DB = null, NORM = [], SERIES = [];
 let file = null;   // {name, words:[{word, meaning}]}
-let state = [];    // 단어별 {status, idx, sentHtml, label, translation, ai:{meaning, picks:[{idx,sense,translation}], none, error}}
+let state = [];    // 단어별 {status, idx, sentHtml, label, translation, ai:{meaning, picks:[{idx,sense,translation}], none, error}, gen:{items:[{s,work,sense,tr}], error}, genPick}
 let pools = [];    // 단어별 {pool:{series:[idx]}, offset, total, re, score:{idx:n}}
 let cur = 0;
 let aiBusy = new Set();
+let genBusy = new Set();   // 대본 기반 예문을 만드는 중인 단어
 let touched = new Set();  // 사용자가 직접 바꾼 단어 (고르기·건너뛰기·되돌리기·한 번에 채우기·해석 고치기) — 열기만 한 DAY 는 저장하지 않으려고
 let lastAction = null;   // 방금 고르거나 건너뛴 것 {k, prev} — "방금 고른 것" 띠와 되돌리기(Z)
 let renderedCur = -1;    // 지금 화면에 그려져 있는 단어 (같은 단어를 다시 그릴 때 스크롤·포커스 유지)
@@ -453,6 +454,7 @@ function openFile(f){
 
 function startWork(parsed, deckName, notetypeName){
   file = parsed;
+  genBusy.clear();                                       // 앞 단어장에서 짓던 요청의 "짓는 중" 표시가 넘어오지 않게
   showWork();
   $("btnNew").textContent = file.direct ? "처음 화면으로" : "다른 파일 열기";   // 직접 입력은 파일을 연 게 아니라서
   $("btnDeckAgain").hidden = !file.apkg;
@@ -701,6 +703,32 @@ function aiSection(k){
   return `<div class="${cls}"><div class="ai-head" data-key="h:ai">★ 뜻에 맞는 예문 (AI)${extraHead}</div><div class="ai-body">${body}</div></div>`;
 }
 
+/* 대본 기반 예문 생성 상자: 버튼을 눌렀을 때만 만든다. 결과는 단어마다 state[k].gen 에 남는다 */
+function genSection(k){
+  const s = state[k], p = pools[k], gen = s.gen;
+  let head = `<div class="ai-head" data-key="h:gen">대본 기반 예문 생성`;
+  let body = "";
+  if (genBusy.has(k)){
+    body = `<div class="note"><span class="spin">◌</span> 작품 내용에 맞는 예문을 짓는 중…</div>`;
+  } else if (!gen){
+    body = aiReady()
+      ? `<div class="note">AI가 작품 줄거리에 맞춰 이 단어가 쓰인 문장을 새로 지어줘요. 실제 대본 문장은 아니에요.<br><button class="btn primary" id="pk-genOne">예문 생성</button></div>`
+      : `<div class="note">${esc(aiDenied ? aiErrorText(aiDenied) : "Claude를 쓸 수 없는 화면이에요.")} 예문 생성은 Claude가 있어야 해요.</div>`;
+  } else if (gen.error){
+    body = `<div class="note">${esc(gen.error)}<br><button class="btn" id="pk-genOne">다시 시도</button></div>`;
+  } else {
+    head += `<button class="again" id="pk-genOne">다시 생성</button>`;
+    body = gen.items.length
+      ? gen.items.map((it, n) => { const on = s.status==="picked" && s.genPick===n; return `<button class="cand gcand" data-g="${n}" data-key="gen:${n}" aria-pressed="${on}"><span class="num" aria-hidden="true"></span><span class="cb"><span class="s">${highlightText(it.s, p.re)}</span><span class="tr">${esc(it.tr)}</span><span class="l">${esc(it.work)} · AI 생성<span class="sense">${esc(it.sense)}</span>${on ? GOT : ""}</span></span></button>`; }).join("")
+      : `<div class="note">맞는 예문을 짓지 못했어요. 다시 생성을 눌러 보세요.</div>`;
+  }
+  return `<div class="aibox gbox">${head}</div><div class="ai-body">${body}</div></div>`;
+}
+function pickGen(k, n){
+  const prev = state[k], it = prev.gen.items[n];
+  state[k] = {status:"picked", genPick:n, sentHtml: highlightText(it.s, pools[k].re), label: it.work + " · AI 생성", translation: it.tr, ai: prev.ai, gen: prev.gen};
+}
+
 function toeicSection(k){
   const p = pools[k], s = state[k];
   if (!p.toeic.length) return "";
@@ -738,7 +766,7 @@ function srcSection(k){
 }
 function pickToeic(k, j){
   const prev = state[k], e = TOEIC[j];
-  state[k] = {status:"picked", toeic:j, sentHtml: highlightText(e[0], pools[k].re), label:"노랭이", translation:e[3], ai: prev.ai};
+  state[k] = {status:"picked", toeic:j, sentHtml: highlightText(e[0], pools[k].re), label:"노랭이", translation:e[3], ai: prev.ai, gen: prev.gen};
 }
 
 /* ---- 자동 AI 찾기: 단어를 열면 그 단어 하나만 (Claude 사용량은 보는 사람 몫이라 미리 찾지 않음) ---- */
@@ -778,7 +806,7 @@ function paneHtml(){
   h += `<div class="word-text${len > 14 ? " xlong" : len > 11 ? " long" : ""}"></div><div class="meaning">${meaningHtml(cur)}</div>`;
   if (s.status==="picked"){
     h += `<div class="chosen">${s.sentHtml}<span class="src">${esc(s.label)}</span>
-      <span class="trlab">예문 해석 ${s.translating?'<span class="spin">◌</span>':(aiReady() && s.toeic===undefined ?'<button class="mini retr" id="pk-reTr">다시 해석</button>':"")}</span>
+      <span class="trlab">예문 해석 ${s.translating?'<span class="spin">◌</span>':(aiReady() && s.idx!==undefined ?'<button class="mini retr" id="pk-reTr">다시 해석</button>':"")}</span>
       <textarea id="pk-trBox" placeholder="${aiReady()?"해석을 입력하거나 AI 해석을 기다리세요":"해석을 직접 입력할 수 있어요"}">${esc(s.translation||"")}</textarea></div>`;
   } else if (s.status==="skipped"){
     h += `<div class="chosen skip">건너뛴 단어예요. 예문 칸은 비워서 내보내요.</div>`;
@@ -801,7 +829,7 @@ function paneHtml(){
 
 /* ---- 후보 칸: 키가 있으면 AI 추천이 맨 위, 없으면 노랭이가 위 ---- */
 function candsHtml(){
-  const p = pools[cur], ai = aiSection(cur), toeic = toeicSection(cur);
+  const p = pools[cur], ai = aiSection(cur) + genSection(cur), toeic = toeicSection(cur);
   let h = aiReady() ? ai + toeic : toeic + ai;
   if (!p.total){
     h += `<div class="empty" data-key="empty">대본에서 이 단어가 쓰인 문장을 찾지 못했어요.<br>예문 칸은 비워서 내보내요.</div>`;
@@ -863,15 +891,17 @@ function renderPanel(){
   renderedCur = cur;
   numberCands();
 
-  const skipNow = () => { remember(cur); state[cur] = {status:"skipped", ai: s.ai}; afterChoice(); };
+  const skipNow = () => { remember(cur); state[cur] = {status:"skipped", ai: s.ai, gen: s.gen}; afterChoice(); };
   panel.querySelectorAll(".cand[data-i]").forEach(b => b.onclick = () => pick(+b.dataset.i));
   panel.querySelectorAll(".cand[data-t]").forEach(b => b.onclick = () => { remember(cur); pickToeic(cur, +b.dataset.t); afterChoice(); });
+  panel.querySelectorAll(".cand[data-g]").forEach(b => b.onclick = () => { remember(cur); pickGen(cur, +b.dataset.g); afterChoice(); });
+  if ($("genOne")) $("genOne").onclick = () => { if (!aiReady()){ toast(aiDenied ? aiErrorText(aiDenied) : "이 화면에서는 Claude를 쓸 수 없어요."); return; } runGen(cur, !!(state[cur].gen && !state[cur].gen.error)); };   // 이미 받은 목록이 있으면 '다시 생성' → 새로 묻기
   panel.querySelectorAll(".more").forEach(b => b.onclick = () => { p.offset[b.dataset.ser] = (p.offset[b.dataset.ser] || 0) + PER_SERIES; renderPanel(); });
   if ($("prev")) $("prev").onclick = () => go(-1);
   if ($("next")) $("next").onclick = () => go(1);
   if ($("skip")) $("skip").onclick = skipNow;
   if ($("aiSkip")) $("aiSkip").onclick = skipNow;
-  if ($("reset")) $("reset").onclick = () => { const k = cur; state[k] = {status: backStatus(k), ai: s.ai}; touched.add(k); save(); renderList(); renderPanel(); checkDay(k); };
+  if ($("reset")) $("reset").onclick = () => { const k = cur; state[k] = {status: backStatus(k), ai: s.ai, gen: s.gen}; touched.add(k); save(); renderList(); renderPanel(); checkDay(k); };
   if ($("aiOne")) $("aiOne").onclick = () => { if (!aiReady()){ toast(aiDenied ? aiErrorText(aiDenied) : "이 화면에서는 Claude를 쓸 수 없어요."); return; } runAI(cur, !!(state[cur].ai && !state[cur].ai.error)); };   // 이미 받은 답이 있으면 '다시 찾기' → 새로 묻기
   if ($("aiMore")) $("aiMore").onclick = () => { p.aiMore = true; renderPanel(); const c = panel.querySelectorAll(".aibox:not(.tbox) .cand")[AI_SHOW]; if (c) c.focus({preventScroll:true}); };
   if ($("trBox")){
@@ -893,7 +923,7 @@ function pick(i){
   const p = pools[cur], prev = state[cur];
   remember(cur);
   const aiPick = prev.ai && prev.ai.picks ? prev.ai.picks.find(x=>x.idx===i) : null;
-  state[cur] = {status:"picked", idx:i, sentHtml: highlight(i,p.re), label: labelOf(i), translation: aiPick ? aiPick.translation : "", ai: prev.ai};
+  state[cur] = {status:"picked", idx:i, sentHtml: highlight(i,p.re), label: labelOf(i), translation: aiPick ? aiPick.translation : "", ai: prev.ai, gen: prev.gen};
   const k = cur;
   afterChoice();
   if (!aiPick && aiReady()) translateOne(k);
@@ -923,7 +953,7 @@ async function fillAllToeic(){
   const targets = file.words.map((_,k)=>k).filter(k => pools[k].toeic.length && state[k].status !== "picked" && state[k].status !== "kept");
   const picked = file.words.map((_,k)=>k).filter(k => pools[k].toeic.length && state[k].status === "picked" && state[k].toeic === undefined);
   let over = false;
-  if (picked.length) over = (await askChoice({title: `이미 대본 예문을 고른 단어가 ${picked.length}개 있어요`, message: "이 단어들도 노랭이 예문으로 바꿀까요?",
+  if (picked.length) over = (await askChoice({title: `이미 예문을 고른 단어가 ${picked.length}개 있어요`, message: "이 단어들도 노랭이 예문으로 바꿀까요?",
     buttons: [["over", "노랭이로 바꾸기"], ["keep", "고른 예문은 두기", "primary"]]})) === "over";
   const list = over ? targets.concat(picked) : targets;
   list.forEach(k => { pickToeic(k, pools[k].toeic[0]); touched.add(k); });
@@ -1022,9 +1052,24 @@ async function runAI(k, fresh){
   if (k===cur) renderPanel();
   renderList();
 }
+/* 대본 기반 예문 만들기: 버튼을 눌렀을 때만 부른다 (전체 추천·자동 찾기에는 넣지 않음) */
+const genWorks = () => { const seen = new Set(), out = []; for (const src of DB.sources){ if (seen.has(src[1])) continue; seen.add(src[1]); out.push({name: src[1], en: src[2] || TITLE_EN[src[1]] || ""}); } return out; };
+async function runGen(k, fresh){
+  if (genBusy.has(k) || !aiReady()) return;
+  const f = file, w = file.words[k], p = ensure(k), works = genWorks();
+  genBusy.add(k); if (k===cur) renderPanel();
+  let gen;
+  try { gen = {items: cleanGen(await askJson(sample, genPrompt({word: w.word, meaning: w.meaning, works}), {fresh}), {works, has: t => !!p.re && p.re.test(deaccent(t).toLowerCase())})}; }
+  catch (e) { const code = e && e.code; if (code === 'not_granted') aiDenied = code; else gen = {items: [], error: aiErrorText(code).replace("'다시 찾기'", "'다시 시도'")}; }
+  if (f !== file || !state[k]) return;                   // 그사이 다른 단어장을 열었으면 그만둔다 (genBusy 는 startWork 가 비웠다)
+  genBusy.delete(k);
+  if (gen){ state[k].gen = gen; delete state[k].genPick; }   // 새 목록이 오면 고른 번호만 지운다 (고른 예문은 그대로)
+  save();
+  if (k===cur) renderPanel();
+}
 async function translateOne(k, fresh){
   const s = state[k], w = file.words[k];
-  if (!aiReady() || s.status!=="picked" || s.toeic !== undefined) return;
+  if (!aiReady() || s.status!=="picked" || s.idx === undefined) return;   // 대본에서 고른 문장만 (노랭이·생성 예문은 앞뒤 문맥이 없음)
   const shows = () => k===cur || (lastAction && lastAction.k===k);   // 지금 단어이거나 "방금 고른 것" 띠에 보이는 단어
   s.translating = true; if (shows()) renderPanel();
   try {

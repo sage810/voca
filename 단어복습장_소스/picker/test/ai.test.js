@@ -84,3 +84,37 @@ test('askJson: fresh 면 cache:false, 아니면 기본(저장된 답 재사용 �
   assert.deepEqual(seen[0], {modelTier: 'default', cache: false});
   assert.deepEqual(seen[1], {modelTier: 'default'});
 });
+
+/* ---- 대본 기반 예문 생성 ---- */
+const { genPrompt, cleanGen } = require('../ai.js');
+const WORKS = [{name: '해리포터 1권', en: "Harry Potter and the Sorcerer's Stone"}, {name: '존 윅', en: ''}];
+const gen = (sentence, work, extra = {}) => ({sentence, work, sense: '여유가 있다', translation: '해석', ...extra});
+const hasAfford = s => /\bafford/i.test(s);
+
+test('genPrompt: 단어 · 뜻 · 작품 목록(원제) · 5개 · 실제 줄거리 지시', () => {
+  const p = genPrompt({word: 'afford', meaning: '~할 여유가 있다', works: WORKS});
+  assert.match(p, /^너는 토익 단어 학습용 Anki 카드를 만드는 도우미다/);
+  assert.match(p, /단어: afford\n단어장 뜻: ~할 여유가 있다/);
+  assert.match(p, /- 해리포터 1권 \(Harry Potter and the Sorcerer's Stone\)\n- 존 윅\n/);
+  assert.match(p, /정확히 5개/);
+  assert.match(p, /실제로 나오는 인물·사건·장면만/);
+  assert.match(p, /"work":"\.\.\."/);
+  assert.doesNotMatch(p, /▶/);
+});
+
+test('cleanGen: 단어가 없는 문장 · 목록에 없는 작품은 버린다', () => {
+  const r = {items: [gen('He could not afford it.', '해리포터 1권'), gen('He had no money.', '해리포터 1권'), gen('We can afford it.', '겨울왕국')]};
+  assert.deepEqual(cleanGen(r, {works: WORKS, has: hasAfford}), [{s: 'He could not afford it.', work: '해리포터 1권', sense: '여유가 있다', tr: '해석'}]);
+});
+
+test('cleanGen: 작품 이름·문장 앞뒤 공백을 다듬고 5개까지만', () => {
+  const r = {items: Array.from({length: 7}, (_, i) => gen(` I can afford ${i}. `, ' 존 윅 '))};
+  const out = cleanGen(r, {works: WORKS, has: hasAfford});
+  assert.equal(out.length, 5);
+  assert.deepEqual(out[0], {s: 'I can afford 0.', work: '존 윅', sense: '여유가 있다', tr: '해석'});
+});
+
+test('cleanGen: 엉뚱한 답이면 빈 배열', () => {
+  for (const r of [null, {}, {items: 'x'}, {items: [null, {sentence: 1, work: '존 윅'}, {sentence: 'afford', work: 3}]}])
+    assert.deepEqual(cleanGen(r, {works: WORKS, has: hasAfford}), []);
+});
