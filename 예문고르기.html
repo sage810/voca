@@ -863,13 +863,14 @@ shake:["shook","shaken"],steal:["stole","stolen"],strike:["struck"],weep:["wept"
 /* ============ 상태 ============ */
 let DB = null, NORM = [], SERIES = [];
 let file = null;   // {name, words:[{word, meaning}]}
-let state = [];    // 단어별 {status, idx, sentHtml, label, translation, ai:{meaning, picks:[{idx,sense,translation}], none, error}}
+let state = [];    // 단어별 {status, idx, sentHtml, label, translation, ai:{meaning, picks:[{idx,sense,translation}], none, error}, gen:{items:[{s,work,sense,tr}], error}}
 let pools = [];    // 단어별 {pool:{series:[idx]}, offset, total, re, score:{idx:n}}
 let cur = 0;
 let aiBusy = new Set();
 let lastAction = null;   // 방금 고르거나 건너뛴 것 {k, prev} — "방금 고른 것" 띠와 되돌리기(Z)
 let renderedCur = -1;    // 지금 화면에 그려져 있는 단어 (같은 단어를 다시 그릴 때 스크롤·포커스 유지)
 let listCur = -1;        // 단어 목록이 마지막으로 맞춰 둔 단어
+let genBusy = new Set();   // 대본 기반 예문을 만드는 중인 단어
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -1033,6 +1034,8 @@ const SCHEMA_PICK = {name:"example_pick", strict:true, schema:{type:"object", ad
   meaning:{type:"array", items:{type:"object", additionalProperties:false, required:["pos","text"], properties:{pos:{type:"string", enum:POS_LIST}, text:{type:"string"}}}},
   picks:{type:"array", items:{type:"object", additionalProperties:false, required:["no","sense","translation"], properties:{no:{type:"integer"}, sense:{type:"string"}, translation:{type:"string"}}}}}}};
 const SCHEMA_TR = {name:"translation", strict:true, schema:{type:"object", additionalProperties:false, required:["translation"], properties:{translation:{type:"string"}}}};
+const SCHEMA_GEN = {name:"example_gen", strict:true, schema:{type:"object", additionalProperties:false, required:["items"], properties:{
+  items:{type:"array", items:{type:"object", additionalProperties:false, required:["sentence","work","sense","translation"], properties:{sentence:{type:"string"}, work:{type:"string"}, sense:{type:"string"}, translation:{type:"string"}}}}}}};
 const noSchema = new Set();   // 스키마를 거부한 모델
 
 /* 망가진 JSON 고치기: 문자열 안의 따옴표·줄바꿈, 끝의 쉼표 등 */
@@ -1218,6 +1221,54 @@ ${CONTEXT_RULE}
   }catch(e){ toast(e.message); }
   s.translating = false; save();
   if (shows()) renderPanel();
+}
+
+/* 대본 기반 예문 만들기: DB 에서 찾는 게 아니라 AI 가 작품 내용에 맞춰 새로 쓴다. 버튼을 눌렀을 때만 부른다 */
+const genWorks = () => [...new Set(DB.sources.map(s => s[1]))];
+async function runGen(k){
+  if (genBusy.has(k)) return;
+  const w = file.words[k], p = ensure(k), works = genWorks();
+  genBusy.add(k); if (k===cur) renderPanel();
+  const seen = new Set(), list = [];
+  for (const src of DB.sources){
+    if (seen.has(src[1])) continue; seen.add(src[1]);
+    const en = src[2] || TITLE_EN[src[1]];
+    list.push(en && en !== src[1] ? `- ${src[1]} (${en})` : `- ${src[1]}`);
+  }
+  const prompt =
+`단어: ${w.word}
+단어장 뜻: ${w.meaning}
+
+작품 목록 (한국어 이름 (원제)):
+${list.join("\n")}
+
+할 일:
+작품 목록의 작품에 나오는 인물·사건·장면으로, 이 단어가 쓰인 영어 예문을 정확히 5개 써라. 되도록 서로 다른 작품에서 하나씩 쓴다.
+- work 에는 작품 목록의 한국어 이름을 글자 그대로 적는다 (원제나 괄호는 빼고).
+- 단어(또는 그 활용형)는 단어장 뜻(나열된 뜻 중 하나)과 같은 의미로 쓴다. 다른 의미로 쓰면 안 된다. sense 에는 쓰인 뜻을 적는다.
+- 그 작품에 실제로 나오는 인물·사건·장면만 쓴다. 지어낸 사건이나, 인물 이름만 바꿔 넣은 일반 문장은 안 된다.
+- 예문은 한 문장, 12~22 단어로 쓴다.
+- translation 은 자연스러운 한국어 해석이다. 이 단어는 단어장 뜻을 살려 옮긴다.
+
+${CONTEXT_RULE}
+
+출력 (JSON만):
+{"items":[{"sentence":"...","work":"해리포터 1권","sense":"...","translation":"..."}]}`;
+  try{
+    const r = await callAI(prompt, 1500, SCHEMA_GEN);
+    const items = (Array.isArray(r.items) ? r.items : []).filter(x => {
+      if (!x || typeof x.sentence !== "string" || !works.includes(x.work)) return false;
+      if (!p.re) return false;
+      p.re.lastIndex = 0;                                   // 전역 플래그일 수 있어서 처음부터 검사
+      return p.re.test(deaccent(x.sentence).toLowerCase());
+    }).map(x => ({s: x.sentence.trim(), work: x.work, sense: String(x.sense||""), tr: String(x.translation||"")}));
+    state[k].gen = {items};
+  }catch(e){
+    state[k].gen = {items: [], error: e.message};
+  }
+  genBusy.delete(k);
+  save();
+  if (k===cur) renderPanel();
 }
 
 async function runAll(){
@@ -1623,7 +1674,7 @@ function srcSection(k){
 }
 function pickToeic(k, j){
   const prev = state[k], e = TOEIC[j];
-  state[k] = {status:"picked", toeic:j, sentHtml: highlightText(e[0], pools[k].re), label:"노랭이", translation:e[3], ai: prev.ai};
+  state[k] = {status:"picked", toeic:j, sentHtml: highlightText(e[0], pools[k].re), label:"노랭이", translation:e[3], ai: prev.ai, gen: prev.gen};
 }
 
 /* ---- 자동 AI 찾기: 단어를 열면 바로, 다음 단어는 미리 ---- */
@@ -1753,7 +1804,7 @@ function renderPanel(){
   renderedCur = cur;
   numberCands();
 
-  const skipNow = () => { remember(cur); state[cur] = {status:"skipped", ai: s.ai}; afterChoice(); };
+  const skipNow = () => { remember(cur); state[cur] = {status:"skipped", ai: s.ai, gen: s.gen}; afterChoice(); };
   panel.querySelectorAll(".cand[data-i]").forEach(b => b.onclick = () => pick(+b.dataset.i));
   panel.querySelectorAll(".cand[data-t]").forEach(b => b.onclick = () => { const k = cur; remember(k); pickToeic(k, +b.dataset.t); afterChoice(); sendOne(k); });
   panel.querySelectorAll(".more").forEach(b => b.onclick = () => { p.offset[b.dataset.ser] = (p.offset[b.dataset.ser] || 0) + PER_SERIES; renderPanel(); });
@@ -1762,7 +1813,7 @@ function renderPanel(){
   if ($("skip")) $("skip").onclick = skipNow;
   if ($("aiSkip")) $("aiSkip").onclick = skipNow;
   if ($("removeWord")) $("removeWord").onclick = removeWord;
-  if ($("reset")) $("reset").onclick = () => { state[cur] = {status: backStatus(cur), ai: s.ai}; save(); renderList(); renderPanel(); };
+  if ($("reset")) $("reset").onclick = () => { state[cur] = {status: backStatus(cur), ai: s.ai, gen: s.gen}; save(); renderList(); renderPanel(); };
   if ($("aiOne")) $("aiOne").onclick = () => { if (!apiKey()){ toast("먼저 Upstage API 키를 입력하세요."); return; } runAI(cur); };
   if ($("aiMore")) $("aiMore").onclick = () => { p.aiMore = true; renderPanel(); const c = panel.querySelectorAll(".aibox:not(.tbox) .cand")[AI_SHOW]; if (c) c.focus({preventScroll:true}); };
   if ($("trBox")) $("trBox").oninput = e => { state[cur].translation = e.target.value; save(); };
@@ -1780,7 +1831,7 @@ function pick(i){
   const p = pools[cur], prev = state[cur];
   remember(cur);
   const aiPick = prev.ai && prev.ai.picks ? prev.ai.picks.find(x=>x.idx===i) : null;
-  state[cur] = {status:"picked", idx:i, sentHtml: highlight(i,p.re), label: labelOf(i), translation: aiPick ? aiPick.translation : "", ai: prev.ai};
+  state[cur] = {status:"picked", idx:i, sentHtml: highlight(i,p.re), label: labelOf(i), translation: aiPick ? aiPick.translation : "", ai: prev.ai, gen: prev.gen};
   const k = cur;
   afterChoice();
   if (!aiPick && apiKey()) translateOne(k).then(() => sendOne(k));   // 해석을 받은 뒤에 보내기
