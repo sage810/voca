@@ -95,6 +95,28 @@ function cleanGen(r, {works, has}){
     .slice(0, 5).map(x => ({s: x.sentence.trim(), work: x.work.trim(), sense: String(x.sense||""), tr: String(x.translation||"")}));
 }
 
+/* 단어만 적힌 파일: 뜻이 빈 단어들의 자주 쓰이는 뜻을 한 번에 묻는다 */
+function meaningsPrompt(words){
+  return `${SYSTEM_PROMPT}
+
+단어 목록:
+${words.map((w, i) => `${i + 1}. ${w}`).join("\n")}
+
+위 영어 단어(또는 표현)마다 일상생활, 토익, 토플에서 가장 자주 쓰이는 뜻을 한국어로 써라. 목록 순서대로, word 에는 목록의 단어를 글자 그대로 적는다.
+- 자주 쓰이는 뜻만 1~3개. 드물게 쓰이는 뜻, 전문 용어, 옛말은 넣지 않는다.
+- 단어장에 적는 짧은 뜻으로 쓴다 (예: 동사 '노력하다, 애쓰다', 명사 '수확'). 설명 문장은 쓰지 않는다.
+- 품사는 명사, 동사, 형용사, 부사, 전치사, 접속사, 숙어 중 하나다. 여러 단어로 된 표현은 숙어다. 같은 품사의 뜻은 쉼표로 이어 한 덩어리로 둔다.
+- 영어에 없는 단어(오타 등)이면 meaning 을 빈 배열로 둔다.
+
+출력 (JSON만): {"words":[{"word":"strive","meaning":[{"pos":"동사","text":"노력하다, 애쓰다"}]}]}`;
+}
+/* 받은 뜻을 단어 순서대로 한 줄 글자로. 이름이 안 맞으면 자리로 맞추고, 못 찾은 단어는 빈 글자 */
+function cleanMeanings(r, words){
+  const arr = r && Array.isArray(r.words) ? r.words : [];
+  const join = parts => (Array.isArray(parts) ? parts : []).map(p => String((p && p.text) || "").replace(/\s+/g, " ").trim()).filter(Boolean).join(", ");
+  return words.map((w, i) => { const hit = arr.find(x => x && x.word === w) || arr[i]; return join(hit && hit.meaning); });
+}
+
 const promptBytes = s => new TextEncoder().encode(s).length;
 function packBatches(items, maxBytes = 200000, maxWords = 6){
   const out = []; let cur = [];
@@ -138,4 +160,4 @@ async function runBatches({sample, batches, onResult}){
   return {stoppedBy: null};
 }
 
-if (typeof module !== 'undefined') module.exports = {SYSTEM_PROMPT, CONTEXT_RULE, pickPrompt, translatePrompt, batchPickPrompt, genPrompt, cleanGen, packBatches, askJson, aiErrorText, runBatches};
+if (typeof module !== 'undefined') module.exports = {SYSTEM_PROMPT, CONTEXT_RULE, pickPrompt, translatePrompt, batchPickPrompt, genPrompt, cleanGen, meaningsPrompt, cleanMeanings, packBatches, askJson, aiErrorText, runBatches};

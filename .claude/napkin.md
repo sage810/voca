@@ -21,6 +21,10 @@
    Do instead: 함수 이름·화면 글자로 Grep 해서 줄 번호를 찾고 그 근처만 Read.
 2. **[2026-12-13] `sentences*.js`(수십 MB)·`toeic.js`·`transcript/`·zip·PDF 는 데이터라 읽거나 검색 대상에 넣으면 안 됨**
    Do instead: Grep 에 `glob` 으로 `*.html`·`*.py`·`*.md` 만 지정한다.
+3. **[2026-12-13] Git Bash 에서 `node - <<'EOF'`·`node -e` 로 넘긴 스크립트 안의 한글이 깨져 "글자를 못 찾음"으로 실패함(CRLF 탓으로 오해하기 쉬움)**
+   Do instead: 한글이 든 스크립트는 Write 로 scratchpad 에 `.js` 파일을 만들고 `node 파일` 로 실행한다. 테스트는 `node --test "단어복습장_소스/picker/test/"*.test.js`(폴더만 주면 Node 24 에서 실패).
+4. **[2026-12-13] `단어복습장.html`(게시본)만 고치면 원본에 없어 다음 빌드에 사라짐 — 별표·북마크 기능이 그랬음**
+   Do instead: `app_template.html`·`picker/` 를 고치고 빌드한 뒤, 게시 전에 Artifact read 로 받은 게시본과 빌드 결과를 diff 해서 게시본에만 있는 내용이 없는지 본다.
 
 ## Domain Behavior Guardrails
 1. **[2026-12-13] 대본·문장 DB·토익 예문·단어 덱은 저작물 — 공개 저장소에 올리지 않는다**

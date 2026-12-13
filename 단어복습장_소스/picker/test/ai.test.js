@@ -118,3 +118,27 @@ test('cleanGen: 엉뚱한 답이면 빈 배열', () => {
   for (const r of [null, {}, {items: 'x'}, {items: [null, {sentence: 1, work: '존 윅'}, {sentence: 'afford', work: 3}]}])
     assert.deepEqual(cleanGen(r, {works: WORKS, has: hasAfford}), []);
 });
+
+/* ---- 단어만 적힌 파일: 뜻 찾기 ---- */
+const { meaningsPrompt, cleanMeanings } = require('../ai.js');
+
+test('meaningsPrompt: 번호 붙은 단어 목록 · 자주 쓰이는 뜻 1~3개 · words 배열로 답하게', () => {
+  const p = meaningsPrompt(['bring', 'take care of']);
+  assert.match(p, /^너는 토익 단어 학습용 Anki 카드를 만드는 도우미다/);
+  assert.match(p, /단어 목록:\n1\. bring\n2\. take care of\n/);
+  assert.match(p, /자주 쓰이는 뜻만 1~3개/);
+  assert.match(p, /"words":\[\{"word":"strive"/);
+});
+
+test('cleanMeanings: 단어 순서대로 뜻 글자만, 같은 품사 덩어리는 쉼표로 잇기', () => {
+  const r = {words: [
+    {word: 'issue', meaning: [{pos: '명사', text: '문제,  쟁점'}, {pos: '동사', text: '발행하다'}]},
+    {word: 'bring', meaning: [{pos: '동사', text: '가져오다'}]},
+  ]};
+  assert.deepEqual(cleanMeanings(r, ['bring', 'issue']), ['가져오다', '문제, 쟁점, 발행하다']);
+});
+
+test('cleanMeanings: 이름이 안 맞으면 자리로, 못 찾은 단어·엉뚱한 답은 빈 글자', () => {
+  assert.deepEqual(cleanMeanings({words: [{word: 'Bring', meaning: [{pos: '동사', text: '가져오다'}]}, {word: 'zzyzx', meaning: []}]}, ['bring', 'zzyzx']), ['가져오다', '']);
+  for (const r of [null, {}, {words: 'x'}, {words: [null]}]) assert.deepEqual(cleanMeanings(r, ['a', 'b']), ['', '']);
+});

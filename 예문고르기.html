@@ -138,6 +138,7 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 .pos-adv{background:#fbe6a2;color:#6e5a22}.pos-prep{background:#f7bfb2;color:#733a2e}.pos-conj{background:#eec6ea;color:#7b3f74}
 .pos-idiom{background:#fffdf7;color:#4b3b6b;box-shadow:inset 0 0 0 1.5px #4b3b6b}
 .meaning .ml{display:block;line-height:1.9}
+.meaning .nomean{font-family:var(--f-body);font-weight:300;font-size:14px;color:var(--ink-muted)}
 .meaning .pos{font-family:var(--f-head)}
 .aibox{margin-top:22px;border:var(--b-base);border-radius:14px;overflow:hidden;box-shadow:var(--sh-md);background:var(--paper)}
 .aibox .ai-head{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--ink);color:var(--paper);font-family:var(--f-head);font-weight:700;font-size:15px}
@@ -1171,7 +1172,7 @@ const CONTEXT_RULE = `해석 규칙:
 - 해석 안의 대사 인용은 작은따옴표(')로 쓰고 큰따옴표(")는 쓰지 않는다.`;
 
 async function runAI(k){
-  if (aiBusy.has(k)) return;
+  if (aiBusy.has(k) || !file.words[k].meaning) return;       // 뜻을 아직 못 찾은 단어는 뜻부터
   const w = file.words[k], cands = aiCandidates(k);
   aiBusy.add(k); if (k===cur) renderPanel();
   const list = cands.map((i,n) => `[${n+1}] ${contextBlock(i, 1)}`).join("\n\n");
@@ -1232,7 +1233,7 @@ ${CONTEXT_RULE}
 /* 대본 기반 예문 만들기: DB 에서 찾는 게 아니라 AI 가 작품 내용에 맞춰 새로 쓴다. 버튼을 눌렀을 때만 부른다 */
 const genWorks = () => [...new Set(DB.sources.map(s => s[1]))];
 async function runGen(k){
-  if (genBusy.has(k)) return;
+  if (genBusy.has(k) || !file.words[k].meaning) return;
   const w = file.words[k], p = ensure(k), works = genWorks();
   genBusy.add(k); if (k===cur) renderPanel();
   const seen = new Set(), list = [];
@@ -1281,7 +1282,7 @@ ${list.join("\n")}
 
 async function runAll(){
   if (!apiKey()){ toast("먼저 Upstage API 키를 입력하세요."); $("apiKey").focus(); return; }
-  const idx = file.words.map((_,k)=>k).filter(k => state[k].status !== "kept");
+  const idx = file.words.map((_,k)=>k).filter(k => state[k].status !== "kept" && file.words[k].meaning);
   idx.forEach(ensure);
   const todo = idx.filter(k => pools[k].total && !(state[k].ai && !state[k].ai.error));
   const noEx = idx.filter(k => !pools[k].total && !(state[k].ai && state[k].ai.meaning));
@@ -1318,7 +1319,8 @@ function parseFile(name, text){
 function storeKey(){ return "anki-example-picker:" + file.name; }
 function save(){
   const words = file.manual ? file.words.map(w => ({word: w.word, meaning: w.meaning})) : undefined;   // 직접 추가한 단어는 목록도 함께 저장
-  try { localStorage.setItem(storeKey(), JSON.stringify({state, cur, deck:$("deck").value, notetype:$("notetype").value, words})); } catch(e){}
+  const filled = file.words.filter(w => w.filled).map(w => [w.word, w.meaning]);                      // AI가 찾아 채운 뜻
+  try { localStorage.setItem(storeKey(), JSON.stringify({state, cur, deck:$("deck").value, notetype:$("notetype").value, words, meanings: filled.length ? Object.fromEntries(filled) : undefined})); } catch(e){}
 }
 function loadSaved(){ try { const v = localStorage.getItem(storeKey()); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
 
@@ -1330,7 +1332,7 @@ function openFile(f){
   const reader = new FileReader();
   reader.onload = () => {
     const parsed = parseFile(f.name, reader.result);
-    if (!parsed.words.length){ toast("단어를 찾지 못했어요. 탭으로 구분된 Anki 단어장 파일인지 확인하세요."); return; }
+    if (!parsed.words.length){ toast("단어를 찾지 못했어요. 단어가 줄마다 적힌 파일이거나 Anki 단어장 파일인지 확인하세요."); return; }
     pkg = null;
     startWork(parsed, deckFromName(f.name), DEFAULT_NOTETYPE);
   };
@@ -1349,19 +1351,69 @@ function startManual(){
   startWork({name, manual:true, words}, MANUAL_DECK, DEFAULT_NOTETYPE);
 }
 /* 뜻을 비워 두고 추가했을 때: 자주 쓰이는 뜻을 AI가 채운다 */
+const MEANING_RULES = `- 자주 쓰이는 뜻만 1~3개. 드물게 쓰이는 뜻, 전문 용어, 옛말은 넣지 않는다.
+- 단어장에 적는 짧은 뜻으로 쓴다 (예: 동사 '노력하다, 애쓰다', 명사 '수확'). 설명 문장은 쓰지 않는다.
+- 품사는 명사, 동사, 형용사, 부사, 전치사, 접속사, 숙어 중 하나다. 여러 단어로 된 표현은 숙어다. 같은 품사의 뜻은 쉼표로 이어 한 덩어리로 둔다.
+- 영어에 없는 단어(오타 등)이면 meaning 을 빈 배열로 둔다.`;
+const joinMeaning = parts => (Array.isArray(parts) ? parts : []).map(p => String((p && p.text) || "").replace(/\s+/g," ").trim()).filter(Boolean).join(", ");
 const SCHEMA_MEANING = {name:"word_meaning", strict:true, schema:{type:"object", additionalProperties:false, required:["meaning"], properties:{meaning: SCHEMA_PICK.schema.properties.meaning}}};
 async function lookupMeaning(word){
   const r = await callAI(
 `단어: ${word}
 
 이 영어 단어(또는 표현)가 일상생활, 토익, 토플에서 가장 자주 쓰이는 뜻을 한국어로 써라.
-- 자주 쓰이는 뜻만 1~3개. 드물게 쓰이는 뜻, 전문 용어, 옛말은 넣지 않는다.
-- 단어장에 적는 짧은 뜻으로 쓴다 (예: 동사 '노력하다, 애쓰다', 명사 '수확'). 설명 문장은 쓰지 않는다.
-- 품사는 명사, 동사, 형용사, 부사, 전치사, 접속사, 숙어 중 하나다. 여러 단어로 된 표현은 숙어다. 같은 품사의 뜻은 쉼표로 이어 한 덩어리로 둔다.
-- 영어에 없는 단어(오타 등)이면 meaning 을 빈 배열로 둔다.
+${MEANING_RULES}
 
 출력 (JSON만): {"meaning":[{"pos":"동사","text":"노력하다, 애쓰다"}]}`, 300, SCHEMA_MEANING);
-  return (Array.isArray(r.meaning) ? r.meaning : []).map(p => String((p && p.text) || "").replace(/\s+/g," ").trim()).filter(Boolean).join(", ");
+  return joinMeaning(r.meaning);
+}
+
+/* 단어만 적힌 파일: 뜻이 빈 단어의 뜻을 AI가 여러 개씩 한 번에 찾아 채운다. 찾은 뜻은 진행 기록과 함께 저장된다 */
+const FILL_CHUNK = 20, FILL_AUTO_MAX = 60;   // 빈 뜻이 이보다 많으면 저절로 묻지 않는다 ('뜻 찾기'를 눌렀을 때만)
+const SCHEMA_MEANINGS = {name:"word_meanings", strict:true, schema:{type:"object", additionalProperties:false, required:["words"], properties:{
+  words:{type:"array", items:{type:"object", additionalProperties:false, required:["word","meaning"], properties:{word:{type:"string"}, meaning: SCHEMA_PICK.schema.properties.meaning}}}}}};
+async function lookupMeanings(words){
+  const r = await callAI(
+`단어 목록:
+${words.map((w, i) => `${i + 1}. ${w}`).join("\n")}
+
+위 영어 단어(또는 표현)마다 일상생활, 토익, 토플에서 가장 자주 쓰이는 뜻을 한국어로 써라. 목록 순서대로, word 에는 목록의 단어를 글자 그대로 적는다.
+${MEANING_RULES}
+
+출력 (JSON만): {"words":[{"word":"strive","meaning":[{"pos":"동사","text":"노력하다, 애쓰다"}]}]}`, 200 + 120 * words.length, SCHEMA_MEANINGS);
+  const arr = Array.isArray(r.words) ? r.words : [];
+  return words.map((w, i) => { const hit = arr.find(x => x && x.word === w) || arr[i]; return joinMeaning(hit && hit.meaning); });
+}
+let fillBusy = false;
+async function fillMeanings(byUser){
+  if (fillBusy || !file || !apiKey() || pools.length !== file.words.length) return;
+  const f = file, todo = file.words.map((w, k) => k).filter(k => !file.words[k].meaning);
+  if (!todo.length) return;
+  if (todo.length > FILL_AUTO_MAX && (byUser !== true || !confirm(`뜻이 없는 단어가 ${todo.length}개 있어요. AI에게 ${Math.ceil(todo.length / FILL_CHUNK)}번에 나눠 물어볼까요?`))) return;
+  let done = 0, found = 0;
+  fillBusy = true;
+  try {
+    renderPanel();
+    for (let a = 0; a < todo.length; a += FILL_CHUNK){
+      $("aiProg").innerHTML = `<span class="spin">◌</span> 뜻 찾는 중 ${done} / ${todo.length}`;
+      const part = todo.slice(a, a + FILL_CHUNK), got = await lookupMeanings(part.map(k => f.words[k].word));
+      if (f !== file) return;                                // 그사이 다른 파일을 열었으면 그만둔다
+      part.forEach((k, i) => {
+        if (!got[i]) return;
+        const w = file.words[k]; w.meaning = got[i]; w.filled = true; found++;
+        pools[k] = makePool(w); ensure(k);                     // 뜻에 따라 달라지는 것(품사 점수·노랭이 뜻)을 다시 계산
+        if (state[k].status === "none" && hasAny(k)) state[k].status = "pending";   // 뜻이 생겨 노랭이 예문이 맞게 된 단어
+      });
+      done += part.length;
+      save(); renderList(); if (part.includes(cur)) renderPanel();
+    }
+    if (found < todo.length) toast(`뜻을 찾지 못한 단어가 ${todo.length - found}개 있어요.`);
+  } catch(e){ toast(e.message); }
+  finally {
+    fillBusy = false;
+    if (f === file){ $("aiProg").textContent = ""; renderPanel(); toeicStatus(); }
+    else if (file) fillMeanings();                            // 그사이 연 새 파일의 빈 뜻
+  }
 }
 async function addWord(){
   const word = $("newWord").value.trim().replace(/\s+/g," ");
@@ -1409,9 +1461,10 @@ function startWork(parsed, deckName, notetypeName){
   lastAction = null; renderedCur = -1; listCur = -1;
   const token = ++scanToken;
   setTimeout(() => {
+    const saved = loadSaved();
+    if (saved && saved.meanings) file.words.forEach(w => { if (!w.meaning && Object.hasOwn(saved.meanings, w.word)){ w.meaning = saved.meanings[w.word]; w.filled = true; } });   // 지난번에 AI가 찾은 뜻
     pools = file.words.map(w => makePool(w));
     if (file.words.length <= 200) pools.forEach((_,k) => ensure(k));   // 작은 덱은 바로 전부 검색
-    const saved = loadSaved();
     const ok = saved && saved.state && saved.state.length === file.words.length;
     state = file.words.map((w,k) => {
       if (ok) return saved.state[k];
@@ -1426,6 +1479,7 @@ function startWork(parsed, deckName, notetypeName){
     $("aiProg").textContent = "";
     renderList(); renderPanel(); toeicStatus();
     backgroundScan(token);
+    fillMeanings();
   }, 30);
 }
 
@@ -1546,7 +1600,10 @@ function meaningParts(k){
 function meaningHtml(k){
   const mp = meaningParts(k);
   if (mp) return mp.map(p => `<span class="ml"><span class="pos ${POS_CLASS[p.pos]}">${esc(p.pos)}</span>${esc(p.text)}</span>`).join("");
-  return esc(file.words[k].meaning);
+  if (file.words[k].meaning) return esc(file.words[k].meaning);
+  if (fillBusy) return `<span class="nomean"><span class="spin">◌</span> 뜻을 찾는 중…</span>`;
+  return apiKey() ? `<span class="nomean">뜻이 없어요. <button class="mini" id="fillOne">뜻 찾기</button></span>`
+                  : `<span class="nomean">뜻이 없어요. Upstage API 키를 넣으면 AI가 뜻을 찾아요.</span>`;
 }
 
 /* 단어 목록이 화면 아래까지 딱 맞게: 남은 높이만큼 스크롤 영역으로 */
@@ -1617,7 +1674,7 @@ function candHtml(i, p, s, extra){
 const AI_SHOW = 3;
 function aiSection(k){
   const s = state[k], p = pools[k], ai = s.ai;
-  if (!p.total) return "";
+  if (!p.total || !file.words[k].meaning) return "";         // 뜻을 모르면 뜻에 맞는 문장도 못 고른다
   const waiting = !ai && apiKey() && autoOn();
   let cls = "aibox", extraHead = "", body = "";
   if (aiBusy.has(k) || waiting){
@@ -1648,6 +1705,7 @@ function aiSection(k){
 /* 대본 기반 예문 생성 상자: 버튼을 눌렀을 때만 만든다. 결과는 단어마다 state[k].gen 에 남는다 */
 function genSection(k){
   const s = state[k], p = pools[k], gen = s.gen;
+  if (!file.words[k].meaning) return "";
   let head = `<div class="ai-head" data-key="h:gen">대본 기반 예문 생성`;
   let body = "";
   if (genBusy.has(k)){
@@ -1719,7 +1777,7 @@ function autoAI(k){
   [k, k + 1, k + 2].forEach(j => {
     if (j >= file.words.length) return;
     const p = ensure(j), s = state[j];
-    if (p.total && !s.ai && !aiBusy.has(j)) runAI(j);     // 이미 받았거나 오류가 난 단어는 다시 부르지 않음
+    if (p.total && !s.ai && !aiBusy.has(j) && file.words[j].meaning) runAI(j);     // 이미 받았거나 오류가 난 단어는 다시 부르지 않음
   });
 }
 
@@ -1779,7 +1837,7 @@ function candsHtml(){
   let h = apiKey() ? ai + toeic : toeic + ai;
   if (!p.total){
     h += `<div class="empty" data-key="empty">대본에서 이 단어가 쓰인 문장을 찾지 못했어요.<br>예문 칸은 비워서 내보내요.</div>`;
-    if (apiKey() && !meaningParts(cur) && !aiBusy.has(cur)) h += `<div class="actions"><button class="btn" id="aiOne">AI로 품사만 나누기</button></div>`;
+    if (apiKey() && file.words[cur].meaning && !meaningParts(cur) && !aiBusy.has(cur)) h += `<div class="actions"><button class="btn" id="aiOne">AI로 품사만 나누기</button></div>`;
   } else h += srcSection(cur);
   return h;
 }
@@ -1854,6 +1912,7 @@ function renderPanel(){
   if ($("aiMore")) $("aiMore").onclick = () => { p.aiMore = true; renderPanel(); const c = panel.querySelectorAll(".aibox:not(.tbox) .cand")[AI_SHOW]; if (c) c.focus({preventScroll:true}); };
   if ($("trBox")) $("trBox").oninput = e => { state[cur].translation = e.target.value; save(); };
   if ($("reTr")) $("reTr").onclick = () => translateOne(cur);
+  if ($("fillOne")) $("fillOne").onclick = () => fillMeanings(true);
   if ($("undo")) $("undo").onclick = undoLast;
   if ($("rGo")) $("rGo").onclick = () => { if (lastAction) go(lastAction.k - cur); };
   const sb = $("srcBox");
@@ -1927,7 +1986,7 @@ function exportRow(k){
   const old = name => { if (!isPkg) return (w.cols && w.cols[name]) || ""; const i = F.indexOf(name); return i >= 0 ? (w.flds[i] || "") : ""; };
   const wordRaw = old("단어") || (isPkg ? w.raw.word : w.word);
   const snd = splitSound(wordRaw, old("발음"));
-  let meaning = old("뜻") || (isPkg ? w.raw.meaning : w.meaning);
+  let meaning = old("뜻") || (isPkg ? w.raw.meaning : "") || (w.filled ? esc(w.meaning) : w.meaning);   // AI가 채운 뜻은 글자 그대로 내보낸다
   if (!/class="[^"]*\bpos\b/.test(meaning) && meaningParts(k)) meaning = exportMeaning(k);
   const row = {
     "단어": snd.word, "발음": snd.pron, "뜻": meaning,
@@ -2024,7 +2083,7 @@ $("apiKey").oninput = e => {
   try{ localStorage.setItem(KEY_STORE, e.target.value.trim()); }catch(_){}
   keyTypedAt = Date.now();                      // 키를 입력하는 중에는 요청하지 않고, 멈추면 시작
   if (file) renderPanel();
-  clearTimeout(window._keyT); window._keyT = setTimeout(() => { if (file) autoAI(cur); }, 1000);
+  clearTimeout(window._keyT); window._keyT = setTimeout(() => { if (file){ fillMeanings(); autoAI(cur); } }, 1000);
 };
 try { const v = localStorage.getItem(KEY_STORE + ":auto"); if (v !== null) $("aiAuto").checked = v === "1"; } catch(e){}
 $("aiAuto").onchange = e => { try{ localStorage.setItem(KEY_STORE + ":auto", e.target.checked ? "1" : "0"); }catch(_){} if (file){ renderPanel(); } };
