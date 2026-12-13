@@ -243,3 +243,107 @@
 - 화면: 단어복습장.html · 1280×719
 - 상태: [x] 처리됨 — 시안 3개 캡처 제시 → 사용자 선택 ③: [이전]·[다음] 사이 ☆ 버튼을 없애고 카드 안 오른쪽 위 네모 북마크 버튼으로(켜면 노란 칸). 결과 화면 줄의 ☆도 같은 북마크로, 폴더·단어장 이름은 "북마크" / "북마크 단어"로(예전 "별표" 이름은 자동으로 바뀜) (단어복습장.html — 게시본에만 반영)
 
+## 2026. 12. 13. 18시 26분 1초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: button.bmbtn.sm
+- 위치: div.msi-table-scroll:nth-of-type(2) > table.msi-table.cover > tbody#coverBody > tr:nth-of-type(1) > td.d:nth-of-type(3) > button.bmbtn.sm
+- 메모: 모든 단어마다 삭제 버튼 만들지 말고, 뜻 전체 가리기 아래에 삭제 버튼 두고, 버튼 눌리면 원하는 단어 삭제 가능하게 해줘. 여러 개도 선택 가능하게 하고
+- 화면: 단어복습장.html · 1280×719
+- 상태: [x] 처리됨 — 가리고 외우기 표의 줄마다 있던 휴지통을 없애고, "뜻 전체 가리기" 아래에 [단어 삭제] 버튼을 둠. 누르면 줄을 눌러 여러 단어를 고르고 [고른 N개 삭제]로 한 번에 지움(취소 가능) (app_template.html → 빌드, 게시 전)
+
+## 2026. 12. 13. 18시 26분 32초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: button.bmbtn.sm
+- 위치: div.msi-table-scroll:nth-of-type(2) > table.msi-table.cover > tbody#coverBody > tr:nth-of-type(1) > td.d:nth-of-type(3) > button.bmbtn.sm
+- 메모: 북마크 버튼이 이 자리에 대신 있도록 만들어줘
+- 화면: 단어복습장.html · 1280×719
+- 상태: [x] 처리됨 — 가리고 외우기 표의 줄 끝 자리에 북마크 버튼을 넣음(켜면 노란 칸) (app_template.html → 빌드, 게시 전)
+
+## 2026. 12. 13. 18시 26분 54초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: button#btnDel
+- 위치: div.msi-page.app-root:nth-of-type(1) > div.win.msi-window > div#content > section#view-card > section#flashBox > button#btnDel
+- 메모: 북마크 버튼과 삭제 버튼이 플래시 카드 위에 위치하도록
+- 화면: 단어복습장.html · 1280×719
+- 상태: [x] 처리됨 — 단어 카드의 삭제·북마크 버튼을 카드 안에서 꺼내 카드 바로 위 오른쪽에 나란히 둠 (app_template.html → 빌드, 게시 전)
+
+## 2026. 12. 13. 18시 37분 37초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: div.toolbar:nth-of-type(1)
+- 위치: div.msi-page.app-root:nth-of-type(1) > div.win.msi-window > div#content > section#view-table > div.toolbar:nth-of-type(1)
+- 메모: 뜻 전체 가리기 버튼과 단어 삭제 버튼을 같은 한 행에 놔줘
+- 화면: 단어복습장.html · 1280×719
+- 상태: [x] 처리됨 — [뜻 전체 가리기]와 [단어 삭제]를 한 줄에 반반으로 둠. 삭제할 단어를 고르는 동안에는 그 줄이 [취소][고른 N개 삭제]로 바뀜 (app_template.html → 빌드, 게시 전)
+
+## 2026. 12. 13. 18시 41분 14초 · /%EC%98%88%EB%AC%B8%EA%B3%A0%EB%A5%B4%EA%B8%B0.html
+- 종류: 메모
+- 요소: div.chosen.kept:nth-of-type(3)
+- 위치: div#work > section#wordPane > div.body:nth-of-type(2) > div.chosen.kept:nth-of-type(3)
+- 메모: anki에 있는 예문 보여주는 카드 삭제
+- 화면: 예문고르기.html · 1280×719
+- 상태: [x] 처리됨 — 단어 칸의 "Anki에 있는 예문" 카드를 없앰(목록의 "기존 예문" 점 표시와 내보낼 때 기존 예문을 그대로 두는 동작은 그대로) (예문고르기.html)
+
+## 2026. 12. 13. 18시 41분 33초 · /%EC%98%88%EB%AC%B8%EA%B3%A0%EB%A5%B4%EA%B8%B0.html
+- 종류: 메모
+- 요소: div.pane-actions:nth-of-type(4)
+- 위치: div#work > section#wordPane > div.body:nth-of-type(2) > div.pane-actions:nth-of-type(4)
+- 메모: 삭제
+- 화면: 예문고르기.html · 1280×719
+- 상태: [x] 처리됨 — 뒤에 온 "이전 다음 버튼 삭제" 요청에 맞춰 [이전][다음] 버튼만 없앰. 선택 취소·건너뛰기·이 단어 삭제 버튼은 남김 (예문고르기.html)
+
+## 2026. 12. 13. 18시 41분 42초 · /%EC%98%88%EB%AC%B8%EA%B3%A0%EB%A5%B4%EA%B8%B0.html
+- 종류: 메모
+- 요소: div.keys:nth-of-type(5)  (글자: "·")
+- 위치: div#work > section#wordPane > div.body:nth-of-type(2) > div.keys:nth-of-type(5)
+- 메모: 삭제
+- 화면: 예문고르기.html · 1280×719
+- 상태: [x] 처리됨 — 단어 칸 아래 단축키 안내 줄을 없앰(단축키 자체는 그대로 동작) (예문고르기.html)
+
+## 2026. 12. 13. 18시 42분 2초 · /%EC%98%88%EB%AC%B8%EA%B3%A0%EB%A5%B4%EA%B8%B0.html
+- 종류: 메모
+- 요소: div.receipt.picked:nth-of-type(1)
+- 위치: div#work > section#wordPane > div.body:nth-of-type(2) > div.receipt.picked:nth-of-type(1)
+- 메모: 전에 고른 단어 보여주는 카드 삭제
+- 화면: 예문고르기.html · 1280×719
+- 상태: [x] 처리됨 — 단어 칸 위 "방금 고른 단어" 카드를 없앰(되돌리기는 Z 키로 계속 가능) (예문고르기.html)
+
+## 2026. 12. 13. 18시 43분 51초 · /%EC%98%88%EB%AC%B8%EA%B3%A0%EB%A5%B4%EA%B8%B0.html
+- 종류: 메모
+- 요소: div.pane-actions:nth-of-type(3)
+- 위치: div#work > section#wordPane > div.body:nth-of-type(2) > div.pane-actions:nth-of-type(3)
+- 메모: 이전 다음 버튼 삭제
+- 화면: 예문고르기.html · 1280×719
+- 상태: [x] 처리됨 — 단어 칸의 [이전][다음] 버튼을 없앰(←→ 키와 단어 목록으로 이동) (예문고르기.html)
+
+## 2026. 12. 13. 18시 44분 13초 · /%EC%98%88%EB%AC%B8%EA%B3%A0%EB%A5%B4%EA%B8%B0.html
+- 종류: 메모
+- 요소: summary  (글자: "단어 목록")
+- 위치: div#work > aside.side > details.fold.words-fold:nth-of-type(2) > summary
+- 메모: 디자인에 어울리는 다른 색 추천해줘
+- 화면: 예문고르기.html · 1280×719
+- 상태: [x] 처리됨 — 사용자 선택(오렌지 계열 ①): "단어 목록" 탭 색을 분홍에서 귤 #ffcf9e 로 (예문고르기.html)
+
+## 2026. 12. 13. 18시 44분 29초 · /%EC%98%88%EB%AC%B8%EA%B3%A0%EB%A5%B4%EA%B8%B0.html
+- 종류: 메모
+- 요소: summary  (글자: "AI 추천")
+- 위치: div#work > aside.side > details.fold:nth-of-type(3) > summary
+- 메모: 디자인에 어울리는 다른 색 추천해줘
+- 화면: 예문고르기.html · 1280×719
+- 상태: [x] 처리됨 — 사용자 선택: "AI 추천" 탭 색을 파랑에서 라임 #e3eeb0 으로 (예문고르기.html)
+
+## 2026. 12. 13. 19시 11분 56초 · /%EC%98%88%EB%AC%B8%EA%B3%A0%EB%A5%B4%EA%B8%B0.html
+- 종류: 메모
+- 요소: span#fileName  (글자: "노랭이.apkg › 노랭이::03.800점")
+- 위치: header.bar > span#fileName
+- 메모: 삭제
+- 화면: 예문고르기.html · 1280×719
+- 상태: [x] 처리됨 — 머리줄의 파일 이름 표시를 없앰 (예문고르기.html)
+
+## 2026. 12. 13. 19시 15분 45초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: div#content
+- 위치: div.msi-page.app-root:nth-of-type(1) > div.win.msi-window > div#content
+- 메모: 빈칸 채우기 아래에 pdf로 다운받기 카드 만들어줘. 누르면 a4 기준으로 4열의 표가 나오고, 영어 단어가 한 셀에 하나씩 있게 해. 1열과 3열에는 영어단어가 랜덤으로 있고, 2열과 4열에 내가 pdf 출력해서 직접 영어 단어 쓸 거야.
+- 화면: 단어복습장.html · 1280×719
+- 상태: [x] 처리됨 — 모드 선택의 빈칸 채우기 아래에 "PDF로 내려받기" 카드 추가. A4 세로 4열 표, 1·3열에 단어를 무작위로 한 칸에 하나씩, 2·4열은 빈칸(한 쪽 54단어, 넘으면 다음 쪽) (app_template.html → 빌드, 게시 전)
+

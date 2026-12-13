@@ -50,7 +50,6 @@ input::placeholder,textarea::placeholder{color:var(--ink-muted);opacity:1}
 /* 상단 바 */
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 24px;background:var(--paper);border-bottom:var(--b-base)}
 .bar h1{font-family:"메이플스토리","nexon-maplestory",var(--f-display);font-size:23px;font-weight:700;letter-spacing:0;margin:0 6px 0 0;line-height:1}
-.bar .file{font-size:14px;color:var(--ink-muted)}
 .bar .spacer{flex:1}
 .progress{font-size:14px;color:var(--ink-muted)}
 .progress b{font-family:var(--f-label);font-weight:400;color:var(--ink);font-size:15px}
@@ -119,7 +118,6 @@ input::placeholder,textarea::placeholder{color:var(--ink-muted);opacity:1}
 .cand .l{display:block;font-size:12px;color:var(--g-label);margin-top:3px}
 .empty{margin-top:24px;padding:26px;border:2px dashed rgba(75,59,107,.3);border-radius:14px;text-align:center;color:var(--ink-muted)}
 .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
-.keys{font-size:12px;color:var(--ink-muted);margin-top:14px;text-align:right}
 kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(--paper);border:var(--b-thin);border-radius:5px;padding:0 5px;box-shadow:2px 2px 0 rgba(75,59,107,.15)}
 
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--paper);border:var(--b-thin);padding:12px 20px;border-radius:11px;font-size:14px;transition:.2s;pointer-events:none;max-width:90vw;box-shadow:var(--sh-md)}
@@ -201,9 +199,9 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 
 /* 사이드 탭 */
 .fold[data-fold="deck"]>summary{background:var(--meal)}
-.fold[data-fold="ai"]>summary{background:var(--time)}
+.fold[data-fold="ai"]>summary{background:#e3eeb0}   /* 라임 — 화면의 다른 색과 겹치지 않게 고른 색 */
 .fold[data-fold="toeic"]>summary{background:var(--rules)}
-.fold[data-fold="words"]>summary{background:var(--sheet)}
+.fold[data-fold="words"]>summary{background:#ffcf9e}   /* 귤 — 단어 창의 분홍과 구분되게 고른 색 */
 .words-fold .words{background:var(--paper)}
 .words li button[aria-current="true"]{background:#fdf2fc;border-color:var(--sheet-ac)}
 .words li button:hover{background:var(--panel)}
@@ -258,7 +256,7 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 
 /* 안내·보조 글자 */
 .empty{background:var(--co3);color:var(--co3-ink);border:2px dashed rgba(53,107,128,.35)}
-.keys,.legend,.ai-prog,.bar .file,.progress{color:var(--footer)}
+.legend,.ai-prog,.progress{color:var(--footer)}
 .dbstate{color:var(--footer)}
 .toast{background:var(--ink)}
 
@@ -278,13 +276,6 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 .dempty{padding:14px;color:var(--footer)}
 .dp-actions{display:flex;justify-content:flex-end;margin-top:16px}
 .dot.kept{background:var(--co3);border-color:var(--co3-ink)}
-.chosen.kept{background:var(--co3);color:var(--ink)}
-.chosen.kept .src{color:var(--co3-ink)}
-.kept-ex{font-size:16px;line-height:1.6}
-.kept-ex b{background:linear-gradient(transparent 55%,var(--rules) 55%);padding:0 2px}
-.kept-tr{font-size:14px;color:var(--co3-ink);margin-top:4px}
-.kept-note{display:block;font-size:12px;color:var(--co3-ink);margin-top:8px}
-.chosen.kept .trlab{margin:0 0 4px}
 .chk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px;line-height:1.45;cursor:pointer}
 .chk input{width:auto!important;margin-top:3px;accent-color:var(--ink)}
 .chk em{font-style:normal;font-family:var(--f-label);font-size:11px;color:var(--footer)}
@@ -338,7 +329,6 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 .word-pane .word-text.long{font-size:34px}
 .word-pane .word-text.xlong{font-size:28px}
 .word-pane .meaning{margin-top:14px;font-size:18px}
-.word-pane .keys{text-align:left;line-height:2.1;margin-top:12px}
 .pane-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .pane-actions .grow{flex:1}
 .cands{display:flex;flex-direction:column;gap:18px;min-width:0}
@@ -355,16 +345,6 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 }
 
 /* 방금 고른 것: 넘어간 뒤에도 무엇을 골랐는지 보이고 바로 되돌릴 수 있게 */
-.receipt{border:var(--b-thin);border-radius:10px;padding:7px 8px 8px 12px;margin-bottom:16px;background:var(--co2);font-size:13px;line-height:1.45}
-.receipt.skipped{background:var(--co1)}
-.receipt .r-top{display:flex;align-items:center;gap:8px;min-height:30px}
-.receipt .r-lab{font-family:var(--f-head);font-weight:700;font-size:12px}
-.receipt .r-go{border:0;background:none;padding:2px 0;font-family:var(--f-display);font-weight:800;font-size:15px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.receipt .r-undo{margin-left:auto;height:30px;display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:0 10px}
-.receipt .r-undo:active{transform:translate(2px,2px)}
-.receipt .r-sent{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.receipt .r-tr{display:block;font-size:12px;color:var(--co2-ink)}
-.receipt.skipped .r-what{color:var(--co1-ink)}
 
 /* 후보: 왼쪽 번호 칸(1~9 키) */
 .cand{display:flex;align-items:flex-start;gap:12px}
@@ -377,7 +357,6 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 .aibox .ai-head .again{padding:4px 12px;min-height:30px}
 .aibox .skel{height:76px;border:2px dashed var(--grid);border-radius:10px;background:var(--panel)}
 .aibox .more-ai{align-self:flex-start;margin:2px 0}
-.word-pane .keys span{white-space:nowrap}
 
 /* 대본 문장: 접는 한 상자 안에 작품별 묶음 */
 .srcbox{border:var(--b-base);border-radius:14px;background:var(--paper);box-shadow:var(--sh-md);overflow:hidden}
@@ -416,7 +395,6 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 
 <header class="bar">
   <h1>예문 고르기</h1>
-  <span class="file" id="fileName"></span>
   <span class="spacer"></span>
   <span class="progress" id="progress" hidden></span>
   <label class="chk" id="autoSendWrap" style="margin-top:0;align-items:center" hidden><input type="checkbox" id="autoSend"><span>고르면 바로 보내기</span></label>
@@ -1534,7 +1512,6 @@ function showDeckPicker(){
   file = null; ++scanToken;
   $("work").hidden = true; $("start").hidden = false;
   ["progress","btnNew","btnSend","btnExport"].forEach(id => $(id).hidden = true);
-  $("fileName").textContent = pkg.name;
   $("drop").hidden = true; $("deckPick").hidden = false; $("dbState").textContent = "";
   $("deckPickName").textContent = pkg.name.toUpperCase();
   const root = deckTreeData(), ul = $("deckTree");
@@ -1586,11 +1563,9 @@ function showWork(){
   $("start").hidden = true; $("work").hidden = false; $("deckPick").hidden = true; $("drop").hidden = false;
   ["progress","autoSendWrap","btnNew","btnSend","btnExport"].forEach(id => $(id).hidden = false);
   $("addRow").hidden = !file.manual;
-  $("fileName").textContent = file.name;
 }
 
 /* ============ 화면 ============ */
-const safeHtml = h => stripSound(h).replace(/<\s*(script|style|iframe)[\s\S]*?<\/\s*\1\s*>/gi,"").replace(/\son\w+="[^"]*"/gi,"");
 const backStatus = k => (file.words[k].existing && file.words[k].existing.ex) ? "kept" : (hasAny(k) ? "pending" : "none");
 const hasAny = k => !pools[k].scanned || pools[k].total > 0 || pools[k].toeic.length > 0;
 function meaningParts(k){
@@ -1789,23 +1764,11 @@ function undoLast(){
   state[k] = prev; cur = k; save(); renderList(); renderPanel(); window.scrollTo({top:0});
   toast(`'${file.words[k].word}' 되돌렸어요.`);
 }
-const plainText = h => { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").trim(); };
-function receiptHtml(){
-  const a = lastAction; if (!a || a.k === cur || !file.words[a.k]) return "";
-  const s = state[a.k];
-  if (s.status !== "picked" && s.status !== "skipped") return "";
-  const tr = s.translating ? '<span class="spin">◌</span> 해석 중' : (String(s.translation||"").trim() ? "해석 ✓" : "해석 없음");
-  const body = s.status === "skipped"
-    ? `<span class="r-what">건너뛰었어요</span>`
-    : `<span class="r-what r-sent">${esc(plainText(s.sentHtml))}</span><span class="r-tr">${esc(s.label || "")} · ${tr}</span>`;
-  return `<div class="receipt ${s.status}"><div class="r-top"><span class="r-lab">방금</span><button class="r-go" id="rGo" title="이 단어로 가기">${esc(file.words[a.k].word)}</button><button class="mini r-undo" id="undo">되돌리기 <kbd>Z</kbd></button></div>${body}</div>`;
-}
 
 /* ---- 왼쪽(넓은 화면에선 가운데) 단어 칸: 단어 · 뜻 · 고른 예문 · 이동 ---- */
 function paneHtml(){
   const w = file.words[cur], s = state[cur], len = w.word.length;
   let h = `<div class="win"><i></i><i></i><i></i><span class="pos-n">${cur+1} / ${file.words.length}</span></div><div class="body">`;
-  h += receiptHtml();
   h += `<div class="word-text${len > 14 ? " xlong" : len > 11 ? " long" : ""}"></div><div class="meaning">${meaningHtml(cur)}</div>`;
   if (s.status==="picked"){
     h += `<div class="chosen">${s.sentHtml}<span class="src">${esc(s.label)}</span>
@@ -1813,20 +1776,13 @@ function paneHtml(){
       <textarea id="trBox" placeholder="${apiKey()?"해석을 입력하거나 AI 해석을 기다리세요":"해석을 직접 입력할 수 있어요"}">${esc(s.translation||"")}</textarea></div>`;
   } else if (s.status==="skipped"){
     h += `<div class="chosen skip">건너뛴 단어예요. 예문 칸은 비워서 내보내요.</div>`;
-  } else if (s.status==="kept"){
-    const ex = w.existing || {};
-    h += `<div class="chosen kept"><span class="trlab">Anki에 있는 예문</span><div class="kept-ex">${safeHtml(ex.ex)}</div>${ex.tr ? `<div class="kept-tr">${safeHtml(ex.tr)}</div>` : ""}${ex.src ? `<span class="src">${esc(htmlText(ex.src))}</span>` : ""}<span class="kept-note">새 예문을 고르면 바뀌고, 고르지 않으면 그대로 둬요.</span></div>`;
   }
   const canSkip = hasAny(cur) && s.status!=="skipped" && s.status!=="kept";
   h += `<div class="pane-actions">
-      <button class="btn" id="prev" ${cur===0?"disabled":""}>이전</button>
-      <button class="btn" id="next" ${cur===file.words.length-1?"disabled":""}>다음</button>
-      <span class="grow"></span>
       ${(s.status==="picked"||s.status==="skipped") ? `<button class="btn" id="reset">${w.existing && w.existing.ex ? "기존 예문으로 되돌리기" : "선택 취소"}</button>` : ""}
       ${canSkip ? `<button class="btn" id="skip">이 단어 건너뛰기</button>` : ""}
       ${file.manual ? `<button class="btn" id="removeWord">이 단어 삭제</button>` : ""}
     </div>
-    <div class="keys"><span><kbd>1</kbd>~<kbd>9</kbd> 고르기</span> · <span><kbd>S</kbd> 건너뛰기</span> · <span><kbd>Z</kbd> 되돌리기</span> · <span><kbd>←</kbd><kbd>→</kbd> 이전·다음</span></div>
     </div>`;
   return h;
 }
@@ -1902,8 +1858,6 @@ function renderPanel(){
   panel.querySelectorAll(".cand[data-g]").forEach(b => b.onclick = () => { const k = cur; remember(k); pickGen(k, +b.dataset.g); afterChoice(); sendOne(k); });
   if ($("genOne")) $("genOne").onclick = () => { if (!apiKey()){ toast("먼저 Upstage API 키를 입력하세요."); return; } runGen(cur); };
   panel.querySelectorAll(".more").forEach(b => b.onclick = () => { p.offset[b.dataset.ser] = (p.offset[b.dataset.ser] || 0) + PER_SERIES; renderPanel(); });
-  if ($("prev")) $("prev").onclick = () => go(-1);
-  if ($("next")) $("next").onclick = () => go(1);
   if ($("skip")) $("skip").onclick = skipNow;
   if ($("aiSkip")) $("aiSkip").onclick = skipNow;
   if ($("removeWord")) $("removeWord").onclick = removeWord;
@@ -1913,8 +1867,6 @@ function renderPanel(){
   if ($("trBox")) $("trBox").oninput = e => { state[cur].translation = e.target.value; save(); };
   if ($("reTr")) $("reTr").onclick = () => translateOne(cur);
   if ($("fillOne")) $("fillOne").onclick = () => fillMeanings(true);
-  if ($("undo")) $("undo").onclick = undoLast;
-  if ($("rGo")) $("rGo").onclick = () => { if (lastAction) go(lastAction.k - cur); };
   const sb = $("srcBox");
   if (sb) sb.addEventListener("toggle", () => { p.srcOpen = sb.open; numberCands(); });
 
@@ -2112,7 +2064,7 @@ $("btnAddWord").onclick = addWord;
 ["newWord","newMeaning"].forEach(id => $(id).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) addWord(); });
 try { $("autoSend").checked = localStorage.getItem("anki-example-picker:autosend") === "1"; } catch(e){}
 $("autoSend").onchange = e => { try{ localStorage.setItem("anki-example-picker:autosend", e.target.checked ? "1" : "0"); }catch(_){} };
-function backToStart(){ ++scanToken; file = null; pkg = null; $("work").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; ["progress","autoSendWrap","btnNew","btnSend","btnExport"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; }
+function backToStart(){ ++scanToken; file = null; pkg = null; $("work").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; ["progress","autoSendWrap","btnNew","btnSend","btnExport"].forEach(id=>$(id).hidden=true); }
 $("btnNew").onclick = backToStart;
 $("btnOtherFile").onclick = backToStart;
 $("btnDeckAgain").onclick = () => { if (pkg) showDeckPicker(); };
