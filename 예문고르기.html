@@ -1255,19 +1255,19 @@ ${list.join("\n")}
 - 그 작품에 실제로 나오는 인물·사건·장면만 쓴다. 지어낸 사건이나, 인물 이름만 바꿔 넣은 일반 문장은 안 된다.
 - 예문은 한 문장, 12~22 단어로 쓴다.
 - translation 은 자연스러운 한국어 해석이다. 이 단어는 단어장 뜻을 살려 옮긴다.
-
-${CONTEXT_RULE}
+- 등장인물 이름, 지명, 고유한 용어는 그 작품의 한국어판(번역서·자막)에서 쓰는 표기를 따른다 (예: 해리포터의 Hermione→헤르미온느, Muggle→머글, 스타워즈의 the Force→포스).
+- 해석 안의 대사 인용은 작은따옴표(')로 쓰고 큰따옴표(")는 쓰지 않는다.
 
 출력 (JSON만):
-{"items":[{"sentence":"...","work":"해리포터 1권","sense":"...","translation":"..."}]}`;
+{"items":[{"sentence":"...","work":"...","sense":"...","translation":"..."}]}`;
   try{
     const r = await callAI(prompt, 1500, SCHEMA_GEN);
     const items = (Array.isArray(r.items) ? r.items : []).filter(x => {
-      if (!x || typeof x.sentence !== "string" || !works.includes(x.work)) return false;
+      if (!x || typeof x.sentence !== "string" || typeof x.work !== "string" || !works.includes(x.work.trim())) return false;
       if (!p.re) return false;
       p.re.lastIndex = 0;                                   // 전역 플래그일 수 있어서 처음부터 검사
       return p.re.test(deaccent(x.sentence).toLowerCase());
-    }).map(x => ({s: x.sentence.trim(), work: x.work, sense: String(x.sense||""), tr: String(x.translation||"")}));
+    }).slice(0, 5).map(x => ({s: x.sentence.trim(), work: x.work.trim(), sense: String(x.sense||""), tr: String(x.translation||"")}));
     state[k].gen = {items};
   }catch(e){
     state[k].gen = {items: [], error: e.message};
@@ -1661,7 +1661,7 @@ function genSection(k){
   } else {
     head += `<button class="again" id="genOne">다시 생성</button>`;
     body = gen.items.length
-      ? gen.items.map((it, n) => { const on = s.status==="picked" && s.genPick===n; return `<button class="cand gcand" data-g="${n}" data-key="gen:${n}" aria-pressed="${on}"><span class="num" aria-hidden="true"></span><span class="cb"><span class="s">${highlightText(it.s, p.re)}</span><span class="tr">${esc(it.tr)}</span><span class="l">${esc(it.work)}<span class="sense">${esc(it.sense)}</span>${on ? GOT : ""}</span></span></button>`; }).join("")
+      ? gen.items.map((it, n) => { const on = s.status==="picked" && s.genPick===n; return `<button class="cand gcand" data-g="${n}" data-key="gen:${n}" aria-pressed="${on}"><span class="num" aria-hidden="true"></span><span class="cb"><span class="s">${highlightText(it.s, p.re)}</span><span class="tr">${esc(it.tr)}</span><span class="l">${esc(it.work)} · AI 생성<span class="sense">${esc(it.sense)}</span>${on ? GOT : ""}</span></span></button>`; }).join("")
       : `<div class="note">맞는 예문을 짓지 못했어요. 다시 생성을 눌러 보세요.</div>`;
   }
   return `<div class="aibox gbox">${head}</div><div class="ai-body">${body}</div></div>`;
@@ -1895,7 +1895,7 @@ function fillAllToeic(){
   const targets = file.words.map((_,k)=>k).filter(k => pools[k].toeic.length && state[k].status !== "picked" && state[k].status !== "kept");
   const picked = file.words.map((_,k)=>k).filter(k => pools[k].toeic.length && state[k].status === "picked" && state[k].toeic === undefined);
   let over = false;
-  if (picked.length) over = confirm(`이미 대본 예문을 고른 단어가 ${picked.length}개 있어요. 이 단어들도 노랭이 예문으로 바꿀까요?\n(취소를 누르면 고른 예문은 그대로 두고 나머지만 채워요.)`);
+  if (picked.length) over = confirm(`이미 예문을 고른 단어가 ${picked.length}개 있어요. 이 단어들도 노랭이 예문으로 바꿀까요?\n(취소를 누르면 고른 예문은 그대로 두고 나머지만 채워요.)`);
   const list = over ? targets.concat(picked) : targets;
   list.forEach(k => pickToeic(k, pools[k].toeic[0]));
   save(); renderList(); renderPanel();
