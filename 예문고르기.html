@@ -229,6 +229,12 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 .aibox:not(.tbox) .ai-head .again{border-color:var(--ink);color:var(--ink);background:var(--paper)}
 .aibox:not(.tbox) .cand .sense{background:var(--time);color:var(--time-ink)}
 .aibox .note{color:var(--co3-ink)}
+/* 대본 기반 예문 생성 상자 (연두): 파랑 AI·노랑 노랭이와 구별 */
+.aibox.gbox .ai-head{background:var(--co2);color:var(--co2-ink);border-bottom:var(--b-base)}
+.aibox.gbox .ai-head .again{border-color:var(--co2-ink);color:var(--co2-ink);background:var(--paper)}
+.aibox.gbox .cand .sense{background:var(--co2);color:var(--co2-ink)}
+.gbox .cand .l{color:var(--co2-ink)}
+.gbox .note{color:var(--co2-ink)}
 
 /* 대본 예문 목록: 추천 상자보다 조용하게, 작품 색은 점으로만 */
 .group{background:var(--paper)}
@@ -1268,6 +1274,7 @@ ${CONTEXT_RULE}
   }finally{
     genBusy.delete(k);                                      // 어떤 경우에도 풀어 준다
   }
+  delete state[k].genPick;                                  // 새 목록이 오면 고른 번호만 지운다 (고른 예문은 그대로)
   save();
   if (k===cur) renderPanel();
 }
@@ -1638,6 +1645,32 @@ function aiSection(k){
   return `<div class="${cls}"><div class="ai-head" data-key="h:ai">★ 뜻에 맞는 예문 (AI)${extraHead}</div><div class="ai-body">${body}</div></div>`;
 }
 
+/* 대본 기반 예문 생성 상자: 버튼을 눌렀을 때만 만든다. 결과는 단어마다 state[k].gen 에 남는다 */
+function genSection(k){
+  const s = state[k], p = pools[k], gen = s.gen;
+  let head = `<div class="ai-head" data-key="h:gen">대본 기반 예문 생성`;
+  let body = "";
+  if (genBusy.has(k)){
+    body = `<div class="note"><span class="spin">◌</span> 작품 내용에 맞는 예문을 짓는 중…</div>`;
+  } else if (!gen){
+    body = apiKey()
+      ? `<div class="note">AI가 작품 줄거리에 맞춰 이 단어가 쓰인 문장을 새로 지어줘요. 실제 대본 문장은 아니에요.<br><button class="btn primary" id="genOne">예문 생성</button></div>`
+      : `<div class="note">왼쪽에 Upstage API 키를 넣으면 작품 줄거리에 맞춰 이 단어가 쓰인 문장을 AI가 새로 지어줘요.</div>`;
+  } else if (gen.error){
+    body = `<div class="note">${esc(gen.error)}<br><button class="btn" id="genOne">다시 시도</button></div>`;
+  } else {
+    head += `<button class="again" id="genOne">다시 생성</button>`;
+    body = gen.items.length
+      ? gen.items.map((it, n) => { const on = s.status==="picked" && s.genPick===n; return `<button class="cand gcand" data-g="${n}" data-key="gen:${n}" aria-pressed="${on}"><span class="num" aria-hidden="true"></span><span class="cb"><span class="s">${highlightText(it.s, p.re)}</span><span class="tr">${esc(it.tr)}</span><span class="l">${esc(it.work)}<span class="sense">${esc(it.sense)}</span>${on ? GOT : ""}</span></span></button>`; }).join("")
+      : `<div class="note">맞는 예문을 짓지 못했어요. 다시 생성을 눌러 보세요.</div>`;
+  }
+  return `<div class="aibox gbox">${head}</div><div class="ai-body">${body}</div></div>`;
+}
+function pickGen(k, n){
+  const prev = state[k], it = prev.gen.items[n];
+  state[k] = {status:"picked", genPick:n, sentHtml: highlightText(it.s, pools[k].re), label: it.work + " · AI 생성", translation: it.tr, ai: prev.ai, gen: prev.gen};
+}
+
 function toeicSection(k){
   const p = pools[k], s = state[k];
   if (!p.toeic.length) return "";
@@ -1718,7 +1751,7 @@ function paneHtml(){
   h += `<div class="word-text${len > 14 ? " xlong" : len > 11 ? " long" : ""}"></div><div class="meaning">${meaningHtml(cur)}</div>`;
   if (s.status==="picked"){
     h += `<div class="chosen">${s.sentHtml}<span class="src">${esc(s.label)}</span>
-      <span class="trlab">예문 해석 ${s.translating?'<span class="spin">◌</span>':(apiKey() && s.toeic===undefined ?'<button class="mini retr" id="reTr">다시 해석</button>':"")}</span>
+      <span class="trlab">예문 해석 ${s.translating?'<span class="spin">◌</span>':(apiKey() && s.idx!==undefined ?'<button class="mini retr" id="reTr">다시 해석</button>':"")}</span>
       <textarea id="trBox" placeholder="${apiKey()?"해석을 입력하거나 AI 해석을 기다리세요":"해석을 직접 입력할 수 있어요"}">${esc(s.translation||"")}</textarea></div>`;
   } else if (s.status==="skipped"){
     h += `<div class="chosen skip">건너뛴 단어예요. 예문 칸은 비워서 내보내요.</div>`;
@@ -1742,7 +1775,7 @@ function paneHtml(){
 
 /* ---- 후보 칸: 키가 있으면 AI 추천이 맨 위, 없으면 노랭이가 위 ---- */
 function candsHtml(){
-  const p = pools[cur], ai = aiSection(cur), toeic = toeicSection(cur);
+  const p = pools[cur], ai = aiSection(cur) + genSection(cur), toeic = toeicSection(cur);
   let h = apiKey() ? ai + toeic : toeic + ai;
   if (!p.total){
     h += `<div class="empty" data-key="empty">대본에서 이 단어가 쓰인 문장을 찾지 못했어요.<br>예문 칸은 비워서 내보내요.</div>`;
@@ -1808,6 +1841,8 @@ function renderPanel(){
   const skipNow = () => { remember(cur); state[cur] = {status:"skipped", ai: s.ai, gen: s.gen}; afterChoice(); };
   panel.querySelectorAll(".cand[data-i]").forEach(b => b.onclick = () => pick(+b.dataset.i));
   panel.querySelectorAll(".cand[data-t]").forEach(b => b.onclick = () => { const k = cur; remember(k); pickToeic(k, +b.dataset.t); afterChoice(); sendOne(k); });
+  panel.querySelectorAll(".cand[data-g]").forEach(b => b.onclick = () => { const k = cur; remember(k); pickGen(k, +b.dataset.g); afterChoice(); sendOne(k); });
+  if ($("genOne")) $("genOne").onclick = () => { if (!apiKey()){ toast("먼저 Upstage API 키를 입력하세요."); return; } runGen(cur); };
   panel.querySelectorAll(".more").forEach(b => b.onclick = () => { p.offset[b.dataset.ser] = (p.offset[b.dataset.ser] || 0) + PER_SERIES; renderPanel(); });
   if ($("prev")) $("prev").onclick = () => go(-1);
   if ($("next")) $("next").onclick = () => go(1);
