@@ -1365,10 +1365,12 @@ async function importPastedText(text){
     return;
   }
   const dated = datedFolderName(text);
-  if (dated){                                               // 폴더가 적혀 있으면 묻지 않고 그 폴더의 단어장(오늘 날짜 이름)에 바로 저장
+  if (dated){                                               // 예문고르기가 보낸 것: 폴더를 고르게 하고, 같은 이름의 단어장이 있으면 거기에 합친다
     const deckName = ankiDeckName(text) || '붙여넣은 단어장';
-    await saveToDatedFolder(dated, deckName, words);
-    notice('저장했어요', `"${dated}" 폴더의 "${deckName}"에 단어 ${words.length}개를 넣었어요.`);
+    askSendFolder({title: `단어 ${words.length}개를 찾았어요`, suggested: dated, onPick: async folder => {
+      await saveToFolder(folder, deckName, words);
+      notice('저장했어요', `"${folder.name}" 폴더의 "${deckName}"에 단어 ${words.length}개를 넣었어요.`);
+    }});
     return;
   }
   let {options, byId} = await folderChoices();
@@ -1391,10 +1393,31 @@ async function importPastedText(text){
     }
   });
 }
-/* 맨 위 폴더 folderName(없으면 만듦)의 단어장 deckName(없으면 만듦)에 넣는다. 이미 있는 단어는 새 내용으로 바꾼다 */
-async function saveToDatedFolder(folderName, deckName, words){
-  let folder = (await Store.allFolders()).find(f => !f.parentId && f.name === folderName);
-  if (!folder) folder = await Store.folderById(await Store.addFolder(folderName, null));
+/* 예문고르기에서 온 단어를 넣을 폴더: 마지막에 고른 폴더를 기억해 두고 다음에 먼저 골라 둔다 */
+const SEND_FOLDER_KEY = 'voca_send_folder';
+async function sendFolder(){                                // 기억해 둔 폴더(지워졌으면 null)
+  let id = ''; try { id = localStorage.getItem(SEND_FOLDER_KEY) || ''; } catch (e) {}
+  return (id && (await Store.allFolders()).find(f => String(f.id) === id)) || null;
+}
+/* 폴더를 고르게 한다. suggested: 보낸 쪽이 적어 준 맨 위 폴더 이름("매일 조금씩!") — 아직 없으면 '새 폴더'로 목록에 넣는다 */
+async function askSendFolder({title, suggested, onPick}){
+  const {options, byId} = await folderChoices();
+  const named = (await Store.allFolders()).find(f => !f.parentId && f.name === suggested);
+  if (!named) options.unshift({value: 'new', label: suggested + ' (새 폴더)'});
+  const last = await sendFolder();
+  openDialog({
+    title, noInput: true, confirm: true, okLabel: '저장',
+    select: {label: '저장할 폴더', options, value: last ? String(last.id) : named ? String(named.id) : 'new'},
+    onOk: async (_, fid) => {
+      const folder = fid === 'new' ? await Store.folderById(await Store.addFolder(suggested, null)) : byId.get(Number(fid));
+      if (!folder) return;
+      try { localStorage.setItem(SEND_FOLDER_KEY, String(folder.id)); } catch (e) {}
+      await onPick(folder);
+    }
+  });
+}
+/* folder 의 단어장 deckName(없으면 만듦)에 넣는다. 이미 있는 단어는 새 내용으로 바꾼다 */
+async function saveToFolder(folder, deckName, words){
   const deck = (await Store.decksOf(folder.id)).find(d => d.name === deckName);
   if (!deck) await Store.addDeck(folder.id, deckName, words);
   else {
@@ -1402,7 +1425,26 @@ async function saveToDatedFolder(folderName, deckName, words){
     words.forEach(w => { const i = merged.findIndex(x => x.word === w.word); if (i >= 0) merged[i] = w; else merged.push(w); });
     await backend.putDeck({...deck, words: merged});
   }
+  expandPath(folder.id);
   await openBrowse(folder);
+}
+/* '고르면 바로 보내기'로 온 단어 하나: 처음에만 폴더를 묻고, 그 뒤로는 기억한 폴더에 바로 넣는다. 알림의 '폴더 바꾸기'로 옮길 수 있다 */
+async function addSentWord(a){
+  const put = async folder => {
+    await saveToFolder(folder, a.deck, [a.word]);
+    openDialog({title: '저장했어요', message: `"${folder.name}" 폴더의 "${a.deck}"에 ${a.word.word}을(를) 넣었어요.`, noInput: true, okLabel: '확인',
+      extra: {label: '폴더 바꾸기', fn: () => askSendFolder({title: `${a.word.word}을(를) 어디에 넣을까요?`, suggested: a.folder, onPick: async to => {
+        if (to.id !== folder.id){                           // 방금 넣은 곳에서는 뺀다(비게 된 단어장은 지움)
+          const deck = (await Store.decksOf(folder.id)).find(d => d.name === a.deck);
+          const rest = deck ? deck.words.filter(x => x.word !== a.word.word) : [];
+          if (deck){ if (rest.length) await backend.putDeck({...deck, words: rest}); else await Store.deleteDeck(deck.id); }
+        }
+        await put(to);
+      }})}});
+  };
+  const last = await sendFolder();
+  if (last) await put(last);
+  else await askSendFolder({title: `${a.word.word}을(를) 어디에 넣을까요?`, suggested: a.folder, onPick: put});
 }
 /* 예문고르기의 "고르면 바로 보내기": 주소 #add= 뒤에 단어 하나가 실려 온다 */
 function decodeAddHash(hash){
@@ -1418,10 +1460,7 @@ async function importFromHash(){
   else if (location.hash.startsWith('#add=')){
     const a = decodeAddHash(location.hash);
     if (!a) notice('단어를 받지 못했어요', '주소로 온 내용을 읽지 못했어요. 예문고르기의 "단어복습장으로 보내기"로 다시 보내 주세요.');
-    else {
-      await saveToDatedFolder(a.folder, a.deck, [a.word]);
-      notice('저장했어요', `"${a.folder}" 폴더의 "${a.deck}"에 ${a.word.word}을(를) 넣었어요.`);
-    }
+    else await addSentWord(a);
   } else return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
 }

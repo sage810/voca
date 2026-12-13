@@ -2047,7 +2047,7 @@ async function sendToReview(){
   const ex = buildExportText();
   if (!ex) return;
   let text = ex.text;
-  /* 단어복습장이 묻지 않고 "매일 조금씩!" 폴더의 오늘 날짜 단어장(예: 2026.12.13)에 넣도록 머리줄에 적는다 */
+  /* 머리줄에 폴더("매일 조금씩!")와 오늘 날짜 단어장(예: 2026.12.13)을 적는다. 단어복습장은 이 폴더를 먼저 골라 둔 채로 어느 폴더에 넣을지 묻는다 */
   text = text.replace(/^#deck:.*\n/m, "").replace(/^#separator:tab\n/, `#separator:tab\n#folder:${DAILY_FOLDER}\n#deck:${today()}\n`);
   if (!(await copyText(text))){ toast("복사하지 못했어요. 'Anki 파일 내려받기'로 받아서 가져오기 해 주세요."); return; }
   const tab = window.open(REVIEW_URL + "#import", "_blank");     // 복사가 끝난 뒤 열기(새 탭이 포커스를 가져가면 복사가 막힘)
