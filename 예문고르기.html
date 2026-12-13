@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
 <style>
 /* 폰트: 주소가 바뀌었으면 여기만 고치면 됨 (없으면 아래 대체 글꼴로 표시) */
-@font-face{font-family:"CookieRun";src:url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/CookieRunOTF-Bold00.woff") format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:"CookieRun";src:url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/CookieRun-Regular.woff") format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:"NEXON Lv2 Gothic";src:url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/NEXON%20Lv2%20Gothic%20Bold.woff") format("woff");font-weight:700;font-display:swap}
 
 :root{
   --ink:#4b3b6b; --ink-muted:#6b5b93; --ink-soft:#b3a8cc; --lav:#d6c4f5;
@@ -95,7 +96,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-muted);opacity:1}
 .body{padding:28px 30px 26px}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .word-text{font-family:var(--f-display);font-weight:800;letter-spacing:-1px;font-size:46px;line-height:1.1;margin:12px 0 0 2px;word-break:break-word}
-.meaning{background:var(--panel);border:var(--b-thin);border-radius:11px;padding:14px 18px;margin-top:20px;font-family:var(--f-head);font-weight:700;font-size:20px}
+.meaning{background:var(--panel);border:var(--b-thin);border-radius:11px;padding:14px 18px;margin-top:20px;font-family:"NEXON Lv2 Gothic",var(--f-head);font-weight:700;font-size:20px}
 .nav{display:flex;gap:8px}
 .chosen{margin-top:14px;border:var(--b-thin);border-radius:11px;padding:12px 18px;background:#f1fbf7;box-shadow:var(--sh-sm)}
 .chosen .src{display:block;font-size:13px;color:#3d7f6c;margin-top:4px}
@@ -137,6 +138,7 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 .pos-adv{background:#fbe6a2;color:#6e5a22}.pos-prep{background:#f7bfb2;color:#733a2e}.pos-conj{background:#eec6ea;color:#7b3f74}
 .pos-idiom{background:#fffdf7;color:#4b3b6b;box-shadow:inset 0 0 0 1.5px #4b3b6b}
 .meaning .ml{display:block;line-height:1.9}
+.meaning .pos{font-family:var(--f-head)}
 .aibox{margin-top:22px;border:var(--b-base);border-radius:14px;overflow:hidden;box-shadow:var(--sh-md);background:var(--paper)}
 .aibox .ai-head{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--ink);color:var(--paper);font-family:var(--f-head);font-weight:700;font-size:15px}
 .aibox .ai-head .again{margin-left:auto;border:2px solid var(--paper);background:transparent;color:var(--paper);border-radius:9px;padding:1px 10px;font-size:12px;font-family:var(--f-head);font-weight:700}
@@ -400,6 +402,7 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 </style>
 <script src="sentences.js"></script>
 <script src="toeic.js"></script>
+<script src="upstage-key.local.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#panel">후보 문장으로 건너뛰기</a>
@@ -409,6 +412,7 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
   <span class="file" id="fileName"></span>
   <span class="spacer"></span>
   <span class="progress" id="progress" hidden></span>
+  <label class="chk" id="autoSendWrap" style="margin-top:0;align-items:center" hidden><input type="checkbox" id="autoSend"><span>고르면 바로 보내기</span></label>
   <button class="btn" id="btnNew" hidden>다른 파일 열기</button>
   <button class="btn primary" id="btnSend" hidden>단어복습장으로 보내기</button>
   <button class="btn" id="btnExport" hidden>Anki 파일 내려받기</button>
@@ -423,6 +427,7 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
     <h2>단어장 txt 파일을 올려주세요</h2>
     <p>Anki 덱 패키지(.apkg)나 내보낸 txt 파일을 끌어다 놓거나 직접 선택하세요.</p>
     <button class="btn primary" id="btnPick">파일 선택</button>
+    <button class="btn" id="btnManual">직접 단어 추가하기</button>
     <input type="file" id="fileInput" accept=".apkg,.txt,.tsv,.csv" hidden>
     </div>
   </div>
@@ -454,6 +459,11 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
     </details>
     <details class="fold words-fold" data-fold="words" open>
       <summary>단어 목록 <span class="sum-n" id="wordCount"></span></summary>
+      <div class="fold-body" id="addRow" hidden>
+        <div class="row"><label for="newWord">단어</label><input id="newWord" autocomplete="off"></div>
+        <div class="row"><label for="newMeaning">뜻</label><input id="newMeaning" autocomplete="off" placeholder="비우면 AI가 채워요"></div>
+        <button class="btn primary wide sm" id="btnAddWord">단어 추가</button>
+      </div>
       <ul class="words" id="wordList"></ul>
       <div class="legend">
         <span><i class="dot picked"></i>선택함</span>
@@ -1248,7 +1258,8 @@ function parseFile(name, text){
 }
 function storeKey(){ return "anki-example-picker:" + file.name; }
 function save(){
-  try { localStorage.setItem(storeKey(), JSON.stringify({state, cur, deck:$("deck").value, notetype:$("notetype").value})); } catch(e){}
+  const words = file.manual ? file.words.map(w => ({word: w.word, meaning: w.meaning})) : undefined;   // 직접 추가한 단어는 목록도 함께 저장
+  try { localStorage.setItem(storeKey(), JSON.stringify({state, cur, deck:$("deck").value, notetype:$("notetype").value, words})); } catch(e){}
 }
 function loadSaved(){ try { const v = localStorage.getItem(storeKey()); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
 
@@ -1265,6 +1276,66 @@ function openFile(f){
     startWork(parsed, deckFromName(f.name), DEFAULT_NOTETYPE);
   };
   reader.readAsText(f, "utf-8");
+}
+
+/* ============ 직접 단어 추가 ============
+   파일 없이 단어를 하나씩 적어 넣는다. 목록은 날짜별로 따로 저장돼서 날이 바뀌면 빈 목록으로 시작한다. */
+const MANUAL_DECK = "직접 추가한 단어";
+const today = () => { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`; };
+function startManual(){
+  const name = "직접 입력 " + today();
+  let words = [];
+  try { const v = JSON.parse(localStorage.getItem("anki-example-picker:" + name) || "null"); if (v && Array.isArray(v.words)) words = v.words; } catch(e){}
+  pkg = null;
+  startWork({name, manual:true, words}, MANUAL_DECK, DEFAULT_NOTETYPE);
+}
+/* 뜻을 비워 두고 추가했을 때: 자주 쓰이는 뜻을 AI가 채운다 */
+const SCHEMA_MEANING = {name:"word_meaning", strict:true, schema:{type:"object", additionalProperties:false, required:["meaning"], properties:{meaning: SCHEMA_PICK.schema.properties.meaning}}};
+async function lookupMeaning(word){
+  const r = await callAI(
+`단어: ${word}
+
+이 영어 단어(또는 표현)가 일상생활, 토익, 토플에서 가장 자주 쓰이는 뜻을 한국어로 써라.
+- 자주 쓰이는 뜻만 1~3개. 드물게 쓰이는 뜻, 전문 용어, 옛말은 넣지 않는다.
+- 단어장에 적는 짧은 뜻으로 쓴다 (예: 동사 '노력하다, 애쓰다', 명사 '수확'). 설명 문장은 쓰지 않는다.
+- 품사는 명사, 동사, 형용사, 부사, 전치사, 접속사, 숙어 중 하나다. 여러 단어로 된 표현은 숙어다. 같은 품사의 뜻은 쉼표로 이어 한 덩어리로 둔다.
+- 영어에 없는 단어(오타 등)이면 meaning 을 빈 배열로 둔다.
+
+출력 (JSON만): {"meaning":[{"pos":"동사","text":"노력하다, 애쓰다"}]}`, 300, SCHEMA_MEANING);
+  return (Array.isArray(r.meaning) ? r.meaning : []).map(p => String((p && p.text) || "").replace(/\s+/g," ").trim()).filter(Boolean).join(", ");
+}
+async function addWord(){
+  const word = $("newWord").value.trim().replace(/\s+/g," ");
+  let meaning = $("newMeaning").value.trim().replace(/\s+/g," ");
+  if (!word){ toast("단어를 적어 주세요."); return; }
+  if (pools.length !== file.words.length || $("btnAddWord").disabled) return;   // 아직 목록을 준비하는 중이거나 뜻을 찾는 중
+  const dup = file.words.findIndex(w => w.word.toLowerCase() === word.toLowerCase());
+  if (dup < 0 && !meaning){
+    if (!apiKey()){ toast("뜻을 직접 적거나, AI 추천에 Upstage API 키를 넣으면 뜻을 자동으로 채워요."); return; }
+    const btn = $("btnAddWord"), f = file;
+    btn.disabled = true; btn.textContent = "뜻 찾는 중…";
+    try { meaning = await lookupMeaning(word); } catch(e){ toast(e.message); }
+    btn.disabled = false; btn.textContent = "단어 추가";
+    if (f !== file) return;                                  // 그사이 다른 파일을 열었으면 그만둔다
+    if (!meaning){ toast("뜻을 찾지 못했어요. 뜻을 직접 적어 주세요."); return; }
+  }
+  if (dup >= 0){ cur = dup; toast("이미 목록에 있는 단어예요."); }
+  else {
+    const w = {word, meaning};
+    file.words.push(w); pools.push(makePool(w));
+    cur = file.words.length - 1; ensure(cur);
+    state.push({status: hasAny(cur) ? "pending" : "none"});
+    $("newWord").value = $("newMeaning").value = "";
+  }
+  save(); renderList(); renderPanel(); toeicStatus();
+  $("newWord").focus();
+}
+function removeWord(){
+  if (aiBusy.size){ toast("AI가 찾는 중이에요. 끝난 뒤에 지워 주세요."); return; }
+  if (!confirm(`"${file.words[cur].word}"을(를) 목록에서 지울까요?`)) return;
+  [file.words, pools, state].forEach(a => a.splice(cur, 1));
+  cur = Math.max(0, Math.min(cur, file.words.length - 1));
+  save(); renderList(); renderPanel(); toeicStatus();
 }
 
 function startWork(parsed, deckName, notetypeName){
@@ -1400,7 +1471,8 @@ function openDeck(path){
 }
 function showWork(){
   $("start").hidden = true; $("work").hidden = false; $("deckPick").hidden = true; $("drop").hidden = false;
-  ["progress","btnNew","btnSend","btnExport"].forEach(id => $(id).hidden = false);
+  ["progress","autoSendWrap","btnNew","btnSend","btnExport"].forEach(id => $(id).hidden = false);
+  $("addRow").hidden = !file.manual;
   $("fileName").textContent = file.name;
 }
 
@@ -1609,6 +1681,7 @@ function paneHtml(){
       <span class="grow"></span>
       ${(s.status==="picked"||s.status==="skipped") ? `<button class="btn" id="reset">${w.existing && w.existing.ex ? "기존 예문으로 되돌리기" : "선택 취소"}</button>` : ""}
       ${canSkip ? `<button class="btn" id="skip">이 단어 건너뛰기</button>` : ""}
+      ${file.manual ? `<button class="btn" id="removeWord">이 단어 삭제</button>` : ""}
     </div>
     <div class="keys"><span><kbd>1</kbd>~<kbd>9</kbd> 고르기</span> · <span><kbd>S</kbd> 건너뛰기</span> · <span><kbd>Z</kbd> 되돌리기</span> · <span><kbd>←</kbd><kbd>→</kbd> 이전·다음</span></div>
     </div>`;
@@ -1668,6 +1741,7 @@ function numberCands(){
 }
 
 function renderPanel(){
+  if (!file.words.length){ $("panel").innerHTML = '<div class="body"><div class="empty">단어 목록에 단어와 뜻을 적고 "단어 추가"를 누르세요.</div></div>'; return; }
   const w = file.words[cur], p = ensure(cur), s = state[cur];
   if (s.status==="pending" && !hasAny(cur)) s.status = "none";
   const same = renderedCur === cur;
@@ -1681,12 +1755,13 @@ function renderPanel(){
 
   const skipNow = () => { remember(cur); state[cur] = {status:"skipped", ai: s.ai}; afterChoice(); };
   panel.querySelectorAll(".cand[data-i]").forEach(b => b.onclick = () => pick(+b.dataset.i));
-  panel.querySelectorAll(".cand[data-t]").forEach(b => b.onclick = () => { remember(cur); pickToeic(cur, +b.dataset.t); afterChoice(); });
+  panel.querySelectorAll(".cand[data-t]").forEach(b => b.onclick = () => { const k = cur; remember(k); pickToeic(k, +b.dataset.t); afterChoice(); sendOne(k); });
   panel.querySelectorAll(".more").forEach(b => b.onclick = () => { p.offset[b.dataset.ser] = (p.offset[b.dataset.ser] || 0) + PER_SERIES; renderPanel(); });
   if ($("prev")) $("prev").onclick = () => go(-1);
   if ($("next")) $("next").onclick = () => go(1);
   if ($("skip")) $("skip").onclick = skipNow;
   if ($("aiSkip")) $("aiSkip").onclick = skipNow;
+  if ($("removeWord")) $("removeWord").onclick = removeWord;
   if ($("reset")) $("reset").onclick = () => { state[cur] = {status: backStatus(cur), ai: s.ai}; save(); renderList(); renderPanel(); };
   if ($("aiOne")) $("aiOne").onclick = () => { if (!apiKey()){ toast("먼저 Upstage API 키를 입력하세요."); return; } runAI(cur); };
   if ($("aiMore")) $("aiMore").onclick = () => { p.aiMore = true; renderPanel(); const c = panel.querySelectorAll(".aibox:not(.tbox) .cand")[AI_SHOW]; if (c) c.focus({preventScroll:true}); };
@@ -1708,7 +1783,8 @@ function pick(i){
   state[cur] = {status:"picked", idx:i, sentHtml: highlight(i,p.re), label: labelOf(i), translation: aiPick ? aiPick.translation : "", ai: prev.ai};
   const k = cur;
   afterChoice();
-  if (!aiPick && apiKey()) translateOne(k);
+  if (!aiPick && apiKey()) translateOne(k).then(() => sendOne(k));   // 해석을 받은 뒤에 보내기
+  else sendOne(k);
 }
 function afterChoice(){
   save();
@@ -1757,6 +1833,23 @@ function splitSound(word, pron){
   const extra = p.replace(SOUND_RE, "").trim();              // 발음 필드에 소리 태그 말고 다른 내용이 있으면 살림
   return {word: w.replace(SOUND_RE, "").replace(/\s+/g, " ").trim(), pron: [extra, ...uniq].filter(Boolean).join(" "), moved: (w.match(SOUND_RE) || []).length > 0};
 }
+/* k번째 단어의 내보낼 한 줄(필드 이름 → 값) */
+function exportRow(k){
+  const isPkg = !!file.apkg, F = isPkg ? file.apkg.fields : [];
+  const w = file.words[k], s = state[k], isPicked = s.status === "picked";
+  const old = name => { if (!isPkg) return (w.cols && w.cols[name]) || ""; const i = F.indexOf(name); return i >= 0 ? (w.flds[i] || "") : ""; };
+  const wordRaw = old("단어") || (isPkg ? w.raw.word : w.word);
+  const snd = splitSound(wordRaw, old("발음"));
+  let meaning = old("뜻") || (isPkg ? w.raw.meaning : w.meaning);
+  if (!/class="[^"]*\bpos\b/.test(meaning) && meaningParts(k)) meaning = exportMeaning(k);
+  const row = {
+    "단어": snd.word, "발음": snd.pron, "뜻": meaning,
+    "예문": isPicked ? s.sentHtml : old("예문"),
+    "예문해석": isPicked ? esc(s.translation || "") : old("예문해석"),
+    "출처": isPicked ? s.label : old("출처"),
+  };
+  return {row, isPicked, moved: snd.moved};
+}
 /* 내보낼 Anki txt 내용 만들기. 해석 없는 예문 확인에서 취소하면 null */
 function buildExportText(){
   const isPkg = !!file.apkg;
@@ -1770,23 +1863,12 @@ function buildExportText(){
   if (isPkg) out.push("#guid column:1", "#columns:guid\t" + FIELDS.join("\t"));
   else { if (deck) out.push("#deck:" + deck); out.push("#columns:" + FIELDS.join("\t")); }
   const F = isPkg ? file.apkg.fields : [];
-  const old = (w, name) => { if (!isPkg) return (w.cols && w.cols[name]) || ""; const i = F.indexOf(name); return i >= 0 ? (w.flds[i] || "") : ""; };
   let picked = 0, moved = 0;
   file.words.forEach((w, k) => {
-    const s = state[k], isPicked = s.status === "picked";
-    const wordRaw = old(w, "단어") || (isPkg ? w.raw.word : w.word);
-    const snd = splitSound(wordRaw, old(w, "발음"));
-    if (snd.moved) moved++;
-    let meaning = old(w, "뜻") || (isPkg ? w.raw.meaning : w.meaning);
-    if (!/class="[^"]*\bpos\b/.test(meaning) && meaningParts(k)) meaning = exportMeaning(k);
-    const row = {
-      "단어": snd.word, "발음": snd.pron, "뜻": meaning,
-      "예문": isPicked ? s.sentHtml : old(w, "예문"),
-      "예문해석": isPicked ? esc(s.translation || "") : old(w, "예문해석"),
-      "출처": isPicked ? s.label : old(w, "출처"),
-    };
-    if (isPicked) picked++;
-    out.push([...(isPkg ? [w.guid] : []), ...FIELDS.map(f => clean(row[f]))].join("\t"));
+    const r = exportRow(k);
+    if (r.moved) moved++;
+    if (r.isPicked) picked++;
+    out.push([...(isPkg ? [w.guid] : []), ...FIELDS.map(f => clean(r.row[f]))].join("\t"));
   });
   const missing = isPkg ? FIELDS.filter(f => !F.includes(f)) : [];
   return {text: out.join("\n") + "\n", name: deckFileName(deck) + ".txt", deck, nt, picked, moved, missing, total: file.words.length};
@@ -1819,11 +1901,24 @@ async function sendToReview(){
   const ex = buildExportText();
   if (!ex) return;
   let text = ex.text;
-  if (!/^#deck:/m.test(text)) text = text.replace(/^#separator:tab\n/, `#separator:tab\n#deck:${ex.deck}\n`);
+  /* 단어복습장이 묻지 않고 "매일 조금씩!" 폴더의 오늘 날짜 단어장(예: 2026.12.13)에 넣도록 머리줄에 적는다 */
+  text = text.replace(/^#deck:.*\n/m, "").replace(/^#separator:tab\n/, `#separator:tab\n#folder:${DAILY_FOLDER}\n#deck:${today()}\n`);
   if (!(await copyText(text))){ toast("복사하지 못했어요. 'Anki 파일 내려받기'로 받아서 가져오기 해 주세요."); return; }
   const tab = window.open(REVIEW_URL + "#import", "_blank");     // 복사가 끝난 뒤 열기(새 탭이 포커스를 가져가면 복사가 막힘)
   if (!tab){ toast("복사했어요. 새 탭이 막혔으니 단어복습장을 직접 열고 Ctrl+V를 누르세요."); return; }
   toast("복사했어요. 열린 단어복습장의 칸에 붙여넣으세요.");
+}
+/* 고르면 바로 보내기: 방금 고른 단어 하나를 주소(#add=)에 실어 단어복습장 탭을 연다. 주소에는 짧은 내용만 실린다 */
+const ADD_MAX = 1500;
+const DAILY_FOLDER = "매일 조금씩!";
+function sendOne(k){
+  if (!$("autoSend").checked || !state[k] || state[k].status !== "picked") return;
+  const row = exportRow(k).row;
+  const json = JSON.stringify({f: DAILY_FOLDER, d: today(), r: ["단어","뜻","예문","예문해석","출처"].map(f => row[f])});
+  const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  if (b64.length > ADD_MAX){ toast("내용이 길어서 바로 보내지 못했어요. '단어복습장으로 보내기'로 보내 주세요."); return; }
+  const tab = window.open(REVIEW_URL + "?t=" + Date.now() + "#add=" + b64, "memory-voca");   // 같은 탭을 다시 쓰되 매번 새로 열리게
+  if (!tab) toast("새 탭이 막혀서 바로 보내지 못했어요. '단어복습장으로 보내기'로 보내 주세요.");
 }
 function showGuide(info){
   $("gName").textContent = info.name;
@@ -1836,7 +1931,8 @@ function showGuide(info){
 
 /* ============ 이벤트 ============ */
 initDB();
-try { $("apiKey").value = localStorage.getItem(KEY_STORE) || ""; $("model").value = localStorage.getItem(KEY_STORE+":model") || $("model").value; } catch(e){}
+$("apiKey").value = window.UPSTAGE_API_KEY || "";   // upstage-key.local.js (이 PC 전용, 없으면 빈 값)
+try { $("apiKey").value = localStorage.getItem(KEY_STORE) || $("apiKey").value; $("model").value = localStorage.getItem(KEY_STORE+":model") || $("model").value; } catch(e){}
 $("apiKey").oninput = e => {
   try{ localStorage.setItem(KEY_STORE, e.target.value.trim()); }catch(_){}
   keyTypedAt = Date.now();                      // 키를 입력하는 중에는 요청하지 않고, 멈추면 시작
@@ -1865,7 +1961,12 @@ const drop = $("drop");
 drop.addEventListener("drop", e => { if (DB && e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]); });
 $("btnExport").onclick = exportFile;
 $("btnSend").onclick = sendToReview;
-function backToStart(){ ++scanToken; file = null; pkg = null; $("work").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; ["progress","btnNew","btnSend","btnExport"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; }
+$("btnManual").onclick = () => { if (DB) startManual(); };
+$("btnAddWord").onclick = addWord;
+["newWord","newMeaning"].forEach(id => $(id).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) addWord(); });
+try { $("autoSend").checked = localStorage.getItem("anki-example-picker:autosend") === "1"; } catch(e){}
+$("autoSend").onchange = e => { try{ localStorage.setItem("anki-example-picker:autosend", e.target.checked ? "1" : "0"); }catch(_){} };
+function backToStart(){ ++scanToken; file = null; pkg = null; $("work").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; ["progress","autoSendWrap","btnNew","btnSend","btnExport"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; }
 $("btnNew").onclick = backToStart;
 $("btnOtherFile").onclick = backToStart;
 $("btnDeckAgain").onclick = () => { if (pkg) showDeckPicker(); };

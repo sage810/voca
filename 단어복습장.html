@@ -755,6 +755,11 @@ function ankiDeckName(text){
   const line = String(text||'').split(/\r?\n/).find(l => l.startsWith('#deck:'));
   return line ? line.slice(6).split('::').pop().trim() : '';
 }
+/* #folder: 머리줄(예문고르기가 적어 보내는 폴더 이름 — "매일 조금씩!"). 없으면 '' */
+function datedFolderName(text){
+  const line = String(text||'').split(/\r?\n/).find(l => l.startsWith('#folder:'));
+  return line ? line.slice(8).trim() : '';
+}
 
 /* ============ 저장소 ============
    같은 함수(Store)로 두 가지 저장 방식을 쓴다.
@@ -1611,6 +1616,13 @@ async function importPastedText(text){
     openDialog({title:'단어를 찾지 못했어요', message:'예문고르기에서 "단어복습장으로 보내기"로 복사한 내용인지 확인해주세요.', noInput:true, okLabel:'확인'});
     return;
   }
+  const dated = datedFolderName(text);
+  if (dated){                                               // 폴더가 적혀 있으면 묻지 않고 그 폴더의 단어장(오늘 날짜 이름)에 바로 저장
+    const deckName = ankiDeckName(text) || '붙여넣은 단어장';
+    await saveToDatedFolder(dated, deckName, words);
+    notice('저장했어요', `"${dated}" 폴더의 "${deckName}"에 단어 ${words.length}개를 넣었어요.`);
+    return;
+  }
   let {options, byId} = await folderChoices();
   if (!options.length){                                     // 폴더가 없으면 하나 만들어서 그 안에
     await Store.addFolder('가져온 단어장', null);
@@ -1631,6 +1643,41 @@ async function importPastedText(text){
     }
   });
 }
+/* 맨 위 폴더 folderName(없으면 만듦)의 단어장 deckName(없으면 만듦)에 넣는다. 이미 있는 단어는 새 내용으로 바꾼다 */
+async function saveToDatedFolder(folderName, deckName, words){
+  let folder = (await Store.allFolders()).find(f => !f.parentId && f.name === folderName);
+  if (!folder) folder = await Store.folderById(await Store.addFolder(folderName, null));
+  const deck = (await Store.decksOf(folder.id)).find(d => d.name === deckName);
+  if (!deck) await Store.addDeck(folder.id, deckName, words);
+  else {
+    const merged = deck.words.slice();
+    words.forEach(w => { const i = merged.findIndex(x => x.word === w.word); if (i >= 0) merged[i] = w; else merged.push(w); });
+    await backend.putDeck({...deck, words: merged});
+  }
+  await openBrowse(folder);
+}
+/* 예문고르기의 "고르면 바로 보내기": 주소 #add= 뒤에 단어 하나가 실려 온다 */
+function decodeAddHash(hash){
+  try {
+    const bin = atob(hash.slice(5).replace(/-/g, '+').replace(/_/g, '/'));
+    const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));   // {f:폴더, d:단어장, r:[단어, 뜻, 예문, 예문해석, 출처]}
+    const word = parseAnkiExport('#columns:단어\t뜻\t예문\t예문해석\t출처\n' + o.r.map(c => String(c).replace(/[\t\r\n]+/g, ' ')).join('\t'))[0];
+    return o.f && o.d && word ? {folder: String(o.f), deck: String(o.d), word} : null;
+  } catch (e) { return null; }
+}
+async function importFromHash(){
+  if (location.hash === '#import') openPasteGuide();        // 예문고르기의 "단어복습장으로 보내기"로 열렸을 때
+  else if (location.hash.startsWith('#add=')){
+    const a = decodeAddHash(location.hash);
+    if (!a) notice('단어를 받지 못했어요', '주소로 온 내용을 읽지 못했어요. 예문고르기의 "단어복습장으로 보내기"로 다시 보내 주세요.');
+    else {
+      await saveToDatedFolder(a.folder, a.deck, [a.word]);
+      notice('저장했어요', `"${a.folder}" 폴더의 "${a.deck}"에 ${a.word.word}을(를) 넣었어요.`);
+    }
+  } else return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+}
+window.addEventListener('hashchange', importFromHash);
 document.addEventListener('paste', e => {
   const t = e.target, inGuide = t && t.id === 'pasteArea';
   if (!inGuide && (state.view !== 'browse' || !$('dialog').hidden)) return;   // 첫 화면(폴더 보기)에서만
@@ -1943,9 +1990,6 @@ $('btnResultHome').onclick = () => openBrowse(state.curFolder);
   } else if (offlineSynced && (offlineSynced.addedF || offlineSynced.addedD)){
     notice('서버에 옮겼어요', `연결이 끊겼을 때 이 기기에서 만든 폴더 ${offlineSynced.addedF}개, 단어장 ${offlineSynced.addedD}개를 서버로 옮겼어요.`);
   }
-  if (location.hash === '#import'){                          // 예문고르기의 "단어복습장으로 보내기"로 열렸을 때
-    openPasteGuide();
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-  }
+  await importFromHash();
 })();
 </script>

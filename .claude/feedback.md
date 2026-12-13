@@ -219,3 +219,19 @@
 - 화면: 단어복습장.html · 1920×945
 - 상태: [x] 처리됨 — 예문(영어)·해석(한글) 문장을 모두 NEXON Lv2 Gothic Medium 으로: 카드 뒷면 · 빈칸 채우기 · 뜻 고르기 오답 펼침 · 결과 화면 예문. 영문·한글 2,350자만 남긴 서브셋을 빌드에 내장 (단어복습장_소스/fonts/, build_app.js, DESIGN.md)
 
+## 2026. 12. 13. 13시 7분 4초 · /%EC%98%88%EB%AC%B8%EA%B3%A0%EB%A5%B4%EA%B8%B0.html
+- 종류: 메모
+- 요소: span.ml  (글자: "(금전적으로) ~할 여유가 있다, ~을 살 수 있다")
+- 위치: main#panel > div.body:nth-of-type(2) > div.meaning:nth-of-type(2) > span.ml
+- 메모: cookierun 글꼴로 변경
+- 화면: 예문고르기.html · 1280×719
+- 상태: [x] 처리됨 — 뜻 상자는 이미 쿠키런 지정이었는데 글꼴 주소가 404라 대체 글꼴로 나오던 것 → 살아 있는 주소(CookieRun-Regular.woff)로 교체, 버튼·태그 등 쿠키런 지정된 곳 모두 적용 (예문고르기.html)
+
+## 2026. 12. 13. 13시 10분 1초 · /%EC%98%88%EB%AC%B8%EA%B3%A0%EB%A5%B4%EA%B8%B0.html
+- 종류: 메모
+- 요소: span.ml  (글자: "(금전적으로) ~할 여유가 있다, ~을 살 수 있다")
+- 위치: main#panel > div.body:nth-of-type(2) > div.meaning:nth-of-type(2) > span.ml
+- 메모: 태그랑 뜻이랑 둘다 넥슨 고딕 lv2 로 변경했을 때, maplestory 여러 글꼴로 변경했을 때 캡쳐해서 보여줘봐 내가 고를 수 있게
+- 화면: 예문고르기.html · 1280×719
+- 상태: [x] 처리됨 — 캡처로 후보 5개 제시 → 사용자 선택: 뜻 상자 글자는 넥슨 Lv2 고딕 Bold, 품사 태그는 쿠키런 (예문고르기.html)
+

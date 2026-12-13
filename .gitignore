@@ -23,5 +23,19 @@
 /.claude/*
 !/.claude/feedback.md
 !/.claude/AGENTS_MAP.md
+!/.claude/napkin.md
+!/.claude/skills/
 node_modules/
 __pycache__/
+
+# 키·비밀번호가 들어가는 파일 — 위에서 허용한 폴더(tools/, docs/, 단어복습장_소스/ 등) 안에 있어도 절대 올리지 않는다.
+upstage-key.local.js
+*.local.js
+*.local.json
+.env
+.env.*
+*.key
+*.pem
+*secret*
+*credential*
+*password*

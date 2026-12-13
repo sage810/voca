@@ -56,6 +56,12 @@
         ],
         "createdAt": "2026-11-14T14:27:35.001Z",
         "reason": "Claude: soft ink #5a4d72 on salmon #f4c8bc is ~5.1:1 (passes AA); DESIGN.md Ink Outline Rule sets ink as the only text color on every pastel"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "nexon lv2 gothic",
+        "createdAt": "2026-12-13T04:13:20.027Z",
+        "reason": "user confirmed: 피드백에서 뜻 글자를 넥슨 Lv2 고딕 Bold로 직접 선택 (2026-12-13)"
       }
     ]
   }
