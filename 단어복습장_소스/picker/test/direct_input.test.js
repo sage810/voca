@@ -12,8 +12,11 @@ test('parse: " - " 와 Tab 으로 나누고 빈 줄은 건너뛴다', () => {
 test('parse: 뜻 안의 " - " 는 첫 번째에서만 나눈다 · –, — 도 나눔표', () =>
   assert.deepEqual(parseDirectInput('x - a - b\ny – 뜻\nz — 뜻').items.map(i => [i.word, i.meaning]),
     [['x','a - b'], ['y','뜻'], ['z','뜻']]));
-test('parse: 뜻이나 단어가 없는 줄은 missing (빈 줄 포함 번호)', () =>
-  assert.deepEqual(parseDirectInput('a - 뜻\n\nwell-known\nb - \n - 뜻').missing, [3, 4, 5]));
+test('parse: 단어만 적은 줄은 뜻을 빈 채로 넣는다(AI가 채움) · 단어가 없는 줄만 missing (빈 줄 포함 번호)', () => {
+  const r = parseDirectInput('a - 뜻\n\nwell-known\nb - \n - 뜻\nput off');
+  assert.deepEqual(r.items.map(i => [i.word, i.meaning, i.line]), [['a','뜻',1], ['well-known','',3], ['b','',4], ['put off','',6]]);
+  assert.deepEqual(r.missing, [5]);
+});
 test('parse: 같은 단어(대소문자 무시)는 앞의 것만, dups 에 한 번', () => {
   const r = parseDirectInput('Run - 달리다\nrun - 운영하다\nRUN - x');
   assert.deepEqual(r.items.map(i => i.meaning), ['달리다']); assert.deepEqual(r.dups, ['run']);

@@ -21,7 +21,7 @@ function parseDirectInput(text) {
     const t = line.trim();
     if (!t || t.startsWith('#')) return;        // 빈 줄 · # 줄(Anki 내보내기 머리줄 #separator:tab 등)은 건너뜀
     const [word, meaning] = directSplit(line);
-    if (!word || !meaning) { missing.push(i + 1); return; }
+    if (!word) { missing.push(i + 1); return; }  // 단어만 적은 줄은 뜻을 빈 채로 — 열면 AI가 찾아 채운다(fillMeanings)
     const k = directKey(word);
     if (seen.has(k)) { if (!dups.includes(k)) dups.push(k); return; }
     seen.add(k);

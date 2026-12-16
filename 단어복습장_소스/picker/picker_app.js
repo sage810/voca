@@ -49,8 +49,8 @@ const MARKUP = `
     <div class="win"><i></i><i></i><i></i>MY WORDS</div>
     <div class="inner">
       <h2 id="pk-directTitle">공부하다 찾은 단어 넣기</h2>
-      <p>한 줄에 하나씩 <b>단어 - 뜻</b> 으로 적어 주세요. 예) resilient - 회복력 있는</p>
-      <textarea id="pk-directText" rows="6" placeholder="resilient - 회복력 있는&#10;put off - 미루다" aria-labelledby="pk-directTitle" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+      <p>한 줄에 하나씩 <b>단어</b>만, 또는 <b>단어 - 뜻</b> 으로 적어 주세요. 뜻을 안 적으면 AI가 찾아 채워요.</p>
+      <textarea id="pk-directText" rows="6" placeholder="resilient&#10;put off - 미루다" aria-labelledby="pk-directTitle" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
       <p id="pk-directStatus" role="status"></p>
       <button class="btn primary" id="pk-directStart">예문 고르기 시작</button>
     </div>
@@ -1208,7 +1208,7 @@ function readDraft(){
 }
 function writeDraft(d){ try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch(e){} }
 function clearDraft(){ try { localStorage.removeItem(DRAFT_KEY); } catch(e){} }
-const directMissingText = missing => missing.join(", ") + "번째 줄에 뜻이 없어요";
+const directMissingText = missing => missing.join(", ") + "번째 줄에 단어가 없어요";
 /* 이 글의 세션 시각. 시작한 글과 같으면 그때 시각(자정을 넘겨도 같은 날 단어장). 시작한 뒤 글을 고쳤어도 겹치는 단어가 있으면
    같은 세션(처음 시작한 날)이고, move 이면 고르던 진행을 새 글의 단어 순서로 옮겨 둔다(상태 줄은 읽기만). 그 밖에는 지금(새 세션) */
 function directSessionAt(text, items, move){
@@ -1233,12 +1233,13 @@ async function renderDirectStatus(){
   if (!items.length){ box.textContent = "단어를 적으면 여기에 저장될 곳이 보여요"; btn.disabled = true; return; }
   btn.disabled = false;
   const date = new Date(directSessionAt(text, items, false)), where = `${DIRECT_FOLDER} › ${directTitle(date)}`;
-  box.textContent = `단어 ${items.length}개 · 저장할 곳: ${where}`;
+  const blank = items.filter(it => !it.meaning).length, head = `단어 ${items.length}개` + (blank ? ` (뜻은 AI가 찾을 단어 ${blank}개)` : "");
+  box.textContent = `${head} · 저장할 곳: ${where}`;
   let decks = [];
   try { decks = host && host.Store ? await host.Store.allDecks() : []; } catch(e){}
   if (token !== directStatusToken) return;       // 그사이 글이 또 바뀌었으면 최신 것만 보인다
   const src = daySource(DIRECT_SOURCE, directDayKey(date)), join = directTitle(date) === directTitle(new Date()) ? "오늘 단어장에 이어서" : "그날 단어장에 이어서";
-  box.textContent = `단어 ${items.length}개 · 저장할 곳: ${where} · ` + (decks.some(d => d.pickerSource === src) ? join : "새로 만들어요");
+  box.textContent = `${head} · 저장할 곳: ${where} · ` + (decks.some(d => d.pickerSource === src) ? join : "새로 만들어요");
 }
 /* 첫 화면을 보일 때: 다른 기기가 서버에 저장한 것까지 상태 줄에 보이게 다시 읽고 그린다(못 읽으면 옛 목록 그대로).
    저장 줄(saveChain)에 서서 읽는다 — 진행 중인 저장이 끝난 뒤에 읽고, 읽는 동안 새 저장은 기다린다.
