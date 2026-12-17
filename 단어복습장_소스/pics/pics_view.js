@@ -34,9 +34,18 @@ function picStyle() {
   (document.head || document.documentElement).appendChild(el);
 }
 
+/* 정지 그림(asset) 문서면 renderPicture 가 불러올 주소, 아니면 '' (scene 이 있으면 장면을 그리므로 '').
+   단어 카드가 앞면을 보이는 동안 같은 주소를 미리 받아 둘 때도 쓴다 */
+function picAssetUrl(pic) {
+  if (!pic || (typeof pic.scene === 'string' && pic.scene.trim())) return '';
+  const asset = typeof pic.asset === 'string' ? pic.asset.trim() : '';
+  return asset ? '/_blob/' + encodeURIComponent(asset) : '';
+}
+
 /* 칸(box)에 그림 문서 pic 을 그린다. opts.times: 3 = 뒷면이 열릴 때 · 1 = 다시 보기 · 0 = 움직임 없이 멈춘 장면 (빼면 0 — 동작 줄이기를 어기느니 멈춘 그림이 낫다).
    - scene 이 있으면 composeScene 으로 SVG 글을 만들어 Blob URL <img> 로 보인다 (blob: 이미지를 막는 곳이면 data: 로 한 번만 다시). 없고 asset 이 있으면 "/_blob/<자산 id>" <img>.
-   - 그림이 뜨면 box.hidden = false. 그릴 것이 없거나(null·scene·asset 없음, 모르는 캐릭터가 든 장면 = composeScene 이 '') 이미지를 못 불러오면 box.hidden = true — 카드는 그림 없이 그대로 간다.
+   - 그릴 것이 있으면 칸을 바로 연다(box.hidden = false) — 칸 높이는 부르는 쪽이 정해 두므로, 이미지가 늦게 떠도 아래 글·버튼이 밀리지 않는다.
+     그릴 것이 없거나(null·scene·asset 없음, 모르는 캐릭터가 든 장면 = composeScene 이 '') 끝내 못 불러오면(data: 로 다시 해도) box.hidden = true — 카드는 그림 없이 그대로 간다.
    - 움직이는 그림(hasMotion)이면 오른쪽 위에 ↻ 버튼: 눌러도 카드가 넘어가지 않고(stopPropagation) 1번 다시 움직인다.
    그렸으면 {replay()}, 그릴 것이 없으면 null. */
 function renderPicture(box, pic, opts) {
@@ -44,19 +53,19 @@ function renderPicture(box, pic, opts) {
   picDropUrl(box);
   for (const el of Array.from(box.children)) if (el.classList.contains('pic-img') || el.classList.contains('pic-replay')) el.remove();   // 앞서 그린 것만 치운다
   const scene = pic && typeof pic.scene === 'string' && pic.scene.trim() ? pic.scene : '';
-  const asset = !scene && pic && typeof pic.asset === 'string' ? pic.asset.trim() : '';
+  const assetSrc = scene ? '' : picAssetUrl(pic);
   const times = opts && opts.times > 0 ? opts.times : 0;
   const first = scene ? composeScene(PIC_CHARS, scene, times) : '';   // '' = 모르는 캐릭터가 든 장면 → scene 이 없는 것과 같이 그릴 수 없는 문서
   box.classList.add('pic-box');                               // 숨기는 길에서도 먼저 붙인다 — .pic-box[hidden]{display:none} 이 늘 먹게
-  if (!first && !asset) { box.hidden = true; return null; }
+  if (!first && !assetSrc) { box.hidden = true; return null; }
 
   const img = document.createElement('img');
   img.className = 'pic-img';
   img.alt = pic.alt == null ? '' : String(pic.alt);
   box.appendChild(img);
-  const live = () => img.parentNode === box;                  // 칸을 다른 그림으로 다시 그렸다면 이 그림의 늦은 소식(load·error)은 무시한다
+  box.hidden = false;                                         // 칸은 바로 연다 (이미지 load 를 기다리면 그만큼 늦게 열려 카드 글이 밀린다)
+  const live = () => img.parentNode === box;                  // 칸을 다른 그림으로 다시 그렸다면 이 그림의 늦은 소식(error)은 무시한다
   let svg = '', viaData = false;
-  img.addEventListener('load', () => { if (live()) box.hidden = false; });
   img.addEventListener('error', () => {
     if (!live()) return;
     if (scene && !viaData) { viaData = true; picDropUrl(box); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
@@ -74,7 +83,7 @@ function renderPicture(box, pic, opts) {
   }
 
   if (!scene) {
-    img.src = '/_blob/' + encodeURIComponent(asset);
+    img.src = assetSrc;
     return {replay() {}};                                     // 정지 그림은 다시 볼 것이 없다
   }
   if (hasMotion(pic)) {
@@ -89,4 +98,4 @@ function renderPicture(box, pic, opts) {
   return {replay: () => draw(1)};
 }
 
-window.VocaPics = {PIC_THEME, picKey, pictureHeight, statusOf, makePicStore, renderPicture, composeScene, chars: PIC_CHARS};
+window.VocaPics = {PIC_THEME, picKey, pictureHeight, statusOf, makePicStore, renderPicture, composeScene, assetUrl: picAssetUrl, chars: PIC_CHARS};

@@ -51,6 +51,7 @@ export function findBrowser() {
 async function debugPort(profile, proc) {
   const file = path.join(profile, 'DevToolsActivePort');
   for (let i = 0; i < 150; i++) {
+    if (proc.spawnError) throw new Error('브라우저를 띄우지 못했어요: ' + proc.spawnError.message);
     if (proc.exitCode !== null) throw new Error('브라우저가 바로 꺼졌어요(종료 코드 ' + proc.exitCode + ')');
     try { const [port, browserPath] = fs.readFileSync(file, 'utf8').split('\n'); if (Number(port) > 0 && browserPath) return {port: Number(port), browserPath: browserPath.trim()}; } catch {}
     await sleep(100);
@@ -90,6 +91,7 @@ export async function openPage({url, width = 390, height = 844, initScripts = []
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'voca-cdp-'));
   const proc = spawn(exe, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
     '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], {stdio: 'ignore'});
+  proc.on('error', e => { proc.spawnError = e; });          // 띄우기 실패('error' 를 아무도 안 들으면 프로세스가 죽어 정리를 건너뛴다) → debugPort 가 알린다
   let conn = null, browserWs = '';
 
   async function close() {
@@ -135,6 +137,7 @@ export async function openPage({url, width = 390, height = 844, initScripts = []
     if (reducedMotion) await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
     for (const source of initScripts) await send('Page.addScriptToEvaluateOnNewDocument', {source});
     const loaded = waitEvent('Page.loadEventFired', 30000);
+    loaded.catch(() => {});                                   // navigate 가 먼저 실패하면 아무도 기다리지 않는다 — 30초 뒤 처리 안 된 거부로 프로세스가 죽지 않게(아래 await 는 그대로 던짐)
     const nav = await send('Page.navigate', {url});
     if (nav.errorText) throw new Error(`${url} 를 열지 못했어요: ${nav.errorText}`);
     await loaded;

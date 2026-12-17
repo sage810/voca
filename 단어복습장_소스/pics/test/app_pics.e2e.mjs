@@ -67,6 +67,7 @@ const FW_SHOWN = `(() => { const el = document.querySelector('#flashBody .fw'); 
 const BOX = `(() => { const b = document.getElementById('flashPic'); return b && {hidden: b.hidden, display: getComputedStyle(b).display, imgs: b.querySelectorAll('img').length, redraw: !!document.querySelector('#flashBody .pic-redraw')}; })()`;
 const DIALOG_OPEN = `!document.getElementById('dialog').hidden`;
 const NOTE = `((document.querySelector('#flashPic .pic-note') || {}).textContent)`;   // PC 그림 칸 [다시 그리기] 아래 글자 (칸에 없으면 undefined)
+const FW_TOP = `document.querySelector('#flashBody .fw').getBoundingClientRect().top`;
 
 function ok(cond, msg) { if (!cond) throw new Error(msg); }
 function eq(actual, expected, what) { if (actual !== expected) throw new Error(`${what}: ${JSON.stringify(actual)} (바라는 값 ${JSON.stringify(expected)})`); }
@@ -225,8 +226,9 @@ try {
     }],
     [4, 'orbit(자산 404)·stub(scene·asset 없음) 뒷면: 그림 칸 숨김 · 카드 글은 보임', async page => {
       await showBack(page, IDX.orbit);
-      await page.waitFor(`(() => { const i = document.querySelector('#flashPic img.pic-img'); return !!i && i.complete; })()`, 5000, 'orbit 자산 불러오기 끝(404)');
-      await expectNoPicture(page, 'orbit');                                 // 칸은 숨은 채 시작하고 load 때만 보이므로, 못 불러온 뒤에도 숨어 있어야 한다
+      // 칸은 바로 열렸다가(자리 잡기) 자산을 끝내 못 불러오면(404) 닫힌다
+      await page.waitFor(`(() => { const b = document.getElementById('flashPic'), i = b && b.querySelector('img.pic-img'); return !!i && i.complete && b.hidden; })()`, 5000, 'orbit 자산을 못 불러와(404) 그림 칸이 닫히기');
+      await expectNoPicture(page, 'orbit');
       await showBack(page, IDX.stub);
       await picRead(page, 'stub');
       eq((await expectNoPicture(page, 'stub')).imgs, 0, 'stub 그림 칸의 이미지 수');
@@ -375,6 +377,29 @@ try {
       eq(req.reason, 'new', "__mock.docs['picq/glimpse'].reason");
       eq(req.example, 'Through the fog, Rei caught a glimpse of the house.', 'picq/glimpse.example');
       eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  await session('휴대폰 390×844 · 그림 칸 미리 열기(그림 읽기 0.3초)', {url: URL_, width: 390, height: 844, initScripts: [seed({docDelay: {'pics/return': 300}}), MOCK]}, openCards, [
+    [13, '앞면에서 그림을 미리 읽어 두어 뒷면을 열 때 카드 글이 밀리지 않는다(return .fw 위치: 누른 순간 = 그림이 뜬 뒤) · 정지 그림(orbit)은 앞면에서 이미지도 미리 받는다', async page => {
+      await picRead(page, 'return');                                       // 앞면이 시작한 그림 읽기(0.3초)가 끝날 때까지
+      // 앱이 누름을 처리한 바로 뒤(그 뒤 마이크로태스크까지 끝난 때)의 .fw 위치를 페이지 안에서 적어 둔다 — 앱의 onclick 다음에 도는 리스너
+      await page.evaluate(`document.getElementById('flashBody').addEventListener('click', () => { window.__fwTop = document.querySelector('#flashBody .fw').getBoundingClientRect().top; }, {once: true})`);
+      await page.click('#flashBody .fw');                                  // 뒷면으로
+      const atTap = await page.evaluate('window.__fwTop'), first = await page.evaluate(FW_TOP);
+      eq(await page.evaluate(BACK_WORD), 'return', '누른 뒤 보이는 카드');
+      await page.waitFor(PIC_SHOWN, 5000, 'return 그림이 보이기');
+      const loaded = await page.evaluate(FW_TOP);
+      eq(atTap, loaded, '누른 순간 → 그림이 뜬 뒤 영어 단어(.fw) 위치(px)');
+      eq(first, loaded, '누른 뒤 첫 물음 → 그림이 뜬 뒤 영어 단어(.fw) 위치(px)');
+      // 정지 그림(orbit, 자산 test404): 앞면만 보여도 renderPicture 가 쓸 이미지를 미리 받는다 — 뒷면은 열지 않는다
+      for (let n = 0; n < WORDS.length; n++) {
+        if (await page.evaluate(`parseInt(${PROG}, 10) - 1`) === IDX.orbit) break;
+        await settle(page);
+        await page.click('#btnCardNext');
+      }
+      ok(await page.evaluate(`document.getElementById('flashBody').classList.contains('front') && document.querySelector('#flashBody .fw').textContent === 'orbit'`), 'orbit 앞면으로 가지 못했어요');
+      await page.waitFor(`performance.getEntriesByType('resource').some(e => e.name.endsWith('/_blob/test404'))`, 3000, 'orbit 앞면에서 자산 이미지(/_blob/test404)를 미리 받기');
     }],
   ]);
 } finally {
