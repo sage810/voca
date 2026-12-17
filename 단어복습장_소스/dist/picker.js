@@ -749,6 +749,72 @@ function remapDirectProgress(oldItems, newItems, saved) {
 
 if (typeof module !== 'undefined') module.exports = {DIRECT_FOLDER, DIRECT_SOURCE, parseDirectInput, directTitle, directDayKey, itemsToTsv, mergeDeckWords, directStaleKeys, directSessionKey, remapDirectProgress};
 
+/* ---- export_md.js ---- */
+// 예문고르기 "MD 파일 내려받기": 단어 · 뜻 · 예문 · 예문 해석을 단어별로 묶은 마크다운 (순수 함수)
+// 값은 Anki 내보내기와 같은 필드 HTML(<b> 강조 · 품사 꼬리표 · <br> · &amp; 등)을 받아 마크다운 글자로 바꾼다.
+// 예문고르기.html 에도 같은 코드가 들어 있다 — 고치면 둘 다 고친다.
+
+const MD_ENTITY = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' '};
+const mdUnescapeHtml = s => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+  if (e[0] !== '#') return MD_ENTITY[e.toLowerCase()] ?? m;
+  const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+  return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+});
+// 글자 속 마크다운 기호가 서식으로 읽히지 않게: \ * _ ` 와 태그처럼 보이는 <
+const mdEscapeText = s => s.replace(/[\\*_`]/g, '\\$&').replace(/<(?=[A-Za-z\/!?])/g, '\\<');
+// 줄 맨 앞이 목록·제목·인용으로 읽히지 않게 (자막의 "- Where?" 같은 줄)
+const mdEscapeLineStart = s => s.replace(/^([-+#]\s|>)/, '\\$1').replace(/^(\d+)([.)]\s)/, '$1\\$2');
+
+// 필드 HTML → 마크다운 줄 목록. <b>·<strong> → **굵게**, 품사 꼬리표 → [품사], <br>·<div>·<p>·<li> → 줄 나눔, 소리 태그·그 밖 태그는 뺀다
+function mdLines(html) {
+  const src = String(html == null ? '' : html).replace(/\[sound:[^\]]*\]/gi, ' ');
+  let out = '', bold = '', boldDepth = 0;
+  const spans = [];                                   // 열린 span 마다 품사 꼬리표인지
+  const put = t => { if (boldDepth) bold += t; else out += t; };
+  const flushBold = () => {                           // 굵게 앞뒤 공백은 ** 밖으로(안쪽에 있으면 굵게로 읽히지 않음), 빈 굵게는 버림
+    out += bold.split('\n').map(x => { const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(x); return m[1] + (m[2] ? `**${m[2]}**` : '') + m[3]; }).join('\n');
+    bold = '';
+  };
+  for (const m of src.matchAll(/<(\/?)([a-z][a-z0-9]*)([^>]*)>|<!--[\s\S]*?-->|([^<]+|<)/gi)) {
+    if (m[4] != null) {
+      const t = mdEscapeText(mdUnescapeHtml(m[4]));
+      if (spans.includes(true)) { if (t.trim()) put(`[${t.trim()}] `); }
+      else put(t);
+      continue;
+    }
+    if (!m[2]) continue;                              // <!-- 주석 -->
+    const close = m[1] === '/', tag = m[2].toLowerCase();
+    if (tag === 'b' || tag === 'strong') {
+      if (!close) boldDepth++;
+      else if (boldDepth && !--boldDepth) flushBold();
+    } else if (tag === 'br' || tag === 'div' || tag === 'p' || tag === 'li') put('\n');
+    else if (tag === 'span') { if (!close) spans.push(/class\s*=\s*["'][^"']*\bpos\b/i.test(m[3])); else spans.pop(); }
+  }
+  if (boldDepth) flushBold();
+  return out.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+
+// Anki 덱 이름 → 제목: 하위 덱 :: 는 ›
+const mdTitle = deck => String(deck == null ? '' : deck).split('::').map(x => x.trim()).filter(Boolean).join(' › ');
+
+// rows: [{word, meaning, example, translation}] (필드 HTML) → 마크다운 글
+function buildMarkdown(title, rows) {
+  const out = [];
+  const t = mdTitle(title);
+  if (t) out.push('# ' + mdEscapeText(t), '');
+  (rows || []).forEach(r => {
+    out.push('## ' + (mdLines(r.word).join(' ') || '(단어 없음)'), '');
+    const meaning = mdLines(r.meaning).join(' · ');
+    if (meaning) out.push('**뜻** ' + meaning, '');
+    const ex = mdLines(r.example).map(mdEscapeLineStart), tr = mdLines(r.translation).map(mdEscapeLineStart);
+    const quote = [...ex, ...(ex.length && tr.length ? [''] : []), ...tr].map(x => x ? '> ' + x : '>');
+    if (quote.length) out.push(...quote, '');
+  });
+  return out.join('\n');
+}
+
+if (typeof module !== 'undefined') module.exports = {mdLines, mdTitle, buildMarkdown};
+
 /* ---- picker_app.js ---- */
 /* ============ 예문 고르기 — 단어복습장 안의 PC·태블릿 작업 화면 ============
    단어복습장이 넓은 화면의 + 메뉴에서 이 파일을 불러와 VocaPicker.open(host) 를 부른다.
@@ -772,6 +838,7 @@ const MARKUP = `
   <span class="progress" id="pk-progress" hidden></span>
   <button class="btn" id="pk-btnNew" hidden>다른 파일 열기</button>
   <button class="btn" id="pk-btnExport" hidden>Anki 파일 내려받기</button>
+  <button class="btn" id="pk-btnExportMd" hidden>MD 파일 내려받기</button>
   <button class="btn primary" id="pk-btnClose">단어복습장으로</button>
 </header>
 
@@ -1294,7 +1361,7 @@ function deckTreeData(){
 function showDeckPicker(){
   file = null; ++scanToken;
   $("work").hidden = true; $("start").hidden = false;
-  ["progress","btnNew","btnExport"].forEach(id => $(id).hidden = true);
+  ["progress","btnNew","btnExport","btnExportMd"].forEach(id => $(id).hidden = true);
   $("fileName").textContent = pkg.name;
   $("drop").hidden = true; $("deckPick").hidden = false; $("dbState").textContent = "";
   $("deckPickName").textContent = pkg.name.toUpperCase();
@@ -1345,7 +1412,7 @@ function openDeck(path){
 }
 function showWork(){
   $("start").hidden = true; $("work").hidden = false; $("deckPick").hidden = true; $("drop").hidden = false;
-  ["progress","btnNew","btnExport"].forEach(id => $(id).hidden = false);
+  ["progress","btnNew","btnExport","btnExportMd"].forEach(id => $(id).hidden = false);
   $("fileName").textContent = file.name;
 }
 
@@ -1740,41 +1807,48 @@ function splitSound(word, pron){
   const extra = p.replace(SOUND_RE, "").trim();              // 발음 필드에 소리 태그 말고 다른 내용이 있으면 살림
   return {word: w.replace(SOUND_RE, "").replace(/\s+/g, " ").trim(), pron: [extra, ...uniq].filter(Boolean).join(" "), moved: (w.match(SOUND_RE) || []).length > 0};
 }
+/* k번째 단어의 내보낼 한 줄(필드 이름 → 값). Anki txt · MD 가 같이 쓴다 */
+function exportRow(k){
+  const isPkg = !!file.apkg, F = isPkg ? file.apkg.fields : [];
+  const w = file.words[k], s = state[k], isPicked = s.status === "picked";
+  const old = name => { if (!isPkg) return (w.cols && w.cols[name]) || ""; const i = F.indexOf(name); return i >= 0 ? (w.flds[i] || "") : ""; };
+  const wordRaw = old("단어") || (isPkg ? w.raw.word : w.word);
+  const snd = splitSound(wordRaw, old("발음"));
+  let meaning = old("뜻") || (isPkg ? w.raw.meaning : "") || (w.filled ? esc(w.meaning) : w.meaning);   // AI가 채운 뜻은 글자 그대로 내보낸다
+  if (!/class="[^"]*\bpos\b/.test(meaning) && meaningParts(k)) meaning = exportMeaning(k);
+  const row = {
+    "단어": snd.word, "발음": snd.pron, "뜻": meaning,
+    "예문": isPicked ? s.sentHtml : old("예문"),
+    "예문해석": isPicked ? esc(s.translation || "") : old("예문해석"),
+    "출처": isPicked ? s.label : old("출처"),
+  };
+  return {row, isPicked, moved: snd.moved};
+}
+const exportDeck = () => file.apkg ? file.apkg.deck : $("deck").value.trim();
+const exportFileName = (deck, ext) => (deckFileName(deck).replace(/\.+$/, "") || "예문") + ext;      // 26.12.03. 처럼 끝이 점이면 '..txt' 가 되지 않게
 /* 내보낼 Anki txt 내용 만들기. opts.indices 가 있으면 그 단어들만 (DAY 저장용) */
 function buildExportText(opts = {}){
   const only = opts.indices ? new Set(opts.indices) : null;
   const isPkg = !!file.apkg;
   const clean = v => String(v).replace(/[\t\r\n]+/g, " ");
-  const deck = isPkg ? file.apkg.deck : $("deck").value.trim();
+  const deck = exportDeck();
   const nt = isPkg ? file.apkg.notetype : $("notetype").value.trim();
   const out = ["#separator:tab", "#html:true"];
   if (nt) out.push("#notetype:" + nt);
   if (isPkg) out.push("#guid column:1", "#columns:guid\t" + FIELDS.join("\t"));
   else { if (deck) out.push("#deck:" + deck); out.push("#columns:" + FIELDS.join("\t")); }
   const F = isPkg ? file.apkg.fields : [];
-  const old = (w, name) => { if (!isPkg) return (w.cols && w.cols[name]) || ""; const i = F.indexOf(name); return i >= 0 ? (w.flds[i] || "") : ""; };
   let picked = 0, moved = 0, withEx = 0;
   file.words.forEach((w, k) => {
     if (only && !only.has(k)) return;
-    const s = state[k], isPicked = s.status === "picked";
-    const wordRaw = old(w, "단어") || (isPkg ? w.raw.word : w.word);
-    const snd = splitSound(wordRaw, old(w, "발음"));
-    if (snd.moved) moved++;
-    let meaning = old(w, "뜻") || (isPkg ? w.raw.meaning : "") || (w.filled ? esc(w.meaning) : w.meaning);   // AI가 채운 뜻은 글자 그대로 내보낸다
-    if (!/class="[^"]*\bpos\b/.test(meaning) && meaningParts(k)) meaning = exportMeaning(k);
-    const row = {
-      "단어": snd.word, "발음": snd.pron, "뜻": meaning,
-      "예문": isPicked ? s.sentHtml : old(w, "예문"),
-      "예문해석": isPicked ? esc(s.translation || "") : old(w, "예문해석"),
-      "출처": isPicked ? s.label : old(w, "출처"),
-    };
+    const {row, isPicked, moved: mv} = exportRow(k);
+    if (mv) moved++;
     if (isPicked) picked++;
     if (htmlText(row["예문"])) withEx++;
     out.push([...(isPkg ? [w.guid] : []), ...FIELDS.map(f => clean(row[f]))].join("\t"));
   });
   const missing = isPkg ? FIELDS.filter(f => !F.includes(f)) : [];
-  const fileName = (deckFileName(deck).replace(/\.+$/, "") || "예문") + ".txt";      // 26.12.03. 처럼 끝이 점이면 '..txt' 가 되지 않게
-  return {text: out.join("\n") + "\n", name: fileName, deck, nt, picked, moved, withEx, missing, total: only ? only.size : file.words.length};
+  return {text: out.join("\n") + "\n", name: exportFileName(deck, ".txt"), deck, nt, picked, moved, withEx, missing, total: only ? only.size : file.words.length};
 }
 function showGuide(info){
   $("gName").textContent = info.name;
@@ -1930,7 +2004,7 @@ function showDbUpload(){
   $("start").hidden = false; $("work").hidden = true;
   $("dbUp").hidden = false; $("drop").hidden = true; $("deckPick").hidden = true;
   $("dbCancel").hidden = !DB; $("dbProg").textContent = ""; $("dbState").textContent = "";
-  ["progress","btnNew","btnExport"].forEach(id => $(id).hidden = true);
+  ["progress","btnNew","btnExport","btnExportMd"].forEach(id => $(id).hidden = true);
   showSpace();
 }
 /* 올리기 전에 남은 저장 공간 (지금 DB 가 차지한 만큼은 다시 올리면 비워짐) */
@@ -2153,8 +2227,21 @@ async function exportFile(){
   showGuide({name: ex.name, total: ex.total, picked: ex.picked, moved: ex.moved, notetype: ex.nt || "(가져오기 화면에서 선택)", deck: ex.deck, missing: ex.missing});
 }
 
+/* ============ 내보내기 (MD: 단어 · 뜻 · 예문 · 예문해석, 단어별로 묶음) ============ */
+async function exportMdFile(){
+  const noTr = state.filter(s => s.status === "picked" && !(s.translation||"").trim()).length;
+  if (noTr && (await askChoice({title: `해석이 없는 예문이 ${noTr}개 있어요`, message: '이대로 내려받을까요?', buttons: [['no', '취소'], ['ok', '내려받기', 'primary']]})) !== 'ok') return;
+  const deck = exportDeck();
+  const rows = file.words.map((w, k) => { const r = exportRow(k).row; return {word: r["단어"], meaning: r["뜻"], example: r["예문"], translation: r["예문해석"]}; });
+  if (!downloadsApi){ toast("이 화면에서는 파일을 내려받을 수 없어요."); return; }
+  const name = exportFileName(deck, ".md");
+  try { await downloadsApi.save({filename: name, data: buildMarkdown(deck, rows)}); }
+  catch (e) { if (e && e.code !== 'declined' && e.code !== 'not_granted') toast("파일을 내려받지 못했어요."); return; }
+  toast("MD 파일을 내려받았어요.");
+}
+
 /* ============ 이벤트 ============ */
-function backToStart(){ ++scanToken; file = null; pkg = null; $("work").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; $("dbUp").hidden = true; ["progress","btnNew","btnExport"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; renderDirectStatus(); }
+function backToStart(){ ++scanToken; file = null; pkg = null; $("work").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; $("dbUp").hidden = true; ["progress","btnNew","btnExport","btnExportMd"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; renderDirectStatus(); }
 function bindEvents(){
   try { const v = localStorage.getItem(KEY_STORE + ":auto"); if (v !== null) $("aiAuto").checked = v === "1"; } catch(e){}
   $("aiAuto").onchange = e => { try{ localStorage.setItem(KEY_STORE + ":auto", e.target.checked ? "1" : "0"); }catch(_){} if (file) renderPanel(); };
@@ -2183,6 +2270,7 @@ function bindEvents(){
     el.addEventListener("drop", e => fn(e.dataTransfer.files));
   });
   $("btnExport").onclick = exportFile;
+  $("btnExportMd").onclick = exportMdFile;
   $("btnNew").onclick = backToStart;
   $("btnOtherFile").onclick = backToStart;
   $("btnDeckAgain").onclick = () => { if (pkg) showDeckPicker(); };

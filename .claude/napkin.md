@@ -15,12 +15,14 @@
    Do instead: slug `c0477cc0-5005-418b-9996-ce88043f564e` 를 `list_files` → 빌드 후 비교. `picker.js` 는 sha256 이 같으면 이미 반영. `index.html` 은 게시 서버가 감싼 줄(1행 `<!doctype…><body>`, 끝 `</body></html>`) 때문에 sha 가 늘 달라서 `read_file paths` 로 받아 `diff --strip-trailing-cr` 로 본다. 다르면 `publish_files`(index.html←`단어복습장.html`, picker.js←`단어복습장_소스/dist/picker.js`). 기능 선언(assets·db·downloads·sample·user)은 그대로 이어진다.
 4. **[2026-12-13] 화면 확인 없이 "됐다"고 하지 않는다**
    Do instead: `node feedback-dev.mjs` → `http://127.0.0.1:5199/<파일>.html` 로 열어 확인하고, 못 했으면 "확인 못 함"이라 말한다.
-5. **[2026-12-16] 로컬 `단어복습장.html` 에서 "예문 골라 단어장 만들기"를 누르면 "예문 고르기를 열지 못했어요" — `picker.js` 를 같은 폴더에서 불러오는데 빌드본은 `dist/` 에 있음**
-   Do instead: 확인할 때만 `cp 단어복습장_소스/dist/picker.js picker.js` 로 루트에 두고 열고, 끝나면 지운다. 직접 입력 첫 화면까지는 보이지만 대본 DB·AI(뜻 채우기)는 아티팩트에서만 된다.
+5. **[2026-12-17] 단어복습장 안 예문 고르기를 끝까지 확인하려면 가짜 `window.claude` 가 필요 — 그냥 열면 `picker.js` 404, DB·AI·내려받기도 안 됨**
+   Do instead: 작은 node 서버로 `/app.html`←`단어복습장.html`, `/picker.js`←`dist/picker.js` 를 내주고, Playwright `addInitScript({path: 'picker/test/mock_claude.js'})` → `#fab` → `#menuPick` → `#pk-dbInput` 에 `sentences.js`·`toeic.js` 올리기 → `#pk-directText` 로 시작. 묻는 창은 `#pk-ask`(fixed 라 offsetParent 로는 못 찾음). mock 내려받기는 앞 200자만 남기니 `(await claude.use('downloads')).save` 를 감싸 전체를 받는다. 예: scratchpad `check_picker.js`.
 6. **[2026-12-17] 단어복습장 PDF(`writingPdf`)는 손으로 짠 PDF — 글꼴은 KoPub 돋움 Medium 서브셋을 앱이 직접 잘라 넣음(Type0·Identity-H)**
    Do instead: 글자 범위를 바꾸면 `python -P 단어복습장_소스/fonts/make_pdf_font.py` → 빌드. 확인은 Playwright `page.waitForEvent('download')` → `saveAs` 로 scratchpad 에 받아 `python -P` + `pymupdf`(PNG·`is_repaired`·`extract_font`) + fontTools 로 글리프를 그려 본다. fontTools·pymupdf 는 사용자 site 에 있어 `python -I` 로는 못 불러온다(`-P` 를 쓴다).
 7. **[2026-12-13] `index (1).html` 은 `예문고르기.html` 의 예전 사본(내용이 다름, git 에 안 올라감)**
    Do instead: `예문고르기.html` 만 고친다. 사본도 바꿀지는 사용자에게 묻는다.
+8. **[2026-12-17] Playwright MCP 가 "Browser is already in use"(다른 세션이 잡고 있음)**
+   Do instead: npx 캐시의 playwright(`~/AppData/Local/npm-cache/_npx/*/node_modules/playwright`)를 절대 경로로 require 하고 `chromium.launch({channel: 'msedge'})` 로 스크립트를 돌린다(캐시된 chromium 판이 안 맞아 Edge 를 씀).
 
 ## Shell & Command Reliability
 1. **[2026-12-13] HTML 이 커서(예문고르기 110KB, 단어복습장 2MB) 통째로 읽으면 느리고, Grep 결과도 긴 줄은 생략됨**

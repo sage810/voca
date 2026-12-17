@@ -8,6 +8,7 @@
 |---|---|---|
 | design-system | 화면 수정 시 절차 · 시안 비교(Design 캔버스 "Voca 목록 줄 시안") | 사용 |
 | project-housekeeping | 커밋·푸시 전 지도 문서 정리 | 사용 |
+| napkin | 이 저장소에서 반복된 실수·요령 메모(`.claude/napkin.md`) — 세션마다 읽고 고침 | 사용 |
 | impeccable | DESIGN.md · `.impeccable/` 디자인 평가(critique) | 사용 |
 | superpowers (brainstorming · writing-plans · subagent-driven-development) | 예문고르기→단어복습장 합치기 설계·계획·실행 (`docs/superpowers/`) | 사용 |
 
