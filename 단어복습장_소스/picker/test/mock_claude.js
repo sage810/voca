@@ -1,6 +1,7 @@
 /* 테스트용 가짜 window.claude — 브라우저 e2e 에서만 addInitScript 로 넣는다(게시물에는 들어가지 않음).
    db · user · assets · sample · downloads 를 메모리에 흉내 내고, 새로고침해도 이어지게 localStorage('__mockClaude')에 남긴다.
    테스트가 바꿀 수 있는 손잡이: __mock.maxBytes, __mock.failUploadAt(n번째 올리기 실패), __mock.sampleError('rate_limited' 등), __mock.sampleDelay(ms), __mock.lastSampleOpts(마지막 sample 옵션),
+   __mock.docDelay({'pics/return': 800} 처럼 문서 경로별 읽기 지연 ms),
    window.__mockSampleAnswer(prompt) -> 답(JSON 값). /_blob/<id> fetch 는 여기서 답하고 __mock.blobFetches 를 센다. */
 (() => {
   const KEY = '__mockClaude';
@@ -15,18 +16,29 @@
 
   const docRef = p => ({
     id: p.split('/').pop(),
-    get: async () => ({id: p.split('/').pop(), exists: p in st.docs, data: () => clone(st.docs[p])}),
+    get: async () => {
+      if (st.docDelay && st.docDelay[p]) await new Promise(r => setTimeout(r, st.docDelay[p]));
+      return {id: p.split('/').pop(), exists: p in st.docs, data: () => clone(st.docs[p])};
+    },
     set: async d => {
       if (Object.values(d).some(v => v === undefined)) throw {code: 'invalid_argument', message: 'undefined 값'};
       st.docs[p] = clone(d); persist();
     },
     delete: async () => { delete st.docs[p]; persist(); },
   });
+  const docsIn = c => Object.keys(st.docs)
+    .filter(p => p.startsWith(c + '/') && !p.slice(c.length + 1).includes('/'))
+    .map(p => ({id: p.slice(c.length + 1), exists: true, data: () => clone(st.docs[p])}));
   const collection = c => ({
     doc: id => docRef(c + '/' + id),
-    limit: () => ({get: async () => ({docs: Object.keys(st.docs)
-      .filter(p => p.startsWith(c + '/') && !p.slice(c.length + 1).includes('/'))
-      .map(p => ({id: p.slice(c.length + 1), exists: true, data: () => clone(st.docs[p])}))})}),
+    limit: () => ({get: async () => ({docs: docsIn(c)})}),
+    // orderBy(필드, 'asc'|'desc').limit(n).get() — 글자 비교로 줄 세워 앞에서 n 개 (필드가 없는 문서는 빈 글로 본다)
+    orderBy: (field, dir) => ({limit: n => ({get: async () => {
+      const by = d => { const v = d.data()[field]; return v === undefined || v === null ? '' : String(v); };
+      const docs = docsIn(c).sort((a, b) => by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0);
+      if (dir === 'desc') docs.reverse();
+      return {docs: docs.slice(0, n)};
+    }})}),
   });
   const db = {collection, doc: docRef};
   const user = {id: async () => 'u-test', isOwner: () => true, canEdit: () => true};
