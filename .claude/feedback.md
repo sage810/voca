@@ -347,3 +347,35 @@
 - 화면: 단어복습장.html · 1280×719
 - 상태: [x] 처리됨 — 모드 선택의 빈칸 채우기 아래에 "PDF로 내려받기" 카드 추가. A4 세로 4열 표, 1·3열에 단어를 무작위로 한 칸에 하나씩, 2·4열은 빈칸(한 쪽 54단어, 넘으면 다음 쪽) (app_template.html → 빌드, 게시 전)
 
+## 2026. 12. 17. 14시 47분 25초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: span#cardCount  (글자: "01 / 06")
+- 위치: div.win.msi-window > div#content > section#view-card > section#flashBox > div.msi-card-head:nth-of-type(1) > span#cardCount
+- 메모: 삭제
+- 화면: 단어복습장.html · 1536×730
+- 상태: [x] 처리됨 — 단어 카드 머리 오른쪽의 "01 / 06"(끝 화면의 "DONE")을 없앰. 몇 번째인지는 위 진행바의 "1 / 6"으로 계속 보임 (app_template.html → 빌드, 게시 전)
+
+## 2026. 12. 17. 14시 48분 45초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: div.msi-card-head:nth-of-type(1)
+- 위치: div.msi-page.app-root:nth-of-type(1) > div.win.msi-window > div#content > section#view-card > section#flashBox > div.msi-card-head:nth-of-type(1)
+- 메모: 이 안에 휴지통 버튼과 북마크 버튼이 있도록 위치 변경하고, 그렇다고 이 영역에 너무 커지지 않게 버튼 크기 작게 조절
+- 화면: 단어복습장.html · 1536×730
+- 상태: [x] 처리됨 — 단어 카드 위에 있던 휴지통·북마크 버튼을 카드 머리(FLASH_CARD 줄) 오른쪽으로 옮기고 44px → 28px 로 줄임. 머리 높이는 예전과 같음(38px), 끝 화면에서는 숨김 (app_template.html → 빌드, 게시 전)
+
+## 2026. 12. 17. 14시 54분 21초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: div.ic:nth-of-type(1)  (글자: "🧠")
+- 위치: div.win.msi-window > div#content > section#view-mode > div.list:nth-of-type(2) > button.item:nth-of-type(3) > div.ic:nth-of-type(1)
+- 메모: 다른 이모티콘 추천
+- 화면: 단어복습장.html · 1536×730
+- 상태: [x] 처리됨 — 후보 🎯·✅·💡·🔤 중 사용자가 💡 선택 → "뜻 고르기" 아이콘 🧠 → 💡 (app_template.html → 빌드, 게시 전)
+
+## 2026. 12. 17. 14시 54분 27초 · /%EB%8B%A8%EC%96%B4%EB%B3%B5%EC%8A%B5%EC%9E%A5.html
+- 종류: 메모
+- 요소: div.ic:nth-of-type(1)  (글자: "🙈")
+- 위치: div.win.msi-window > div#content > section#view-mode > div.list:nth-of-type(2) > button.item:nth-of-type(1) > div.ic:nth-of-type(1)
+- 메모: 다른 이모티콘 추천
+- 화면: 단어복습장.html · 1536×730
+- 상태: [x] 처리됨 — 후보 🫣·👀·📋·🔍 중 사용자가 📋 선택 → "가리고 외우기" 아이콘 🙈 → 📋 (app_template.html → 빌드, 게시 전)
+

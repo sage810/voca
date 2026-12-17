@@ -17,7 +17,9 @@
    Do instead: `node feedback-dev.mjs` → `http://127.0.0.1:5199/<파일>.html` 로 열어 확인하고, 못 했으면 "확인 못 함"이라 말한다.
 5. **[2026-12-16] 로컬 `단어복습장.html` 에서 "예문 골라 단어장 만들기"를 누르면 "예문 고르기를 열지 못했어요" — `picker.js` 를 같은 폴더에서 불러오는데 빌드본은 `dist/` 에 있음**
    Do instead: 확인할 때만 `cp 단어복습장_소스/dist/picker.js picker.js` 로 루트에 두고 열고, 끝나면 지운다. 직접 입력 첫 화면까지는 보이지만 대본 DB·AI(뜻 채우기)는 아티팩트에서만 된다.
-6. **[2026-12-13] `index (1).html` 은 `예문고르기.html` 의 예전 사본(내용이 다름, git 에 안 올라감)**
+6. **[2026-12-17] 단어복습장 PDF(`writingPdf`)는 손으로 짠 PDF — 글꼴은 KoPub 돋움 Medium 서브셋을 앱이 직접 잘라 넣음(Type0·Identity-H)**
+   Do instead: 글자 범위를 바꾸면 `python -P 단어복습장_소스/fonts/make_pdf_font.py` → 빌드. 확인은 Playwright `page.waitForEvent('download')` → `saveAs` 로 scratchpad 에 받아 `python -P` + `pymupdf`(PNG·`is_repaired`·`extract_font`) + fontTools 로 글리프를 그려 본다. fontTools·pymupdf 는 사용자 site 에 있어 `python -I` 로는 못 불러온다(`-P` 를 쓴다).
+7. **[2026-12-13] `index (1).html` 은 `예문고르기.html` 의 예전 사본(내용이 다름, git 에 안 올라감)**
    Do instead: `예문고르기.html` 만 고친다. 사본도 바꿀지는 사용자에게 묻는다.
 
 ## Shell & Command Reliability

@@ -32,7 +32,7 @@ voca/
 | `단어복습장_소스/app_template.html` | 단어복습장 원본. 첫 화면과 폴더 페이지의 폴더·단어장은 탐색기 창 트리(`renderTree`), 공부 모드 고르기는 카드 줄(`.item`) |
 | `단어복습장.html` | `node 단어복습장_소스/build_app.js` 결과. 직접 고치지 않는다 — 원본을 고치고 다시 빌드 |
 | `단어복습장_소스/design_snapshot_2026-10-05.css` | 빌드가 읽는 공용 디자인 CSS 고정본(토큰·서체·부품). `--latest` 빌드는 공용 원본을 읽는다 |
-| `단어복습장_소스/fonts/` | 예문·해석 문장 글꼴(NEXON Lv2 Gothic Medium). snapshot CSS 에 든 네 글꼴과 달리 `fonts.css` 를 build_app.js 가 따로 붙여 내장. 전체본 woff + 내장용 서브셋(`make_subset.py`) |
+| `단어복습장_소스/fonts/` | 예문·해석 문장 글꼴(NEXON Lv2 Gothic Medium). snapshot CSS 에 든 네 글꼴과 달리 `fonts.css` 를 build_app.js 가 따로 붙여 내장. 전체본 woff + 내장용 서브셋(`make_subset.py`). "PDF로 내려받기" 전용 KoPub 돋움 Medium 서브셋 ttf(`make_pdf_font.py`)는 화면 글꼴과 달리 build_app.js 가 deflate 로 압축해 넣고 앱이 PDF 에 쓴 글자만 담는다 |
 | `단어복습장_소스/picker/` | 단어복습장 안 예문 고르기 화면 원본(apkg 읽기·DB 저장·AI·DAY 저장·첫 화면 직접 입력). `test/` 는 `node --test "단어복습장_소스/picker/test/*.test.js"` |
 | `단어복습장_소스/picker/direct_input.js` | `save_day.js` 처럼 화면과 무관한 순수 함수(UI 없음). 직접 입력용 — 글 나누기(단어만 적은 줄은 뜻을 빈 채로 넣어 AI가 채움) · 날짜 제목 · 같은 날 단어 합치기 · 시작한 뒤 고친 글로 고르던 진행 옮기기 |
 | `단어복습장_소스/dist/picker.js` | picker/ 를 한 파일로 묶은 결과. PC·아이패드 화면에서 + → 예문 고르기를 처음 열 때만 불러온다(휴대폰은 받지 않음) |

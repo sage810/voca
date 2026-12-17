@@ -24,6 +24,12 @@ if (fs.existsSync(FONT_DIR + 'fonts.css')){
   if (at < 0) throw new Error('추가 글꼴을 넣을 </style> 자리를 찾지 못했어요');
   html = html.slice(0, at) + extra + '\n' + html.slice(at);
 }
+/* PDF 글꼴(KoPub World 돋움 Medium 서브셋, fonts/make_pdf_font.py 로 만든다) — deflate 로 압축해 base64 로 넣는다.
+   앱은 PDF 를 만들 때 DecompressionStream 으로 풀어 쓴 글자만 PDF 에 넣는다 */
+const PDF_FONT = FONT_DIR + 'kopub-dotum-medium.pdf.ttf';
+if (!html.includes("/*__PDF_FONT__*/''")) throw new Error('PDF 글꼴 자리(/*__PDF_FONT__*/\'\')를 찾지 못했어요');
+const pdfFontZ = require('zlib').deflateSync(fs.readFileSync(PDF_FONT), {level: 9}).toString('base64');
+html = html.replace("/*__PDF_FONT__*/''", () => JSON.stringify(pdfFontZ));
 fs.writeFileSync(__dirname + '/../단어복습장.html', html);
 console.log('built', (html.length/1e6).toFixed(2) + 'MB', process.argv.includes('--latest') ? '(최신 공용 CSS)' : '(10-05 스냅샷)');
 
