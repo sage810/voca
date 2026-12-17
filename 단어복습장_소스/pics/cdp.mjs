@@ -60,7 +60,11 @@ async function debugPort(profile, proc) {
 
 async function connect(wsUrl) {
   const ws = new WebSocket(wsUrl);
-  await new Promise((res, rej) => { ws.addEventListener('open', res, {once: true}); ws.addEventListener('error', () => rej(new Error('DevTools 에 연결하지 못했어요: ' + wsUrl)), {once: true}); });
+  await new Promise((res, rej) => {
+    const timer = setTimeout(() => { try { ws.close(); } catch {} rej(new Error('DevTools 연결이 10초 안에 열리지 않았어요: ' + wsUrl)); }, 10000);
+    ws.addEventListener('open', () => { clearTimeout(timer); res(); }, {once: true});
+    ws.addEventListener('error', () => { clearTimeout(timer); rej(new Error('DevTools 에 연결하지 못했어요: ' + wsUrl)); }, {once: true});
+  });
   let seq = 0;
   const pending = new Map(), listeners = new Set();
   ws.addEventListener('message', ev => {
@@ -103,13 +107,16 @@ export async function openPage({url, width = 390, height = 844, initScripts = []
   try {
     const {port, browserPath} = await debugPort(profile, proc);
     browserWs = `ws://127.0.0.1:${port}${browserPath}`;
-    let target = null;
-    for (let i = 0; i < 100 && !target; i++) {
-      try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'); } catch {}
-      if (!target) await sleep(100);
+    for (let tries = 1; !conn; tries++) {                    // 막 뜬 브라우저가 탭을 바꿨으면 연결이 안 된다 — 탭 목록부터 다시 (3번까지)
+      let target = null;
+      for (let i = 0; i < 100 && !target; i++) {
+        try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'); } catch {}
+        if (!target) await sleep(100);
+      }
+      if (!target) throw new Error('브라우저 탭을 찾지 못했어요');
+      try { conn = await connect(target.webSocketDebuggerUrl); }
+      catch (e) { if (tries >= 3) throw e; await sleep(500); }
     }
-    if (!target) throw new Error('브라우저 탭을 찾지 못했어요');
-    conn = await connect(target.webSocketDebuggerUrl);
     const {send, listen} = conn;
     const errors = [];
     listen((method, p) => {
@@ -139,13 +146,14 @@ export async function openPage({url, width = 390, height = 844, initScripts = []
         if (r.exceptionDetails) throw new Error('페이지에서 오류: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
         return r.result.value;
       },
-      /* 식이 참이 될 때까지 기다린다(그사이 식이 던지는 오류는 참지 않음으로 본다). what = 시간이 넘었을 때 알릴 이름 */
+      /* 식이 참이 될 때까지 기다린다(그사이 식이 던지는 오류는 참지 않음으로 본다). what = 시간이 넘었을 때 알릴 이름.
+         시간이 넘어도 ms/50 번은 물어본 뒤에 포기한다 — 컴퓨터가 잠깐 멈춘 시간이 기다림을 다 써 버리지 않게 */
       async waitFor(expression, ms = 5000, what = expression) {
-        const end = Date.now() + ms;
+        const end = Date.now() + ms, minTries = Math.ceil(ms / 50);
         let last = null;
-        for (;;) {
+        for (let tries = 1; ; tries++) {
           try { if (await page.evaluate(expression)) return; last = null; } catch (e) { last = e; }
-          if (Date.now() > end) throw new Error(`${ms}ms 기다려도 안 됐어요: ${what}${last ? ' — ' + last.message : ''}`);
+          if (Date.now() > end && tries >= minTries) throw new Error(`${ms}ms 기다려도 안 됐어요: ${what}${last ? ' — ' + last.message : ''}`);
           await sleep(50);
         }
       },
@@ -161,8 +169,9 @@ export async function openPage({url, width = 390, height = 844, initScripts = []
         if (!at) throw new Error('누를 요소가 없어요: ' + selector);
         if (!at.ok) throw new Error('가려져 있거나 안 보여서 누를 수 없어요: ' + selector);
         await send('Input.dispatchMouseEvent', {type: 'mouseMoved', x: at.x, y: at.y});
-        await send('Input.dispatchMouseEvent', {type: 'mousePressed', x: at.x, y: at.y, button: 'left', clickCount: 1});
-        await send('Input.dispatchMouseEvent', {type: 'mouseReleased', x: at.x, y: at.y, button: 'left', clickCount: 1});
+        // 누르기와 떼기를 한꺼번에 보낸다 — 그사이 컴퓨터가 잠깐 멈춰도 페이지가 0.5초 "꾹 누르기"(단어복습장 bindLongPress)로 알지 않게
+        await Promise.all([send('Input.dispatchMouseEvent', {type: 'mousePressed', x: at.x, y: at.y, button: 'left', clickCount: 1}),
+          send('Input.dispatchMouseEvent', {type: 'mouseReleased', x: at.x, y: at.y, button: 'left', clickCount: 1})]);
       },
       /* 포커스가 있는 요소에 키를 한 번 누른다 */
       async key(name) {

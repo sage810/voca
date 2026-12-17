@@ -213,8 +213,8 @@ select.msi-field{width:100%;min-height:46px}
 /* 뒷면 뜻 그림 칸(영어 단어 위 가운데). 높이는 칸에 인라인(128px · 예문이 둘이면 96px), 보이기·가운데 맞춤은 그림 묶음의 .pic-box 가 한다 —
    여기서 display 를 주면 hidden 을 이기므로 주지 않는다. container-type = 아래 상태 글자 폭을 칸 크기로 재려고. 그림을 꾹 눌러도(아이폰) 이미지 메뉴가 뜨지 않게 */
 .flash .fpic{container-type:size;-webkit-touch-callout:none}
-/* PC·아이패드(PICK_SCREEN)에서만: 그림 왼쪽 위 [다시 그리기](↻ 와 같은 말투 — 누를 자리 44px 안의 34px 면)와 그 아래 요청 상태 글자.
-   상태 글자 폭 = 그림(2:1) 왼쪽 빈자리 = 칸 폭의 반 − 칸 높이 (칸 크기 단위를 모르는 브라우저는 76px) */
+/* PC·아이패드(PICK_SCREEN)에서만: 그림 왼쪽 위 [다시 그리기](↻ 와 같은 말투 — 누를 자리 44px 안의 34px 면)와 그 아래 글자(다시 그리기를 요청했을 때만).
+   글자 폭 = 그림(2:1) 왼쪽 빈자리 = 칸 폭의 반 − 칸 높이 (칸 크기 단위를 모르는 브라우저는 76px) */
 .pic-redraw{position:absolute;top:0;left:0;height:44px;padding:5px;border:0;background:none;color:var(--msi-ink);cursor:pointer}
 .pic-redraw span{display:flex;align-items:center;height:34px;padding:0 7px;border:2px solid var(--msi-ink);border-radius:10px;background:var(--msi-paper);
   box-shadow:2px 2px 0 var(--msi-shadow-soft);font-family:var(--msi-font-round);font-weight:700;font-size:12px;white-space:nowrap}
@@ -2137,7 +2137,8 @@ function renderFlash(){
 }
 /* 뒷면 뜻 그림: 그림 문서를 읽어(세션 동안 기억, 다음 카드 것을 미리 읽지는 않음) #flashPic 에 그린다.
    읽는 사이 카드를 넘겼으면(차례표가 바뀜) 그리지 않는다 — 앞 단어 그림이 다음 카드에 뜨지 않게. 그림이 없거나 못 그리면 칸은 숨은 채(지금 모양 그대로).
-   처음엔 3번 움직이고 멈춘다(동작 줄이기면 처음부터 멈춘 장면, ↻ 는 1번). PC·아이패드(PICK_SCREEN)면 그림 옆에 [다시 그리기]와 요청 상태 글자 */
+   처음엔 3번 움직이고 멈춘다(동작 줄이기면 처음부터 멈춘 장면, ↻ 는 1번). PC·아이패드(PICK_SCREEN)면 그림 옆에 [다시 그리기],
+   그 아래 글자는 다시 그리기를 요청해 둔 단어·방금 요청한 때만("다시 그리기 요청됨", 못 쓰면 다시 누르라는 말) */
 async function showFlashPic(w){
   const token = ++flashPicToken, box = $('flashPic');
   if (!picStore || !box) return;                             // 이 기기 저장(db 없음): 그림 없이
@@ -2151,7 +2152,8 @@ async function showFlashPic(w){
   btn.addEventListener('click', e => { e.stopPropagation(); askRedraw(w, note); });                               // 눌러도 카드가 넘어가지 않는다
   btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });        // 키보드로 눌러도 앱의 Enter·Space = 카드 넘기기로 새지 않게
   const req = await picStore.requestOf(w.word);
-  if (token === flashPicToken && !note.textContent) note.textContent = VocaPics.statusOf(pic, req);              // 그사이 요청했으면 그 글자를 둔다
+  // 카드에는 다시 그리기를 요청해 둔 때만 보인다(그림 있음·그림 대기 중은 예문 고르기 "그림 보기"의 글자). 그사이 요청했으면 그 글자를 둔다
+  if (token === flashPicToken && !note.textContent && req && req.reason === 'redraw') note.textContent = '다시 그리기 요청됨';
 }
 function askRedraw(w, note){
   openDialog({title: '그림을 다시 그려 달라고 할까요?', message: '바라는 점이 있으면 적어 주세요. 비워 둬도 돼요.', placeholder: '예: 비교로, 나나가 주는 쪽',
