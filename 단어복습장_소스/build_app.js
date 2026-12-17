@@ -2,6 +2,7 @@
 //   기본: design_snapshot_2026-10-05.css (10월 5일 모양 고정 — 서체·토큰·공용 부품 CSS 가 한 덩어리로 들어 있음)
 //   node build_app.js --latest : 공용 디자인 원본(code/info class/design)의 지금 CSS 로 빌드 — 모양이 바뀔 수 있음
 const fs = require('fs');
+const readLf = f => fs.readFileSync(f, 'utf8').replace(/\r\n?/g, '\n');   // git 이 CRLF 로 꺼낸 PC 에서도 결과가 같게
 let html = fs.readFileSync(__dirname + '/app_template.html', 'utf8');
 if (process.argv.includes('--latest')){
   const D = 'C:/Users/comsc/OneDrive/바탕 화면/code/info class/design/';
@@ -30,6 +31,15 @@ const PDF_FONT = FONT_DIR + 'kopub-dotum-medium.pdf.ttf';
 if (!html.includes("/*__PDF_FONT__*/''")) throw new Error('PDF 글꼴 자리(/*__PDF_FONT__*/\'\')를 찾지 못했어요');
 const pdfFontZ = require('zlib').deflateSync(fs.readFileSync(PDF_FONT), {level: 9}).toString('base64');
 html = html.replace("/*__PDF_FONT__*/''", () => JSON.stringify(pdfFontZ));
+// 뜻 그림 묶음(pics/): 캐릭터 10포즈(chars.json)와 그리는 코드를 한 묶음으로 만들어 앱 <script> 안, 'use strict' 바로 뒤 자리(__PICS__)에 넣는다 — 앱은 window.VocaPics 로 쓴다.
+// 'use strict' 는 스크립트 맨 앞에서만 지시문이라, 묶음을 그 앞에 두면 앱 전체가 조용히 느슨한 모드가 된다.
+// 묶음은 글자 그대로 앱 script 안에 들어가므로 pics/ 파일에 </script 나 <!-- 를 쓰면 안 된다(주석에도).
+const PICS_DIR = __dirname + '/pics/';
+const picsBody = ['const PIC_CHARS = ' + readLf(PICS_DIR + 'chars.json').trim() + ';']
+  .concat(['pics_core.js', 'pics_store.js', 'pics_view.js'].map(f => readLf(PICS_DIR + f)))
+  .map(s => s.replace(/\n+$/, '')).join('\n');
+if (!html.includes('/*__PICS__*/')) throw new Error('뜻 그림 자리(/*__PICS__*/)를 찾지 못했어요');
+html = html.replace('/*__PICS__*/', () => `(function(){\n${picsBody}\n})();`);
 fs.writeFileSync(__dirname + '/../단어복습장.html', html);
 console.log('built', (html.length/1e6).toFixed(2) + 'MB', process.argv.includes('--latest') ? '(최신 공용 CSS)' : '(10-05 스냅샷)');
 
@@ -37,7 +47,6 @@ console.log('built', (html.length/1e6).toFixed(2) + 'MB', process.argv.includes(
    게시할 때 files: {"picker.js": "단어복습장_소스/dist/picker.js"} 로 함께 올린다. */
 const P = __dirname + '/picker/';
 const PICKER_FILES = ['apkg.js', 'save_day.js', 'dbstore.js', 'ai.js', 'direct_input.js', 'export_md.js', 'picker_app.js'];
-const readLf = f => fs.readFileSync(f, 'utf8').replace(/\r\n?/g, '\n');   // git 이 CRLF 로 꺼낸 PC 에서도 결과가 같게
 const pickerCss = fs.existsSync(P + 'picker.css') ? readLf(P + 'picker.css') : '';
 const pickerParts = PICKER_FILES.filter(f => fs.existsSync(P + f)).map(f => `/* ---- ${f} ---- */\n` + readLf(P + f));
 const pickerJs = `/* 빌드 결과물 — 고치려면 단어복습장_소스/picker/ 를 고치고 node build_app.js */\n(function(){\nconst PICKER_CSS = ${JSON.stringify(pickerCss)};\n${pickerParts.join('\n')}\n})();\n`;

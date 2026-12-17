@@ -23,6 +23,8 @@
    Do instead: `예문고르기.html` 만 고친다. 사본도 바꿀지는 사용자에게 묻는다.
 8. **[2026-12-17] Playwright MCP 가 "Browser is already in use"(다른 세션이 잡고 있음)**
    Do instead: npx 캐시의 playwright(`~/AppData/Local/npm-cache/_npx/*/node_modules/playwright`)를 절대 경로로 require 하고 `chromium.launch({channel: 'msedge'})` 로 스크립트를 돌린다(캐시된 chromium 판이 안 맞아 Edge 를 씀).
+9. **[2026-12-17] 앱 본문 `<script>` 맨 앞의 `'use strict';` 는 지시문이라, 그 앞에 문장(뜻 그림 묶음 같은 IIFE)을 넣으면 앱 전체가 조용히 느슨한 모드가 됨 — 계획의 "첫 줄"을 글자 그대로 따르면 생김**
+   Do instead: 자리표(`/*__PICS__*/`)는 `'use strict';` 바로 뒤에 둔다. 빌드한 페이지에서 `esc.caller` 가 던지면 엄격(안 던지면 느슨) — 빌드 테스트가 이 순서를 본다. 묶음은 글자 그대로 script 안에 들어가니 pics/ 파일에는 주석에도 `</script`·`<!--` 를 쓰지 않는다.
 
 ## Shell & Command Reliability
 1. **[2026-12-13] HTML 이 커서(예문고르기 110KB, 단어복습장 2MB) 통째로 읽으면 느리고, Grep 결과도 긴 줄은 생략됨**

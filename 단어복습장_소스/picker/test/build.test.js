@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
@@ -63,4 +64,36 @@ test('예문 고르기 입구는 PC·아이패드에서 열리고 휴대폰(세�
   };
   for (const [name, [w, h]] of Object.entries(open)) assert.ok(fits(w, h), name + ' 에서 입구가 안 보임');
   for (const [name, [w, h]] of Object.entries(shut)) assert.ok(!fits(w, h), name + ' 에서 입구가 보임(DB 를 모바일 데이터로 받을 수 있음)');
+});
+
+// 뜻 그림: pics/ 의 캐릭터 데이터·그리는 코드가 한 묶음(window.VocaPics)으로 앱 본문 <script> 안에 들어간다
+test('단어복습장.html 에 VocaPics 묶음과 캐릭터 데이터가 들어 있다', () => {
+  execFileSync(process.execPath, [path.join(SRC_DIR, 'build_app.js')], { stdio: 'pipe' });
+  const html = fs.readFileSync(path.join(ROOT, '단어복습장.html'), 'utf8');
+  assert.match(html, /window\.VocaPics\s*=/); assert.match(html, /const PIC_CHARS = \{"rei"/); assert.doesNotMatch(html, /__PICS__/);
+});
+test('VocaPics 묶음만 떼어 돌려도 picKey 가 동작한다', () => {
+  const js = fs.readFileSync(path.join(ROOT, '단어복습장.html'), 'utf8').match(/\(function\(\)\{\nconst PIC_CHARS[\s\S]*?\n\}\)\(\);/)[0];
+  const win = {}; new Function('window', 'document', 'module', js)(win, {}, undefined);
+  assert.equal(win.VocaPics.picKey('Put off'), 'put_off'); assert.equal(Object.keys(win.VocaPics.chars).length, 10);
+});
+// 'use strict' 는 스크립트 맨 앞에 있어야만 지시문이다 — 그 앞에 묶음(문장)이 오면 앱 전체가 조용히 느슨한 모드가 된다. 묶음은 그 바로 뒤에 두고, 엄격 모드에서도 돈다
+test("뜻 그림 묶음은 앱 본문의 'use strict' 바로 뒤에 들어가고 엄격 모드에서도 돈다", () => {
+  const html = fs.readFileSync(path.join(ROOT, '단어복습장.html'), 'utf8');
+  assert.match(html, /<script>\s*'use strict';\s*\(function\(\)\{\nconst PIC_CHARS/);
+  const js = html.match(/\(function\(\)\{\nconst PIC_CHARS[\s\S]*?\n\}\)\(\);/)[0];
+  const win = {}; new Function('window', 'document', 'module', "'use strict';\n" + js)(win, {}, undefined);
+  assert.equal(typeof win.VocaPics.renderPicture, 'function');
+});
+test('템플릿에 뜻 그림 자리(/*__PICS__*/)가 없으면 빌드가 이유를 알리며 멈춘다', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'voca-build-'));
+  try {
+    const src = path.join(tmp, path.basename(SRC_DIR));          // build_app.js 는 자기 폴더 기준으로 읽고 ../단어복습장.html 에 쓰므로 소스를 통째로 복사해서 돌린다
+    fs.cpSync(SRC_DIR, src, { recursive: true, filter: p => { const rel = path.relative(SRC_DIR, p); return rel !== 'dist' && !rel.endsWith(path.sep + 'test'); } });
+    const tpl = path.join(src, 'app_template.html'), html = fs.readFileSync(tpl, 'utf8');
+    assert.ok(html.includes('/*__PICS__*/'), '템플릿에 자리가 있어야 이 시험이 뜻이 있다');
+    fs.writeFileSync(tpl, html.replace('/*__PICS__*/', ''));
+    assert.throws(() => execFileSync(process.execPath, [path.join(src, 'build_app.js')], { stdio: 'pipe' }),
+      e => String(e.stderr).includes('뜻 그림 자리(/*__PICS__*/)를 찾지 못했어요'));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
