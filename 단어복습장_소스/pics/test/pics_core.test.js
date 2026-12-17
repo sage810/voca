@@ -1,0 +1,87 @@
+// 뜻 그림: 그리는 순수 함수 (단어키 · 요청 · 상태 · 장면 조합)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { picKey, toneColor, pictureHeight, exampleOf, requestEntry, statusOf, placeChar, composeScene, hasMotion } = require('../pics_core.js');
+
+test('picKey', () => {
+  assert.equal(picKey('return to'), 'return_to');
+  assert.equal(picKey('  Put   OFF '), 'put_off');
+  assert.equal(picKey('re-enter'), 're-enter');
+  assert.equal(picKey('Mr. Smith'), 'mr._smith');
+  assert.equal(picKey("o'clock"), 'o~27clock');
+  assert.equal(picKey('naïve'), 'na~c3~afve');
+  assert.equal(picKey('a~b'), 'a~7eb');
+  assert.equal(picKey(''), '');
+});
+test('toneColor', () => {
+  assert.equal(toneColor('#fd99bb'), '#f7a8c4'); assert.equal(toneColor('#fadec8'), '#ffe0cc');
+  assert.equal(toneColor('#da4068'), '#c96a97'); assert.equal(toneColor('#a7e0fd'), '#cfeaf5');
+  assert.equal(toneColor('#83d5fd'), '#a9dce4'); assert.equal(toneColor('#feffff'), '#ffffff');
+});
+test('pictureHeight', () => { assert.equal(pictureHeight({word:'a'}), 128); assert.equal(pictureHeight({word:'a', ex2:{before:'x'}}), 96); });
+test('requestEntry — 예문 하나, 메모 없음: 키를 빼고 undefined 를 넣지 않는다', () => {
+  const e = requestEntry({word:'return', senses:[{pos:'동사',text:'돌아오다'}], before:'Rei ', blank:'returned', after:' home.', translation:'레이가 돌아왔다.'}, 'new', '', new Date('2026-12-17T00:00:00Z'));
+  assert.deepEqual(e, {word:'return', senses:[{pos:'동사',text:'돌아오다'}], example:'Rei returned home.', translation:'레이가 돌아왔다.', reason:'new', at:'2026-12-17T00:00:00.000Z'});
+});
+test('requestEntry — 예문 둘 + 메모', () => {
+  const e = requestEntry({word:'return', senses:[], before:'A ', blank:'returned', after:'.', translation:'가', ex2:{before:'B ', blank:'returned', after:' it.', translation:'나'}}, 'redraw', '비교로', new Date(0));
+  assert.equal(e.example2, 'B returned it.'); assert.equal(e.translation2, '나'); assert.equal(e.memo, '비교로');
+});
+test('statusOf', () => {
+  assert.equal(statusOf(null, null), '그림 없음'); assert.equal(statusOf(null, {reason:'fill'}), '그림 대기 중');
+  assert.equal(statusOf({kind:'motion'}, {reason:'redraw'}), '다시 그리기 요청됨'); assert.equal(statusOf({kind:'motion'}, null), '그림 있음');
+});
+test('composeScene', () => {
+  const chars = {rei: {viewBox:[0,0,100,100], foot:[50,100], base:'#ffffff', body:'M0,0L1,1Z', fills:[{fill:'#fd99bb', d:'M2,2Z'}], ink:'M3,3Z', eyes:[], marks:'', lineW:20}};
+  const scene = '<g data-char="rei" data-x="168" data-y="185" data-h="110" class="mover"></g><style>@keyframes hop{to{opacity:1}}.mover{animation:hop 2.8s both}</style>';
+  const s3 = composeScene(chars, scene, 3);
+  assert.match(s3, /viewBox="0 0 400 200"/); assert.match(s3, /<filter id="stk"[\s\S]*dx="50"/); assert.match(s3, /<filter id="stkS"[\s\S]*dx="5"/);
+  assert.doesNotMatch(s3, /data-char/); assert.match(s3, /class="mover"/);
+  assert.match(s3, /stroke="#4b3b6b" stroke-width="12.5"/); assert.match(s3, /fill="#f7a8c4"/);
+  assert.match(s3, /animation-iteration-count:3!important/);
+  assert.match(composeScene(chars, scene, 1), /animation-iteration-count:1!important/);
+  assert.match(composeScene(chars, scene, 0), /animation:none!important/);
+  assert.doesNotThrow(() => composeScene(chars, '<g data-char="nobody" data-x="0" data-y="0" data-h="10"></g>', 3));
+  assert.doesNotMatch(composeScene(chars, '<g data-char="nobody" data-x="0" data-y="0" data-h="10"></g>', 3), /<svg x=/);
+});
+test('hasMotion', () => {
+  assert.equal(hasMotion({kind:'motion', scene:'<style>@keyframes a{}</style>'}), true);
+  assert.equal(hasMotion({kind:'compare', scene:'<style>@keyframes a{}</style>'}), false);
+  assert.equal(hasMotion({kind:'motion', scene:'<g></g>'}), false);
+});
+
+// ── 아래는 위 8개(계획 그대로)가 확인하지 않는 것: 판단 R2, 캐릭터 그리는 순서, 망가진 그림 문서 ──
+test('exampleOf — 빈칸이 비면 단어, 예문 없는 단어(앱이 빈칸에 단어를 채워 둠)는 빈 글', () => {
+  const w = {word:'return', before:'Rei ', blank:'', after:' home.', ex2:{before:'B ', blank:'returned', after:'.'}};
+  assert.equal(exampleOf(w, 1), 'Rei return home.'); assert.equal(exampleOf(w, 2), 'B returned.');
+  assert.equal(exampleOf({word:'a', before:'', blank:'a', after:''}, 1), '');
+  assert.equal(exampleOf({word:'a', before:'x'}, 2), '');
+});
+test('requestEntry — 값이 없어도 undefined 대신 []·빈 글을 넣고, 공백뿐인 메모는 키를 뺀다', () => {
+  assert.deepEqual(requestEntry({word:'c'}, 'fill', '  ', new Date(0)),
+    {word:'c', senses:[], example:'', translation:'', reason:'fill', at:'1970-01-01T00:00:00.000Z'});
+  const e = requestEntry({word:'c', senses:[{text:'뜻'}], ex2:{before:'', blank:'c', after:''}}, 'new', ' 비교로 ', new Date(0));
+  assert.deepEqual(e.senses, [{pos:'', text:'뜻'}]); assert.equal(e.memo, '비교로');
+  assert.ok(!('example2' in e) && !('translation2' in e));
+});
+test('placeChar — 발 가운데가 (x,y), 몸 → 선 → 눈 순서, 표시는 그림자 묶음 밖', () => {
+  const chars = {rei: {viewBox:[0,0,100,100], foot:[50,100], base:'#ffffff', body:'M0,0Z', fills:[], ink:'M3,3Z',
+    eyes:[{box:[0,0,1,1], ink:'M5,5Z', hl:[{fill:'#fd99bb', d:'M6,6Z'}]}], marks:'M9,9Z', lineW:20}};
+  assert.equal(placeChar(chars, 'nobody', 0, 0, 10), ''); assert.equal(placeChar(chars, 'constructor', 0, 0, 10), '');
+  assert.equal(placeChar(chars, 'rei', 168, 185, NaN), '');
+  const s = placeChar(chars, 'rei', 168, 185, 110);
+  assert.match(s, /^<svg x="113" y="75" width="110" height="110" viewBox="0 0 100 100" overflow="visible"><g filter="url\(#stk\)">/);
+  assert.match(s, /d="M0,0Z" fill="#ffffff"[^>]*\/>(<path[^>]*\/>)*<path d="M3,3Z" fill="#4b3b6b" fill-rule="evenodd" stroke="#4b3b6b" stroke-width="12.5" stroke-linejoin="round"\/>/);
+  assert.match(s, /<g><path d="M5,5Z" fill="#26224a" fill-rule="evenodd"\/><path d="M6,6Z" fill="#f7a8c4" fill-rule="evenodd"\/><\/g>/);
+  assert.match(s, /<\/g><\/g><g><path d="M9,9Z" fill="#4b3b6b" fill-rule="evenodd" stroke="#4b3b6b" stroke-width="12.5"/);
+});
+test('composeScene — 자리 표시는 다른 속성을 남기고, 망가진 그림 문서에도 던지지 않는다', () => {
+  const chars = {rei: {viewBox:[0,0,100,100], foot:[50,100], base:'#ffffff', body:'M0,0Z', fills:[], ink:'', eyes:[], marks:'', lineW:20}};
+  assert.match(composeScene(chars, '<g data-char="rei" data-x="10" data-y="20" data-h="30" transform="scale(-1 1)"/>', 3), /<g transform="scale\(-1 1\)"><svg x=/);
+  assert.match(composeScene(chars, "<g class='a' data-char='rei' data-x='10' data-y='20' data-h='30'></g>", 3), /<g class='a'><svg x=/);
+  for (const bad of [undefined, null, 42, '', '<g data-char="constructor" data-x="1" data-y="1" data-h="1"></g>'])
+    assert.doesNotThrow(() => composeScene(chars, bad, 3));
+  assert.doesNotThrow(() => composeScene(null, '<g data-char="rei" data-x="1" data-y="1" data-h="1"></g>', 3));
+  assert.doesNotMatch(composeScene(chars, '', 0), /iteration-count/);
+  assert.equal(hasMotion(null), false); assert.equal(statusOf(undefined, undefined), '그림 없음');
+});
