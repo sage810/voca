@@ -36,7 +36,7 @@ function picStyle() {
 
 /* 칸(box)에 그림 문서 pic 을 그린다. opts.times: 3 = 뒷면이 열릴 때 · 1 = 다시 보기 · 0 = 움직임 없이 멈춘 장면 (빼면 0 — 동작 줄이기를 어기느니 멈춘 그림이 낫다).
    - scene 이 있으면 composeScene 으로 SVG 글을 만들어 Blob URL <img> 로 보인다 (blob: 이미지를 막는 곳이면 data: 로 한 번만 다시). 없고 asset 이 있으면 "/_blob/<자산 id>" <img>.
-   - 그림이 뜨면 box.hidden = false. 그릴 것이 없거나(null·scene·asset 없음) 이미지를 못 불러오면 box.hidden = true — 카드는 그림 없이 그대로 간다.
+   - 그림이 뜨면 box.hidden = false. 그릴 것이 없거나(null·scene·asset 없음, 모르는 캐릭터가 든 장면 = composeScene 이 '') 이미지를 못 불러오면 box.hidden = true — 카드는 그림 없이 그대로 간다.
    - 움직이는 그림(hasMotion)이면 오른쪽 위에 ↻ 버튼: 눌러도 카드가 넘어가지 않고(stopPropagation) 1번 다시 움직인다.
    그렸으면 {replay()}, 그릴 것이 없으면 null. */
 function renderPicture(box, pic, opts) {
@@ -45,7 +45,9 @@ function renderPicture(box, pic, opts) {
   for (const el of Array.from(box.children)) if (el.classList.contains('pic-img') || el.classList.contains('pic-replay')) el.remove();   // 앞서 그린 것만 치운다
   const scene = pic && typeof pic.scene === 'string' && pic.scene.trim() ? pic.scene : '';
   const asset = !scene && pic && typeof pic.asset === 'string' ? pic.asset.trim() : '';
-  if (!scene && !asset) { box.hidden = true; return null; }
+  const times = opts && opts.times > 0 ? opts.times : 0;
+  const first = scene ? composeScene(PIC_CHARS, scene, times) : '';   // '' = 모르는 캐릭터가 든 장면 → scene 이 없는 것과 같이 그릴 수 없는 문서
+  if (!first && !asset) { box.hidden = true; return null; }
 
   box.classList.add('pic-box');
   const img = document.createElement('img');
@@ -61,10 +63,10 @@ function renderPicture(box, pic, opts) {
     else box.hidden = true;
   });
 
-  function draw(times) {                                      // 장면을 새로 그린다 (새 SVG 문서 = 움직임이 처음부터)
+  function draw(n, composed) {                                // 장면을 새로 그린다 (새 SVG 문서 = 움직임이 처음부터). composed = 이미 만들어 둔 SVG 글(처음 그릴 때)
     if (!live()) return;
     picDropUrl(box);
-    svg = composeScene(PIC_CHARS, scene, times);
+    svg = composed || composeScene(PIC_CHARS, scene, n);
     if (viaData) { img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return; }
     const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}));
     picUrls.set(box, url);
@@ -83,7 +85,7 @@ function renderPicture(box, pic, opts) {
     btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });   // 키보드로 눌러도 앱의 Enter·Space = 카드 넘기기로 새지 않게
     box.appendChild(btn);
   }
-  draw(opts && opts.times > 0 ? opts.times : 0);
+  draw(times, first);
   return {replay: () => draw(1)};
 }
 

@@ -106,13 +106,17 @@ function picShadow(id, pad, size, d) {
 }
 
 /* 장면 설계도(scene)를 완성된 SVG 글로: 필터를 깔고, 캐릭터 자리를 캐릭터로 바꾸고, 반복 횟수를 끼운다.
-   times: 3 = 뒷면이 열릴 때 · 1 = 다시 보기 · 0 = 움직임 없이 멈춘 장면 */
+   times: 3 = 뒷면이 열릴 때 · 1 = 다시 보기 · 0 = 움직임 없이 멈춘 장면
+   캐릭터 자리 중 하나라도 모르는 이름(chars 에 자기 것으로 없는 이름, 따옴표 없어 못 읽은 이름 포함)이면 그 캐릭터만 빠진 그림이 되므로 ''(빈 글) — 화면은 이를 망가진 그림 문서로 보고 그림 칸을 숨긴다 */
 function composeScene(chars, scene, times) {
+  let unknown = false;
   const body = (typeof scene === 'string' ? scene : '').replace(PIC_SLOT, (m, attrs) => {
     const slot = {};
     const rest = attrs.replace(/\s+data-(char|x|y|h)\s*=\s*(?:"([^"]*)"|'([^']*)')/g, (m2, k, dq, sq) => { slot[k] = dq !== undefined ? dq : sq; return ''; });
+    if (!(chars && Object.prototype.hasOwnProperty.call(chars, slot.char))) unknown = true;
     return `<g${rest}>${placeChar(chars, slot.char, Number(slot.x), Number(slot.y), Number(slot.h))}</g>`;
   });
+  if (unknown) return '';
   const S = PIC_THEME.scene;
   const repeat = times > 0 ? `*{animation-iteration-count:${times}!important}` : '*{animation:none!important}';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S.w} ${S.h}">\n` +

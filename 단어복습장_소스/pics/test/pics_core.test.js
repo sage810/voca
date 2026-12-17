@@ -41,8 +41,8 @@ test('composeScene', () => {
   assert.match(s3, /animation-iteration-count:3!important/);
   assert.match(composeScene(chars, scene, 1), /animation-iteration-count:1!important/);
   assert.match(composeScene(chars, scene, 0), /animation:none!important/);
-  assert.doesNotThrow(() => composeScene(chars, '<g data-char="nobody" data-x="0" data-y="0" data-h="10"></g>', 3));
-  assert.doesNotMatch(composeScene(chars, '<g data-char="nobody" data-x="0" data-y="0" data-h="10"></g>', 3), /<svg x=/);
+  assert.equal(composeScene(chars, '<g data-char="nobody" data-x="0" data-y="0" data-h="10"></g>', 3), '');                  // 모르는 캐릭터가 든 장면은 그릴 수 없다(작업 4 의 화면은 그림 칸을 숨긴다)
+  assert.equal(composeScene(chars, scene + '<g data-char="nobody" data-x="0" data-y="0" data-h="10"></g>', 3), '');          // 아는 자리와 섞여 있어도 통째로
 });
 test('hasMotion', () => {
   assert.equal(hasMotion({kind:'motion', scene:'<style>@keyframes a{}</style>'}), true);
@@ -82,6 +82,13 @@ test('composeScene — 자리 표시는 다른 속성을 남기고, 망가진 �
   for (const bad of [undefined, null, 42, '', '<g data-char="constructor" data-x="1" data-y="1" data-h="1"></g>'])
     assert.doesNotThrow(() => composeScene(chars, bad, 3));
   assert.doesNotThrow(() => composeScene(null, '<g data-char="rei" data-x="1" data-y="1" data-h="1"></g>', 3));
+  // 모르는 이름 = 그 캐릭터 데이터에 자기 것(own)으로 없는 이름. 그런 자리가 하나라도 있으면 ''
+  assert.equal(composeScene(chars, '<g data-char="constructor" data-x="1" data-y="1" data-h="1"></g>', 3), '');             // 상속받은 이름도 모르는 이름
+  assert.equal(composeScene(null, '<g data-char="rei" data-x="1" data-y="1" data-h="1"></g>', 3), '');                       // 캐릭터 데이터가 없으면 모든 자리가 모르는 이름
+  assert.equal(composeScene(chars, '<g data-char=rei data-x="1" data-y="1" data-h="1"></g>', 3), '');                        // 따옴표 없는 이름은 읽지 못해 모르는 이름
+  assert.equal(composeScene(chars, '<g data-char="nobody" data-x="1" data-y="1" data-h="1"/>', 3), '');                      // 짧게 닫은 자리도 같다
+  assert.match(composeScene(chars, '<g data-char="rei" data-x="x" data-y="1" data-h="1"></g>', 3), /<g><\/g>/);              // 아는 이름은 숫자가 틀려도 전처럼 그 자리만 비운 채 그린다
+  assert.match(composeScene(chars, '<line x1="0" x2="9"/>', 3), /<line x1="0" x2="9"\/>/);                                    // 캐릭터 자리가 없는 장면(소품만)은 그대로
   assert.doesNotMatch(composeScene(chars, '', 0), /iteration-count/);
   assert.equal(hasMotion(null), false); assert.equal(statusOf(undefined, undefined), '그림 없음');
 });
