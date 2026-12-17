@@ -210,6 +210,19 @@ select.msi-field{width:100%;min-height:46px}
 .flash .ftr mark.hlword{background:var(--msi-pink);color:var(--msi-ink);border-radius:5px;padding:1px 6px;font-weight:700}
 .flash.done{cursor:default;align-items:center;text-align:center}
 .flash.done .fw{font-size:30px}
+/* 뒷면 뜻 그림 칸(영어 단어 위 가운데). 높이는 칸에 인라인(128px · 예문이 둘이면 96px), 보이기·가운데 맞춤은 그림 묶음의 .pic-box 가 한다 —
+   여기서 display 를 주면 hidden 을 이기므로 주지 않는다. container-type = 아래 상태 글자 폭을 칸 크기로 재려고. 그림을 꾹 눌러도(아이폰) 이미지 메뉴가 뜨지 않게 */
+.flash .fpic{container-type:size;-webkit-touch-callout:none}
+/* PC·아이패드(PICK_SCREEN)에서만: 그림 왼쪽 위 [다시 그리기](↻ 와 같은 말투 — 누를 자리 44px 안의 34px 면)와 그 아래 요청 상태 글자.
+   상태 글자 폭 = 그림(2:1) 왼쪽 빈자리 = 칸 폭의 반 − 칸 높이 (칸 크기 단위를 모르는 브라우저는 76px) */
+.pic-redraw{position:absolute;top:0;left:0;height:44px;padding:5px;border:0;background:none;color:var(--msi-ink);cursor:pointer}
+.pic-redraw span{display:flex;align-items:center;height:34px;padding:0 7px;border:2px solid var(--msi-ink);border-radius:10px;background:var(--msi-paper);
+  box-shadow:2px 2px 0 var(--msi-shadow-soft);font-family:var(--msi-font-round);font-weight:700;font-size:12px;white-space:nowrap}
+.pic-redraw:active span{transform:translate(2px,2px);box-shadow:none}
+.pic-redraw:focus-visible{outline:none}
+.pic-redraw:focus-visible span{outline:3px solid var(--msi-pink-edge);outline-offset:2px}
+.pic-note{position:absolute;top:44px;left:5px;width:76px;width:calc(50cqw - 100cqh - 14px);font-family:var(--msi-font-round);font-size:12px;line-height:1.4;
+  color:var(--msi-muted-2);word-break:keep-all}
 .cardnav{display:flex;gap:12px;margin-top:16px}
 .cardnav .msi-btn{flex:1;min-height:54px}
 /* 북마크: 누르면 "북마크 단어" 단어장에 넣고(칸이 노랗게), 다시 누르면 뺀다 (단어 카드 위, 가리고 외우기 표·결과 목록의 줄마다) */
@@ -810,6 +823,8 @@ $('storeBadge').onclick = () => openDialog({
 
 /* 서버 저장을 쓸 수 있으면 켠다(로그인한 claude.ai 화면). 못 쓰면 이 기기 저장 그대로 */
 let migratedInfo = null;
+/* 뜻 그림 저장소(서버 저장일 때만 — 이 기기 저장이면 null 이라 그림 없이 간다) · 카드 그림 차례표(카드를 그릴 때마다 늘어, 늦게 온 그림을 버린다) */
+let picStore = null, flashPicToken = 0;
 async function initStorage(){
   const fallback = () => { storageFallback = true; trackOffline(); };
   try {
@@ -821,6 +836,7 @@ async function initStorage(){
     const cloud = makeCloudBackend(dbApi, String(uid));
     await cloud.load();
     backend = cloud;
+    picStore = VocaPics.makePicStore(dbApi);
     storageFallback = false;
     try { offlineSynced = await syncOffline(); } catch (e) { console.warn('이 기기에서 만든 것을 서버로 옮기지 못했어요(다음에 다시 시도)', e); }
     try {                                                    // 이 기기에 있던 데이터를 서버로 한 번 옮긴다(이 기기 데이터는 지우지 않음)
@@ -1440,7 +1456,8 @@ $('btnStudyFolder').onclick = async () => {
 };
 
 /* ----- 이름 입력 대화상자 ----- */
-let dialogOk = null, dialogCancelFn = null, dialogRequireSelect = false;
+let dialogOk = null, dialogCancelFn = null, dialogRequireSelect = false, dialogAllowEmpty = false;
+/* o.allowEmpty: 입력칸을 비워 둔 채로도 확인을 받는다(그림 다시 그리기 메모처럼 적어도 되고 안 적어도 되는 칸). 다른 창은 빈 값을 막는다 */
 function openDialog(o){
   $('dialogTitle').textContent = o.title;
   $('dialogMsg').textContent = o.message || '';
@@ -1462,6 +1479,7 @@ function openDialog(o){
   ok.classList.toggle('danger', !!o.danger);                 // 지우기처럼 되돌릴 수 없는 일은 분홍 위험 버튼
   dialogRequireSelect = !!(o.select && o.requireSelect);     // 고르는 칸을 비워 둔 채로는 확인을 못 누르게
   ok.disabled = dialogRequireSelect && !sel.value;
+  dialogAllowEmpty = !!o.allowEmpty;
   if (o.select) sel.onchange = () => {
     if (o.onSelect) o.onSelect(sel.value, inp);
     if (dialogRequireSelect) ok.disabled = !sel.value;
@@ -1484,7 +1502,7 @@ $('dialogOk').onclick = async () => {
   if (dialogRequireSelect && !picked) return;
   if (inp.hidden){ closeDialog(); if (fn) await fn(undefined, picked); return; }
   const v = inp.value.trim();
-  if (!v) return;
+  if (!v && !dialogAllowEmpty) return;
   closeDialog();
   if (fn) await fn(v, picked);
 };
@@ -1624,6 +1642,7 @@ async function openPicker(){
   window.VocaPicker.open({
     Store, parseAnkiExport,
     use: name => (window.claude && window.claude.use) ? window.claude.use(name) : Promise.resolve(null),
+    getPicStore: () => picStore,                            // 뜻 그림 저장소(이 기기 저장이면 null)
     onClose: () => refreshView(),
   });
 }
@@ -1731,6 +1750,7 @@ async function saveToFolder(folder, deckName, words){
 async function addSentWord(a){
   const put = async folder => {
     await saveToFolder(folder, a.deck, [a.word]);
+    if (picStore) picStore.queueMissing([a.word], 'new').catch(() => {});   // 그림이 없는 단어는 그림 요청에 조용히 넣는다(이미 요청이 있으면 그대로)
     openDialog({title: '저장했어요', message: `"${folder.name}" 폴더의 "${a.deck}"에 ${a.word.word}을(를) 넣었어요.`, noInput: true, okLabel: '확인',
       extra: {label: '폴더 바꾸기', fn: () => askSendFolder({title: `${a.word.word}을(를) 어디에 넣을까요?`, suggested: a.folder, onPick: async to => {
         if (to.id !== folder.id){                           // 방금 넣은 곳에서는 뺀다(비게 된 단어장은 지움)
@@ -2082,12 +2102,14 @@ function renderFlash(){
   $('cardTools').hidden = done;
   if (!done) paintStar($('btnStar'), isStarred(f.order[f.idx]));
   if (done){
+    ++flashPicToken;                                         // 읽고 있던 뒷면 그림은 버린다
     box.className = 'flash done';
     box.innerHTML = `<div class="fw">모두 봤어요!</div><div class="ftr">${n}단어를 한 바퀴 돌았어요</div>`;
     return;
   }
   const w = f.order[f.idx];
   if (!f.shown[f.idx]){
+    ++flashPicToken;
     box.className = 'flash front';
     box.innerHTML = `<div class="fw">${esc(w.word)}</div>`;
     fitFlashWord();
@@ -2097,18 +2119,45 @@ function renderFlash(){
   const ex = (w.before || w.after) ? `<div class="fex">${esc(w.before)}<b>${esc(w.blank || w.word)}</b>${esc(w.after)}</div>` : '';
   const tr = w.translation ? `<div class="ftr">${renderMarked(w.marked || w.translation)}</div>` : '';
   const src = w.source ? `<span class="srctag">${esc(w.source)}</span>` : '';
+  const pic = `<div class="fpic" id="flashPic" hidden style="height:${VocaPics.pictureHeight(w)}px"></div>`;   // 뜻 그림 칸 — 그림이 뜰 때까지 숨김(showFlashPic)
   box.className = 'flash back';
   if (w.ex2){                                               // 둘째 예문이 있는 단어: 뜻 ↔ 예문을 짝지어 비교(뜻이 둘이 아니면 뜻은 위에 모아 둔다)
     const pair = w.senses.length === 2, x = w.ex2;
     const sense = i => `<div class="fsense">${posPill(w.senses[i].pos)}<span>${esc(w.senses[i].text)}</span></div>`;
     const ex2 = `<div class="fex">${esc(x.before)}<b>${esc(x.blank || w.word)}</b>${esc(x.after)}</div>` + (x.translation ? `<div class="ftr">${renderMarked(x.marked || x.translation)}</div>` : '');
-    box.innerHTML = `<div class="fw">${esc(w.word)}</div>` + (pair ? '' : `<div class="fblock">${senses}</div>`) +
+    box.innerHTML = pic + `<div class="fw">${esc(w.word)}</div>` + (pair ? '' : `<div class="fblock">${senses}</div>`) +
       `<div class="fblock">${pair ? sense(0) : ''}${ex}${tr}</div><div class="fblock">${pair ? sense(1) : ''}${ex2}${src}</div>`;
     fitFlashWord();
+    showFlashPic(w);
     return;
   }
-  box.innerHTML = `<div class="fw">${esc(w.word)}</div><div class="fblock">${senses}</div>` + (ex || tr || src ? `<div class="fblock">${ex}${tr}${src}</div>` : '');
+  box.innerHTML = pic + `<div class="fw">${esc(w.word)}</div><div class="fblock">${senses}</div>` + (ex || tr || src ? `<div class="fblock">${ex}${tr}${src}</div>` : '');
   fitFlashWord();
+  showFlashPic(w);
+}
+/* 뒷면 뜻 그림: 그림 문서를 읽어(세션 동안 기억, 다음 카드 것을 미리 읽지는 않음) #flashPic 에 그린다.
+   읽는 사이 카드를 넘겼으면(차례표가 바뀜) 그리지 않는다 — 앞 단어 그림이 다음 카드에 뜨지 않게. 그림이 없거나 못 그리면 칸은 숨은 채(지금 모양 그대로).
+   처음엔 3번 움직이고 멈춘다(동작 줄이기면 처음부터 멈춘 장면, ↻ 는 1번). PC·아이패드(PICK_SCREEN)면 그림 옆에 [다시 그리기]와 요청 상태 글자 */
+async function showFlashPic(w){
+  const token = ++flashPicToken, box = $('flashPic');
+  if (!picStore || !box) return;                             // 이 기기 저장(db 없음): 그림 없이
+  const pic = await picStore.get(w.word);
+  if (token !== flashPicToken || !pic) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!VocaPics.renderPicture(box, pic, {times: still ? 0 : 3})) return;
+  if (!matchMedia(PICK_SCREEN).matches) return;              // 휴대폰에는 [다시 그리기]가 없다
+  box.insertAdjacentHTML('afterbegin', '<button type="button" class="pic-redraw"><span>다시 그리기</span></button><span class="pic-note"></span>');
+  const btn = box.querySelector('.pic-redraw'), note = box.querySelector('.pic-note');
+  btn.addEventListener('click', e => { e.stopPropagation(); askRedraw(w, note); });                               // 눌러도 카드가 넘어가지 않는다
+  btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });        // 키보드로 눌러도 앱의 Enter·Space = 카드 넘기기로 새지 않게
+  const req = await picStore.requestOf(w.word);
+  if (token === flashPicToken && !note.textContent) note.textContent = VocaPics.statusOf(pic, req);              // 그사이 요청했으면 그 글자를 둔다
+}
+function askRedraw(w, note){
+  openDialog({title: '그림을 다시 그려 달라고 할까요?', message: '바라는 점이 있으면 적어 주세요. 비워 둬도 돼요.', placeholder: '예: 비교로, 나나가 주는 쪽',
+    okLabel: '요청하기', allowEmpty: true, onOk: async memo => {
+      note.textContent = await picStore.request(w, 'redraw', memo) ? '다시 그리기 요청됨' : '요청하지 못했어요. 다시 눌러 주세요.';
+    }});
 }
 /* 글자가 칸보다 넓으면 한 줄에 들어오도록 글자 크기를 줄인다. min px 로도 안 들어가면(아주 긴 구) 그때만 줄바꿈 */
 function fitOneLine(el, min){

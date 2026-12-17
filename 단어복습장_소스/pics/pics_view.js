@@ -47,9 +47,9 @@ function renderPicture(box, pic, opts) {
   const asset = !scene && pic && typeof pic.asset === 'string' ? pic.asset.trim() : '';
   const times = opts && opts.times > 0 ? opts.times : 0;
   const first = scene ? composeScene(PIC_CHARS, scene, times) : '';   // '' = 모르는 캐릭터가 든 장면 → scene 이 없는 것과 같이 그릴 수 없는 문서
+  box.classList.add('pic-box');                               // 숨기는 길에서도 먼저 붙인다 — .pic-box[hidden]{display:none} 이 늘 먹게
   if (!first && !asset) { box.hidden = true; return null; }
 
-  box.classList.add('pic-box');
   const img = document.createElement('img');
   img.className = 'pic-img';
   img.alt = pic.alt == null ? '' : String(pic.alt);
