@@ -2,7 +2,7 @@
 // 실행: node 단어복습장_소스/build_app.js && node 단어복습장_소스/pics/test/picker_pics.e2e.mjs [사진 폴더]
 //   항목마다 PASS/FAIL 을 적고, 모두 맞으면 끝에 PASS n/n(종료 코드 0). 하나라도 틀리면 틀린 항목 번호를 적고 종료 코드 1.
 //   틀린 항목은 까닭(어느 조건이 틀렸는지)과 그때의 화면 상태(예문 고르기 화면·#pk-panePic·토스트·picq 문서)·콘솔 오류를 함께 적는다.
-//   사진 폴더를 주면 작업 화면 뜻 그림 미리보기 · 그림 보기 화면(단어장을 고른 모습)(PC 1280×800) 사진을 거기에 남긴다(눈으로 볼 때).
+//   사진 폴더를 주면 작업 화면 뜻 그림 미리보기 · 그림 보기 화면(단어장을 고른 모습)(PC 1280×800 · 좁은 창 480×900) 사진을 거기에 남긴다(눈으로 볼 때).
 // 순서(napkin 5번): 단어복습장(가짜 claude, picker/test/mock_claude.js) → + → "예문 골라 단어장 만들기" → 대본 DB 올리기(#pk-dbInput)
 //   → 직접 입력 "return - 돌아오다" → [예문 고르기 시작] → 작업 화면(항목 1~3).
 //   그림 보기(항목 4~7)는 대본 DB 를 올린 첫 화면에서 [그림 보기]로 연다. 항목 8 은 가짜 claude 없이(db 없음) 연 첫 화면.
@@ -79,6 +79,16 @@ const listReady = keys => `(() => { const l = document.getElementById('pk-picsLi
 /* 그림 보기의 고르는 칸(#pk-picsWhich)에서 value 를 고른다(사람이 고른 것처럼 change 이벤트). 고른 뒤의 값을 돌려준다(없는 값이면 달라진다) */
 const selectWhich = (page, value) => page.evaluate(`(() => { const s = document.getElementById('pk-picsWhich'); s.value = ${JSON.stringify(value)};
   s.dispatchEvent(new Event('change', {bubbles: true})); return s.value; })()`);
+/* 그림 보기 줄 배치 재기: 페이지 가로 넘침(px) · 줄마다 {key, text: 글자 열 폭, inner: 줄 안 폭(테두리·안쪽 여백 뺌), word: 단어 높이, lh: 단어 줄 높이,
+   pic: 보이는 그림 칸이면 {h: 칸 높이, ratio: 그림 가로/세로, inside: 칸이 줄 안에 들어가는지}} */
+const ROW_FIT = `(() => { const px = v => parseFloat(v) || 0;
+  return {overflow: document.documentElement.scrollWidth - innerWidth, rows: [...document.querySelectorAll('#pk-picsList .pic-row')].map(r => {
+    const cs = getComputedStyle(r), rr = r.getBoundingClientRect(), inL = rr.left + px(cs.borderLeftWidth) + px(cs.paddingLeft), inR = rr.right - px(cs.borderRightWidth) - px(cs.paddingRight);
+    const wd = r.querySelector('.pic-word'), box = r.querySelector('.pic-at'), img = box && !box.hidden ? box.querySelector('img.pic-img') : null;
+    const b = img && box.getBoundingClientRect(), i = img && img.getBoundingClientRect();
+    return {key: r.dataset.key, text: Math.round(r.querySelector('.pic-text').getBoundingClientRect().width), inner: Math.round(inR - inL),
+      word: Math.round(wd.getBoundingClientRect().height), lh: px(getComputedStyle(wd).lineHeight),
+      pic: img ? {h: Math.round(b.height), ratio: +(i.width / i.height).toFixed(2), inside: b.left >= inL - 1 && b.right <= inR + 1} : null}; })}; })()`;
 
 /* selector 에 포커스를 주고 글자를 넣는다(진짜 입력처럼 input 이벤트가 난다) */
 async function typeInto(page, selector, text) {
@@ -277,6 +287,35 @@ await withServers(async start => {
       await page.waitFor(`${STATUSES} === ${JSON.stringify(JSON.stringify(['다시 그리기 요청됨', '그림 있음']))}`, 3000, '요청한 뒤 상태(return=다시 그리기 요청됨 · orbit=그림 있음)');
       eq(await page.evaluate(`document.querySelector('${ROW} .pic-memo').value`), '', '요청한 뒤 메모 칸(비움)');
       eq(await page.evaluate(`[...document.querySelectorAll('#pk-picsList .pic-row')].map(r => r.dataset.e2e).join()`), 'kept,kept', '요청한 뒤 목록 줄(다시 그리지 않고 상태 글자만 바꿔야 해요)');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  // 휴대폰은 예문 고르기를 열지 않지만(PICK_SCREEN), 아이패드 화면 나누기·Slide Over 는 연 뒤에 창을 320px 안팎까지 좁힐 수 있다
+  await session('PC 1280×800 → 좁은 창 · 그림 보기(단어장 d1)', {url: URL_, width: 1280, height: 800, initScripts: [seed(PICS_DOCS), MOCK]}, openPickerFirst, [
+    [9, '그림 보기(단어장 d1)를 연 채로 창을 640×900 · 480×900 · 360×800 으로 줄여도(다시 불러오지 않음) 줄마다 글자 열 200px 이상(한 열로 쌓이면 줄 안 폭 그대로) · 단어가 한 줄 · 그림 칸은 높이 128px·2:1 그대로 줄 안에 · 가로로 넘치지 않음', async page => {
+      await page.click('#pk-picsOpen');
+      await page.waitFor(listReady(['return', 'orbit']), 5000, '그림 보기 — 최근 그린 그림 목록');
+      eq(await selectWhich(page, '1'), '1', '#pk-picsWhich 에서 고른 값(단어장 d1)');
+      await page.waitFor(listReady(['return', 'benefit', 'report']), 5000, '단어장 d1 목록(return, benefit, report)');
+      await page.waitFor(`(${PICS}).rows[0].pic`, 5000, 'return 줄 그림이 보이기');
+      for (const [w, h] of [[640, 900], [480, 900], [360, 800]]) {
+        await page.send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 1, mobile: false});
+        await page.waitFor(`innerWidth === ${w} && innerHeight === ${h}`, 3000, `창이 ${w}×${h} 로 바뀌기`);
+        const m = await page.evaluate(ROW_FIT), at = `${w}×${h}`;
+        ok(m.overflow <= 0, `${at}: 페이지가 가로로 ${m.overflow}px 넘쳐요`);
+        eq(m.rows.map(r => r.key).join(), 'return,benefit,report', `${at} 줄`);
+        for (const r of m.rows) {
+          ok(r.text >= 200 || Math.abs(r.text - r.inner) <= 1, `${at} ${r.key}: 글자 열이 ${r.text}px 예요(200px 이상이거나, 한 열로 쌓였으면 줄 안 폭 ${r.inner}px 이어야 해요)`);
+          ok(r.word < 2 * r.lh, `${at} ${r.key}: 단어가 한 줄에 안 들어가요(높이 ${r.word}px · 줄 높이 ${r.lh}px)`);
+        }
+        const pic = m.rows[0].pic;
+        ok(pic, `${at}: return 줄 그림 칸이 안 보여요`);
+        eq(pic.h, 128, `${at} return 그림 칸 높이(px)`);
+        eq(pic.ratio, 2, `${at} return 그림 가로/세로`);
+        ok(pic.inside, `${at}: return 그림 칸이 줄 밖으로 삐져나와요`);
+        if (w === 480) await shot(page, 'picker_picsview_480x900.png');
+      }
       eq(page.errors.join(' | '), '', '콘솔 오류');
     }],
   ]);

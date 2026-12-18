@@ -339,9 +339,17 @@
 #picker .pic-status[data-s="none"]{border-style:dashed;color:var(--ink-muted)}
 #picker .pic-memo{flex:1;min-width:0;min-height:44px;border:var(--b-thin);border-radius:9px;padding:6px 10px;font-size:14px;background:var(--input)}
 #picker .pic-redo{flex:none;min-height:44px;white-space:nowrap}
-@media (max-width:900px){
+/* 창이 좁아지면(아이패드 화면 나누기·Slide Over — 예문 고르기를 연 뒤에도 320px 안팎까지 줄 수 있다): 1000px 이하는 메모 줄을 아래로 내려 글자 열을 300px 넘게,
+   680px 이하는 한 열로 쌓는다 — 그림 칸은 가운데에 높이(128·96px)·2:1 그대로. 그림이 없는 줄은 그림 칸이 숨어 저절로 접힌다 */
+@media (max-width:1000px){
 #picker .pic-row{grid-template-columns:256px minmax(0,1fr)}
 #picker .pic-ask{grid-column:1/-1;grid-row:2}
+}
+@media (max-width:680px){
+#picker .picsview{padding:20px 12px 48px}
+#picker .pic-row{grid-template-columns:minmax(0,1fr);padding:12px}
+#picker .pic-at,#picker .pic-text,#picker .pic-ask{grid-column:1;grid-row:auto}
+#picker .pic-at{justify-self:center;max-width:100%}
 }
 #picker .cands{display:flex;flex-direction:column;gap:18px;min-width:0}
 #picker .cands>*{margin-top:0!important}
