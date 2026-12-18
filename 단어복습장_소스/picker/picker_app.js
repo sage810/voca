@@ -1,6 +1,6 @@
 /* ============ 예문 고르기 — 단어복습장 안의 PC·태블릿 작업 화면 ============
    단어복습장이 넓은 화면의 + 메뉴에서 이 파일을 불러와 VocaPicker.open(host) 를 부른다.
-   host = {Store, parseAnkiExport, use(name) -> Promise<namespace|null>, onClose() -> Promise}
+   host = {Store, parseAnkiExport, use(name) -> Promise<namespace|null>, getPicStore() -> 뜻 그림 저장소|null, onClose() -> Promise}
    열려 있는 동안 단어복습장 창(.app-root)은 숨기고 이 화면이 페이지 스크롤을 쓴다.
    화면·동작은 로컬 예문고르기.html(2026-11-12)에서 옮겨 왔다. 바뀐 점: 대본 DB 는 아티팩트 저장소에서,
    AI 는 Upstage 대신 Claude(sample), 내려받기는 downloads 기능, 묻는 창은 confirm() 대신 화면 안 창. */
@@ -812,6 +812,8 @@ function paneHtml(){
   let h = `<div class="win"><i></i><i></i><i></i><span class="pos-n">${cur+1} / ${file.words.length}</span></div><div class="body">`;
   h += receiptHtml();
   h += `<div class="word-text${len > 14 ? " xlong" : len > 11 ? " long" : ""}"></div><div class="meaning">${meaningHtml(cur)}</div>`;
+  h += `<div class="pk-panepic" id="pk-panePic" hidden><div class="pk-panepic-img"></div>
+    <div class="pk-panepic-row"><input id="pk-panePicMemo" placeholder="바라는 점 (예: 비교로)" aria-label="다시 그릴 때 바라는 점" autocomplete="off"><button class="btn" id="pk-panePicRedraw">다시 그리기</button></div></div>`;   // 뜻 그림 미리보기 — 그림이 있을 때만 연다(showPanePic)
   if (s.status==="picked"){
     h += `<div class="chosen">${s.sentHtml}<span class="src">${esc(s.label)}</span>
       <span class="trlab">예문 해석 ${s.translating?'<span class="spin">◌</span>':(aiReady() && s.idx!==undefined ?'<button class="mini retr" id="pk-reTr">다시 해석</button>':"")}</span>
@@ -893,7 +895,9 @@ function renderPanel(){
   const same = renderedCur === cur;
   const view = captureView(same);
   const pane = $("wordPane"), panel = $("panel");
+  const keepPic = same ? $("panePic") : null;       // 같은 단어를 다시 그릴 때(AI 답 도착 등)는 뜻 그림 칸을 그대로 옮겨 단다 — 그림이 다시 그려지지 않고 쓰던 메모도 남게
   pane.innerHTML = paneHtml();
+  if (keepPic) $("panePic").replaceWith(keepPic);
   pane.querySelector(".word-text").textContent = w.word;
   panel.innerHTML = candsHtml();
   renderedCur = cur;
@@ -921,11 +925,39 @@ function renderPanel(){
   if ($("fillOne")) $("fillOne").onclick = () => fillMeanings(true);
   if ($("undo")) $("undo").onclick = undoLast;
   if ($("rGo")) $("rGo").onclick = () => { if (lastAction) go(lastAction.k - cur); };
+  $("panePicRedraw").onclick = () => redrawPanePic(cur);
   const sb = $("srcBox");
   if (sb) sb.addEventListener("toggle", () => { p.srcOpen = sb.open; numberCands(); });
 
   restoreView(view);
+  if (!keepPic) showPanePic();
   setTimeout(() => autoAI(cur), 0);
+}
+
+/* ---- 뜻 그림: 지금 단어에 그림이 있으면 뜻 아래에 작은 미리보기(그림 칸 96px, 움직이지 않는 장면) + 메모 · [다시 그리기] ----
+   그림·요청은 단어복습장의 뜻 그림 저장소(host.getPicStore — 이 기기 저장이면 null 이라 미리보기 없이), 그리기는 VocaPics.renderPicture */
+const picStoreOf = () => (host && host.getPicStore && host.getPicStore()) || null;
+/* picker 단어 k → 단어복습장 단어 모양(Word): DAY 저장과 같은 길(Anki txt 한 줄 → parseAnkiExport).
+   뜻이 아직 없는 단어는 parseAnkiExport 가 빼므로 단어만 든 모양으로 */
+function pickerWordOf(k){
+  return host.parseAnkiExport(buildExportText({indices: [k], silent: true}).text)[0] || {word: file.words[k].word, senses: []};
+}
+let panePicToken = 0;                                  // 미리보기 차례표 — 그림을 읽는 사이 다른 단어로 넘어갔으면 늦게 온 그림은 버린다
+async function showPanePic(){
+  const token = ++panePicToken, box = $("panePic"), ps = picStoreOf();
+  if (!box || !ps) return;
+  const pic = await ps.get(file.words[cur].word);      // 던지지 않는다(못 읽으면 null)
+  if (token !== panePicToken || !pic) return;
+  const at = box.querySelector(".pk-panepic-img");
+  if (!VocaPics.renderPicture(at, pic, {times: 0})) return;   // 그릴 수 없는 문서(장면·자산 없음, 모르는 캐릭터)면 숨긴 채
+  box.hidden = false;
+  at.querySelector("img.pic-img").addEventListener("error", () => { if (at.hidden) box.hidden = true; });   // 끝내 못 불러와 그림 칸이 닫히면(renderPicture) 미리보기도 닫는다
+}
+async function redrawPanePic(k){
+  const ps = picStoreOf(), memo = $("panePicMemo");
+  if (!ps || !memo) return;
+  if (await ps.request(pickerWordOf(k), "redraw", memo.value)){ memo.value = ""; toast("그림을 다시 그려 달라고 적어 두었어요."); }
+  else toast("요청하지 못했어요. 다시 눌러 주세요.");
 }
 
 function pick(i){
@@ -1384,6 +1416,8 @@ async function saveDay(dayKey, quiet){
   if (made || !quiet) toast(made ? `단어복습장에 '${name}' 단어장을 만들었어요 · 예문 ${ex.withEx}개`
     : grew ? `단어복습장의 '${name}' 단어장에 이어 붙였어요 · 모두 ${words.length}개`
     : `단어복습장의 '${name}' 단어장을 고쳤어요 · 예문 ${ex.withEx}개`);
+  const ps = picStoreOf();
+  if (ps) ps.queueMissing(words, "new").catch(() => {});   // 그림이 없는 단어는 그려 달라고 조용히 넣어 둔다(그림·요청이 이미 있으면 건너뜀). 못 넣어도 저장은 끝난 것
   if (direct){        // 이 세션의 저장이 끝났다: 임시 글을 정리한다(그 사이 새로 시작한 세션이면 그대로 둔다)
     direct.saved = true;                         // 다시 열면 이 끝난 작업 화면 대신 첫 화면부터(open)
     const d = readDraft();

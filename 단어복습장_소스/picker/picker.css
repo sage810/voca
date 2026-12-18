@@ -294,6 +294,13 @@
 #picker .word-pane .keys{text-align:left;line-height:2.1;margin-top:12px}
 #picker .pane-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 #picker .pane-actions .grow{flex:1}
+/* 뜻 그림 미리보기(뜻 바로 아래, 그림이 있을 때만): 그림 칸 높이 96px 고정 — renderPicture 가 칸을 바로 여므로 높이를 정해 둬야 아래가 밀리지 않는다.
+   칸 안 가운데 맞춤·↻ 는 단어복습장 그림 묶음(VocaPics)의 .pic-box 스타일 */
+#picker .pk-panepic{margin-top:14px;border:var(--b-thin);border-radius:11px;padding:10px 12px 12px;background:var(--paper);box-shadow:var(--sh-sm)}
+#picker .pk-panepic-img{height:96px}
+#picker .pk-panepic-row{display:flex;gap:8px;margin-top:10px}
+#picker .pk-panepic-row input{flex:1;min-width:0;min-height:44px;border:var(--b-thin);border-radius:9px;padding:6px 10px;font-size:14px;background:var(--input)}
+#picker .pk-panepic-row .btn{flex:none;min-height:44px;white-space:nowrap}
 #picker .cands{display:flex;flex-direction:column;gap:18px;min-width:0}
 #picker .cands>*{margin-top:0!important}
 #picker .cands:focus{outline:none}

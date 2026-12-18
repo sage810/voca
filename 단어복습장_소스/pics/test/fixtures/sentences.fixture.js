@@ -1,0 +1,1 @@
+window.SENTENCE_DB={"sources":[["시험 이야기","레이와 나나의 하루","Rei and Nana's Day"]],"rows":[[0,"Rei will return home before it gets dark."],[0,"Nana returned the red umbrella to Rei."],[0,"They return to the little park every Sunday."],[0,"Rei waved at Nana from the window."]]};
