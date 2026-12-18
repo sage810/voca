@@ -64,6 +64,19 @@ test('requestEntry — 값이 없어도 undefined 대신 []·빈 글을 넣고, 
   assert.deepEqual(e.senses, [{pos:'', text:'뜻'}]); assert.equal(e.memo, '비교로');
   assert.ok(!('example2' in e) && !('translation2' in e));
 });
+// 판단 R11: 그림 보기의 "최근 그린 그림" 줄은 그림 문서의 req(처음 요청 그대로의 모양)로 다시 요청한다 — 예문을 before/blank/after 로 다시 만들지 않는다
+test('requestEntry — 이미 문장으로 된 요청 모양(그림 문서의 req), 예문 하나: 예문·해석을 그대로 쓰고 없는 둘째 예문 키는 뺀다', () => {
+  const req = {word:'return', senses:[{pos:'동사',text:'돌아오다'}], example:'Rei returned home.', translation:'레이가 돌아왔다.'};
+  assert.deepEqual(requestEntry(req, 'redraw', '비교로', new Date('2026-12-18T00:00:00Z')),
+    {word:'return', senses:[{pos:'동사',text:'돌아오다'}], example:'Rei returned home.', translation:'레이가 돌아왔다.', memo:'비교로', reason:'redraw', at:'2026-12-18T00:00:00.000Z'});
+});
+test('requestEntry — 이미 문장으로 된 요청 모양(그림 문서의 req), 예문 둘: 둘째 예문·해석도 그대로, 빈 메모는 키를 뺀다', () => {
+  const req = {word:'report', senses:[{pos:'동사',text:'알리다'},{pos:'명사',text:'보고서'}], example:'Nana will report the news.', translation:'나나가 소식을 알릴 것이다.',
+    example2:'Rei read the report twice.', translation2:'레이는 그 보고서를 두 번 읽었다.'};
+  assert.deepEqual(requestEntry(req, 'redraw', '  ', new Date(0)),
+    {word:'report', senses:[{pos:'동사',text:'알리다'},{pos:'명사',text:'보고서'}], example:'Nana will report the news.', translation:'나나가 소식을 알릴 것이다.',
+      example2:'Rei read the report twice.', translation2:'레이는 그 보고서를 두 번 읽었다.', reason:'redraw', at:'1970-01-01T00:00:00.000Z'});
+});
 test('placeChar — 발 가운데가 (x,y), 몸 → 선 → 눈 순서, 표시는 그림자 묶음 밖', () => {
   const chars = {rei: {viewBox:[0,0,100,100], foot:[50,100], base:'#ffffff', body:'M0,0Z', fills:[], ink:'M3,3Z',
     eyes:[{box:[0,0,1,1], ink:'M5,5Z', hl:[{fill:'#fd99bb', d:'M6,6Z'}]}], marks:'M9,9Z', lineW:20}};

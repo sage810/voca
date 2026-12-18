@@ -35,15 +35,17 @@ function exampleOf(w, which) {
   return x && (x.before || x.after) ? (x.before || '') + (x.blank || w.word) + (x.after || '') : '';
 }
 
-/* picq/<단어키> 에 쓰는 그림 요청. db 에는 undefined 를 넣을 수 없어서 없는 값은 []·'' 로 채우고, 있을 때만 쓰는 키(example2·translation2·memo)는 뺀다 */
+/* picq/<단어키> 에 쓰는 그림 요청. db 에는 undefined 를 넣을 수 없어서 없는 값은 []·'' 로 채우고, 있을 때만 쓰는 키(example2·translation2·memo)는 뺀다.
+   w 는 단어장 단어(Word: before/blank/after · ex2 로 예문을 잇는다) 또는 이미 문장으로 된 요청 모양(example 이 글자 — 그림 문서의 req): 그때는 예문·해석을 그대로 쓴다 */
 function requestEntry(w, reason, memo, now = new Date()) {
+  const given = typeof w.example === 'string';
   const e = {
     word: w.word || '',
     senses: (w.senses || []).map(s => ({pos: s.pos || '', text: s.text || ''})),
-    example: exampleOf(w, 1),
+    example: given ? w.example : exampleOf(w, 1),
     translation: w.translation || ''
   };
-  const example2 = exampleOf(w, 2), translation2 = w.ex2 && w.ex2.translation, note = String(memo || '').trim();
+  const example2 = given ? w.example2 : exampleOf(w, 2), translation2 = given ? w.translation2 : w.ex2 && w.ex2.translation, note = String(memo || '').trim();
   if (example2) e.example2 = example2;
   if (translation2) e.translation2 = translation2;
   if (note) e.memo = note;
