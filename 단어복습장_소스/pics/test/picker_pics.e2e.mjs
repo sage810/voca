@@ -6,17 +6,13 @@
 // 순서(napkin 5번): 단어복습장(가짜 claude, picker/test/mock_claude.js) → + → "예문 골라 단어장 만들기" → 대본 DB 올리기(#pk-dbInput)
 //   → 직접 입력 "return - 돌아오다" → [예문 고르기 시작] → 작업 화면.
 //   대본 DB 는 지어낸 짧은 문장으로 만든 fixtures/sentences.fixture.js · toeic.fixture.js 다(실제 sentences.js·toeic.js 는 저작물이라 쓰지 않는다).
-//   return 그림 = fixtures/return.scene.svg (app_pics.e2e.mjs 와 같은 장면)
+//   return 그림 = fixtures/return.scene.svg (app_pics.e2e.mjs 와 같은 장면). 항목 실행·서버는 e2e_util.mjs(app_pics.e2e.mjs 와 같이 씀)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { serve, openPage } from '../cdp.mjs';
+import { MOCK, SCENE, ok, eq, shot, picRead, appFiles, withServers, runner } from './e2e_util.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SRC = path.join(HERE, '..', '..');                                     // 단어복습장_소스
-const SHOTS = process.argv[2] ? path.resolve(process.argv[2]) : '';
-const MOCK = fs.readFileSync(path.join(SRC, 'picker', 'test', 'mock_claude.js'), 'utf8');
-const SCENE = fs.readFileSync(path.join(HERE, 'fixtures', 'return.scene.svg'), 'utf8');
 const DB_FILES = ['sentences.fixture.js', 'toeic.fixture.js'].map(f => path.join(HERE, 'fixtures', f));   // 이름에 sentences·toeic 이 있어야 예문 고르기가 알아본다
 
 /* ---------- 시험 자료 ---------- */
@@ -45,9 +41,6 @@ const SAVED_DECK = `(() => { const docs = window.__mock.docs;
   const k = Object.keys(docs).find(k => k.startsWith('data/users/u-test/d') && 'parts' in docs[k]);
   return !!k && (docs[k + 'p0'] || {words: []}).words.some(w => w.word === 'return'); })()`;
 
-function ok(cond, msg) { if (!cond) throw new Error(msg); }
-function eq(actual, expected, what) { if (actual !== expected) throw new Error(`${what}: ${JSON.stringify(actual)} (바라는 값 ${JSON.stringify(expected)})`); }
-
 /* selector 에 포커스를 주고 글자를 넣는다(진짜 입력처럼 input 이벤트가 난다) */
 async function typeInto(page, selector, text) {
   ok(await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (el) el.focus(); return !!el && document.activeElement === el; })()`), `${selector} 에 포커스를 줄 수 없어요`);
@@ -73,10 +66,6 @@ async function openWork(page) {
   await page.click('#pk-directStart');
   await page.waitFor(`!document.getElementById('pk-work').hidden && ${WORD} === 'return' && !!document.querySelector('#pk-panel .cand')`, 5000, '작업 화면(return · 후보 문장)');
 }
-async function shot(page, name) { if (SHOTS) console.log('       사진: ' + await page.screenshot(path.join(SHOTS, name))); }
-/* 그림 저장소가 이 단어의 그림 문서 읽기를 마칠 때까지 — 같은 읽기(세션 기억)를 함께 기다리므로, 예문 고르기가 그 뒤에 할 일(그리기·숨긴 채 두기)도 끝나 있다.
-   picStore 는 단어복습장의 저장소(host.getPicStore() 가 돌려주는 것과 같은 것) */
-const picRead = (page, word) => page.evaluate(`picStore.get(${JSON.stringify(word)}).then(() => true)`);
 /* 항목이 틀렸을 때 남길 화면 상태와 콘솔 오류 */
 async function diagnose(page) {
   let st;
@@ -91,42 +80,9 @@ async function diagnose(page) {
 }
 
 /* ---------- 항목 실행 ---------- */
-const results = [], T0 = Date.now();
-const secs = ms => (ms / 1000).toFixed(1) + 's';
-function record(n, title, err, ms) {
-  results.push({n, ok: !err});
-  const took = ms == null ? '' : ` (${secs(ms)})`;
-  console.log(err ? `FAIL ${n}. ${title}${took}\n       → ${err}` : `PASS ${n}. ${title}${took}`);
-}
-/* 브라우저 하나를 띄워 setup 뒤 항목들을 차례로 돌린다. 띄우기·setup 이 실패하면 그 항목들은 모두 FAIL.
-   브라우저 띄우기(앱과 무관한 바깥 일)만 한 번 다시 해 보고 그랬다고 적는다 — 앱 단계(setup·항목)는 다시 하지 않는다 */
-async function session(name, opts, setup, items) {
-  console.log(`— ${name}`);
-  let page = null;
-  const t = Date.now();
-  const fail = async why => { for (const [n, title] of items) record(n, title, why); if (page) await page.close(); };
-  try { page = await openPage(opts); }
-  catch (e) {
-    console.log(`  (브라우저를 다시 띄워요 — 첫 시도 ${secs(Date.now() - t)}: ${e.message})`);
-    try { page = await openPage(opts); } catch (e2) { return fail(`${name} 브라우저를 띄우지 못함(${secs(Date.now() - t)}): ${e2.message}`); }
-  }
-  try { if (setup) await setup(page); }
-  catch (e) { return fail(`${name} 준비 실패(${secs(Date.now() - t)}): ${e.message}` + await diagnose(page)); }
-  console.log(`  (브라우저·준비 ${secs(Date.now() - t)})`);
-  try {
-    for (const [n, title, fn] of items) {
-      const ti = Date.now();
-      try { await fn(page); record(n, title, null, Date.now() - ti); } catch (e) { record(n, title, e.message + await diagnose(page), Date.now() - ti); }
-    }
-  } finally { const tc = Date.now(); await page.close(); if (Date.now() - tc > 5000) console.log(`  (브라우저 끄기가 ${secs(Date.now() - tc)} 걸렸어요)`); }
-}
-
-const SKELETON = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n';   // 아티팩트가 게시할 때 감싸는 뼈대(feedback-dev.mjs 와 같은 흉내) — 없으면 쿼크 모드
-const appHtml = SKELETON + fs.readFileSync(path.join(SRC, '..', '단어복습장.html'), 'utf8');
-const FILES = {'/app.html': {body: appHtml}, '/picker.js': path.join(SRC, 'dist', 'picker.js'), '/favicon.ico': 204};
-const servers = [];
-try {
-  const app = await serve(FILES); servers.push(app);
+const {session, finish} = runner(diagnose);
+await withServers(async start => {
+  const app = await start(appFiles());
   const URL_ = app.origin + '/app.html';
 
   await session('PC 1280×800 · return 그림 없음', {url: URL_, width: 1280, height: 800, initScripts: [seed(), MOCK]}, openWork, [
@@ -183,12 +139,5 @@ try {
       eq(page.errors.join(' | '), '', '콘솔 오류');
     }],
   ]);
-} finally {
-  for (const s of servers) await s.close();
-}
-
-results.sort((a, b) => a.n - b.n);
-const pass = results.filter(r => r.ok).length, bad = results.filter(r => !r.ok).map(r => r.n);
-console.log(`걸린 시간 ${secs(Date.now() - T0)}`);
-console.log(bad.length ? `FAIL ${pass}/${results.length} — 틀린 항목: ${bad.join(', ')}` : `PASS ${pass}/${results.length}`);
-process.exit(bad.length ? 1 : 0);
+});
+finish();

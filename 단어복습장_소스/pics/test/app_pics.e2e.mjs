@@ -5,16 +5,8 @@
 //   사진 폴더를 주면 휴대폰(390×844)·PC(1280×800) 카드 뒷면 사진을 거기에 남긴다(눈으로 볼 때).
 // 가짜 claude(picker/test/mock_claude.js)의 db 에 단어장 하나(data/users/u-test/f1·d1·d1p0)와 그림 문서(pics/*)를 넣고 앱을 연다.
 //   return·report 그림 = fixtures/return.scene.svg (캐릭터_시안 card_template.html 의 return 장면을 설계도 형식으로 옮긴 것)
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { serve, openPage } from '../cdp.mjs';
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SRC = path.join(HERE, '..', '..');                                     // 단어복습장_소스
-const SHOTS = process.argv[2] ? path.resolve(process.argv[2]) : '';
-const MOCK = fs.readFileSync(path.join(SRC, 'picker', 'test', 'mock_claude.js'), 'utf8');
-const SCENE = fs.readFileSync(path.join(HERE, 'fixtures', 'return.scene.svg'), 'utf8');
+//   항목 실행·서버는 e2e_util.mjs(picker_pics.e2e.mjs 와 같이 씀)
+import { MOCK, SCENE, SHOTS, ok, eq, shot, picRead, appFiles, withServers, runner } from './e2e_util.mjs';
 
 /* ---------- 시험 단어장 · 그림 문서 ---------- */
 const FOLDER = '그림 확인', DECK = '그림 단어', AT = '2026-12-17T09:00:00.000Z';
@@ -69,9 +61,6 @@ const DIALOG_OPEN = `!document.getElementById('dialog').hidden`;
 const NOTE = `((document.querySelector('#flashPic .pic-note') || {}).textContent)`;   // PC 그림 칸 [다시 그리기] 아래 글자 (칸에 없으면 undefined)
 const FW_TOP = `document.querySelector('#flashBody .fw').getBoundingClientRect().top`;
 
-function ok(cond, msg) { if (!cond) throw new Error(msg); }
-function eq(actual, expected, what) { if (actual !== expected) throw new Error(`${what}: ${JSON.stringify(actual)} (바라는 값 ${JSON.stringify(expected)})`); }
-
 /* selector 중 글자가 text 인 요소를 진짜 마우스로 누른다 */
 async function clickText(page, selector, text) {
   const found = await page.evaluate(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find(e => e.textContent.trim() === ${JSON.stringify(text)});
@@ -122,9 +111,6 @@ async function expectNoPicture(page, word) {
   ok(await page.evaluate(FW_SHOWN), `${word} 카드 글(.fw)이 안 보여요`);
   return st;
 }
-async function shot(page, name) { if (SHOTS) console.log('       사진: ' + await page.screenshot(path.join(SHOTS, name))); }
-/* 앱이 이 단어의 그림 문서 읽기를 마칠 때까지 — 같은 읽기(세션 기억)를 함께 기다리므로, 앱이 그 뒤에 할 일(그리기·숨기기)도 끝나 있다 */
-const picRead = (page, word) => page.evaluate(`picStore.get(${JSON.stringify(word)}).then(() => true)`);
 /* 앱이 먼저 시작한 그림 요청(picq) 읽기가 끝난 뒤까지 — 한 번 더 읽어 그 답을 기다린다(가짜 db 는 읽은 차례대로 답한다) */
 const reqRead = (page, word) => page.evaluate(`picStore.requestOf(${JSON.stringify(word)}).then(() => true)`);
 /* 항목이 틀렸을 때 남길 화면 상태와 콘솔 오류 — 흔들림을 나중에 알아볼 수 있게 */
@@ -142,43 +128,11 @@ async function diagnose(page) {
 }
 
 /* ---------- 항목 실행 ---------- */
-const results = [], T0 = Date.now();
-const secs = ms => (ms / 1000).toFixed(1) + 's';
-function record(n, title, err, ms) {
-  results.push({n, ok: !err});
-  const took = ms == null ? '' : ` (${secs(ms)})`;
-  console.log(err ? `FAIL ${n}. ${title}${took}\n       → ${err}` : `PASS ${n}. ${title}${took}`);
-}
-/* 브라우저 하나를 띄워 setup 뒤 항목들을 차례로 돌린다. 띄우기·setup 이 실패하면 그 항목들은 모두 FAIL.
-   브라우저 띄우기(앱과 무관한 바깥 일)만 한 번 다시 해 보고 그랬다고 적는다 — 앱 단계(setup·항목)는 다시 하지 않는다 */
-async function session(name, opts, setup, items) {
-  console.log(`— ${name}`);
-  let page = null;
-  const t = Date.now();
-  const fail = async why => { for (const [n, title] of items) record(n, title, why); if (page) await page.close(); };
-  try { page = await openPage(opts); }
-  catch (e) {
-    console.log(`  (브라우저를 다시 띄워요 — 첫 시도 ${secs(Date.now() - t)}: ${e.message})`);
-    try { page = await openPage(opts); } catch (e2) { return fail(`${name} 브라우저를 띄우지 못함(${secs(Date.now() - t)}): ${e2.message}`); }
-  }
-  try { if (setup) await setup(page); }
-  catch (e) { return fail(`${name} 준비 실패(${secs(Date.now() - t)}): ${e.message}` + await diagnose(page)); }
-  console.log(`  (브라우저·준비 ${secs(Date.now() - t)})`);
-  try {
-    for (const [n, title, fn] of items) {
-      const ti = Date.now();
-      try { await fn(page); record(n, title, null, Date.now() - ti); } catch (e) { record(n, title, e.message + await diagnose(page), Date.now() - ti); }
-    }
-  } finally { const tc = Date.now(); await page.close(); if (Date.now() - tc > 5000) console.log(`  (브라우저 끄기가 ${secs(Date.now() - tc)} 걸렸어요)`); }
-}
-
-const SKELETON = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n';   // 아티팩트가 게시할 때 감싸는 뼈대(feedback-dev.mjs 와 같은 흉내) — 없으면 쿼크 모드
-const appHtml = SKELETON + fs.readFileSync(path.join(SRC, '..', '단어복습장.html'), 'utf8');
-const FILES = {'/app.html': {body: appHtml}, '/picker.js': path.join(SRC, 'dist', 'picker.js'), '/_blob/test404': 404, '/favicon.ico': 204};
-const servers = [];
-try {
-  const app = await serve(FILES); servers.push(app);
-  const csp = await serve({...FILES, '/app.html': {body: appHtml, headers: {'Content-Security-Policy': "img-src 'self' data:"}}}); servers.push(csp);
+const {session, finish} = runner(diagnose);
+await withServers(async start => {
+  const FILES = appFiles({'/_blob/test404': 404});
+  const app = await start(FILES);
+  const csp = await start({...FILES, '/app.html': {...FILES['/app.html'], headers: {'Content-Security-Policy': "img-src 'self' data:"}}});
   const URL_ = app.origin + '/app.html';
 
   await session('휴대폰 390×844 · 가짜 claude', {url: URL_, width: 390, height: 844, initScripts: [seed(), MOCK]}, openCards, [
@@ -402,12 +356,5 @@ try {
       await page.waitFor(`performance.getEntriesByType('resource').some(e => e.name.endsWith('/_blob/test404'))`, 3000, 'orbit 앞면에서 자산 이미지(/_blob/test404)를 미리 받기');
     }],
   ]);
-} finally {
-  for (const s of servers) await s.close();
-}
-
-results.sort((a, b) => a.n - b.n);
-const pass = results.filter(r => r.ok).length, bad = results.filter(r => !r.ok).map(r => r.n);
-console.log(`걸린 시간 ${secs(Date.now() - T0)}`);
-console.log(bad.length ? `FAIL ${pass}/${results.length} — 틀린 항목: ${bad.join(', ')}` : `PASS ${pass}/${results.length}`);
-process.exit(bad.length ? 1 : 0);
+});
+finish();
