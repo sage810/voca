@@ -59,7 +59,7 @@ ArtifactData
 
 ### 3. 그리기
 
-- **코드 그림** — ① 움직임(`motion`)·④ 쪼개기(`split`). 장면 설계도를 `.superpowers/pics-work/return.scene.svg` 에 쓴다. 규칙은 참고 3. 처음이면 예시 `단어복습장_소스/pics/scenes/return.scene.svg`(레이가 집에서 나갔다가 돌아온다)를 읽고 시작한다.
+- **코드 그림** — ① 움직임(`motion`)·④ 쪼개기(`split`). 장면 설계도를 `.superpowers/pics-work/return.scene.svg` 에 쓴다. 규칙은 참고 3. 처음이면 예시 `단어복습장_소스/pics/scenes/return.scene.svg`(레이가 집에서 나갔다가 돌아온다)를 읽고 시작한다. 예시의 캐릭터는 바꾸기 전 크기(`data-h="110"`)다 — 새 장면은 참고 3 의 기본 키 55 로 그린다.
 - **정지 그림** — ② 비유(`metaphor`)·③ 비교(`compare`). 참고 4.
 - **순서**: 코드 그림을 먼저 그려 저장하고, ElevenLabs 정지 그림은 마지막에 묶어서 승인받는다(승인을 기다리는 동안 코드 그림이 멈추지 않게).
 - 그림만 보고 뜻이 떠올라야 한다. 뜻과 다르거나 헷갈리는 그림(예: generous 에서 누가 주는 쪽인지 모호함)은 저장하지 않는다. 못 그린 요청은 지우지 말고 남겨 두고, 끝 알림에 적는다.
@@ -189,7 +189,7 @@ node -e "const {picKey}=require('./단어복습장_소스/pics/pics_core.js');fo
 
 ### 캐릭터 — 속이 빈 자리표시자만
 
-- `<g data-char="rei" data-x="168" data-y="185" data-h="110"></g>` — 발 가운데가 `(x, y)`, 키가 `h`. 앱이 이 자리에 확정 그림체의 캐릭터를 그려 넣는다. 캐릭터의 선(stroke 12.5)·그림자(dx=dy=50, 잉크 18%)·눈동자(`#26224a`)는 앱이 그린다(캐릭터 좌표). 장면에서 정하지 않고, 손으로 캐릭터를 그리거나 새 포즈를 만들지도 않는다.
+- `<g data-char="rei" data-x="168" data-y="185" data-h="55"></g>` — 발 가운데가 `(x, y)`, 키가 `h`. 앱이 이 자리에 확정 그림체의 캐릭터를 그려 넣는다. 캐릭터의 선(stroke 12.5)·그림자(dx=dy=50, 잉크 18%)·눈동자(`#26224a`)는 앱이 그린다(캐릭터 좌표). 장면에서 정하지 않고, 손으로 캐릭터를 그리거나 새 포즈를 만들지도 않는다.
 - 소문자 `<g>`, **속에 아무것도 넣지 않고** 닫는다(`<g …></g>` 또는 `<g …/>`). 값은 따옴표로 감싼다. `class`·`transform` 같은 다른 속성은 붙여도 된다. 이 모양이 아니면(속에 내용이 든 `<g data-char>`, `<svg data-char>`, 대문자 `<G>`) 도구가 오류 없이 지나치고 캐릭터가 빠진 그림이 된다. 사진에서 캐릭터가 보이는지 꼭 본다.
 - 포즈 10개. 팔 모양을 바꿀 수 없으니 "누가 무엇을 한다"는 소품과 위치·방향으로 보인다.
 
@@ -201,7 +201,10 @@ node -e "const {picKey}=require('./단어복습장_소스/pics/pics_core.js');fo
   | `rei_sleep` · `nana_sleep` | 엎드려 잠(Zzz) — 가로로 넓고 낮다 |
   | `rei_surprise` · `nana_surprise` | 놀람 — 양손을 들고 놀람 선 |
 
-- 키와 자리: 땅에 선 캐릭터는 `data-y="185"`, `data-h="110"` 이 기본이다. 이 키에서 캐릭터 선 굵기가 소품 선 3.4 와 같게 보인다(설계). 발 가운데에서 좌우로 약 0.44~0.57×h(sleep 은 0.62~0.68×h), 위로 약 0.97×h 를 차지한다. h=110 이면 폭 약 105~115, 머리 끝은 y≈78.
+- 키와 자리: 땅에 선 캐릭터는 `data-y="185"`, **`data-h="55"`** 가 기본이다.
+  - 2026-12-19 사용자 결정: 그 전 기본 110 의 1/2. 레이·나나 둘 다 줄인다. 그 전에 그린 그림은 그대로 둔다.
+  - 캐릭터 선은 키에 비례해서, 이 키에서는 소품 선(3.4)의 약 절반 굵기로 보인다. **소품 선은 3.4 그대로 둔다** — 뜻을 보여 주는 소품이 작은 카드에서도 또렷하게(사용자 결정).
+  - 발 가운데에서 좌우로 약 0.44~0.57×h(sleep 은 0.62~0.68×h), 위로 약 0.97×h 를 차지한다. h=55 이면 폭 약 52~58, 머리 끝은 y≈132. 카드(그림 칸 높이 128px)에서는 키가 약 35px 다.
 - 포즈마다 그림 틀 높이가 달라서 같은 `data-h` 에서도 몸 크기가 다르다. `rei_surprise`·`nana_wave`·`nana_cry`·`nana_surprise` 는 눈에 띄게 작게 보인다. 사진을 보고 `data-h` 를 맞춘다.
 
 ### 움직임 (① 움직임 · ④ 쪼개기)
@@ -217,7 +220,7 @@ node -e "const {picKey}=require('./단어복습장_소스/pics/pics_core.js');fo
 - **뒤집기**: 애니메이션을 거는 요소에 `transform` 속성을 같이 두지 않는다. 애니메이션이 속성을 덮어써서 뒤집기가 사라진다(`end.png` 가 `still.png` 와 달라진다). 바깥에 한 겹 감싼다. `translate` 의 첫 값은 2×x(여기서는 168×2 = 336)다.
 
   ```svg
-  <g transform="translate(336 0) scale(-1 1)"><g data-char="rei" data-x="168" data-y="185" data-h="110" class="mover"></g></g>
+  <g transform="translate(336 0) scale(-1 1)"><g data-char="rei" data-x="168" data-y="185" data-h="55" class="mover"></g></g>
   ```
 
 - 소품을 돌리거나 키울 때는 기준점을 함께 준다: `transform-box: fill-box; transform-origin: center`.
@@ -236,6 +239,8 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
 ### 카드에서 작게 보인다
 
 카드 그림은 높이 128px(가로 256px), `example2` 카드는 96px 라서 작은 소품·가는 선은 뭉개진다. 크고 굵고 단순하게 그린다.
+
+캐릭터는 작다(키 55 — 카드에서 약 35px). 얼굴 표정은 잘 안 보이니, 뜻은 크게 그린 소품·글자·움직임으로 보인다.
 
 ## 참고 4. 정지 그림 (② 비유 · ③ 비교)
 
@@ -317,6 +322,14 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
 
      ```text
      Use only these colors: white, apricot #ffe0cc, pink #f7a8c4, cream #fffdf7, berry #c96a97, dark-purple ink #4b3b6b. Arrows only in dark-purple ink (#4b3b6b), never pink. Sparkles and small marks in dark-purple ink (#4b3b6b) or pink (#f7a8c4). No yellow, green or other colors.
+     ```
+
+   - **캐릭터 크기 줄도 프롬프트 끝(색 제한 줄 뒤)에 더한다.**
+     - 2026-12-19 사용자 결정: 그 전 그림의 1/2 로 줄인다. 그 전 그림에서는 레이·나나가 그림 높이의 70~85% 를 차지했다. 그 전에 그린 그림은 그대로 둔다.
+     - 참조 그림(`ref/rei_nana.png`, 키 140)은 모습을 따라 하게 하려는 것이라 크게 그대로 둔다.
+
+     ```text
+     Character size: draw Rei and Nana small, each about 35-40% of the picture height (about half the size they appear in the reference image), leaving more room for the scene and the props that show the meaning.
      ```
 
    - **두 뜻을 맞대는 비교형(예문 둘)은 같은 틀에서 두 곳만 바꾼다.** 시험의 `return`(왼쪽 `to go back` · 오른쪽 `to give back`)은 이랬다.
