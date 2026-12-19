@@ -58,7 +58,9 @@ const PIC_SHOWN = `(() => { const b = document.getElementById('flashPic'), i = b
 const FW_SHOWN = `(() => { const el = document.querySelector('#flashBody .fw'); return !!el && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0; })()`;
 const BOX = `(() => { const b = document.getElementById('flashPic'); return b && {hidden: b.hidden, display: getComputedStyle(b).display, imgs: b.querySelectorAll('img').length, redraw: !!document.querySelector('#flashBody .pic-redraw')}; })()`;
 const DIALOG_OPEN = `!document.getElementById('dialog').hidden`;
-const NOTE = `((document.querySelector('#flashPic .pic-note') || {}).textContent)`;   // PC 그림 칸 [다시 그리기] 아래 글자 (칸에 없으면 undefined)
+/* 카드 뒷면에 [다시 그리기]·그 아래 글자가 없다 — 클래스(.pic-redraw · .pic-note)로도, 글자("다시 그리기")로도, 버튼 수로도(↻ 뿐) 본다 */
+const REDRAW_GONE = `(() => { const b = document.getElementById('flashBody');
+  return !b.querySelector('.pic-redraw, .pic-note') && !b.textContent.includes('다시 그리기') && [...b.querySelectorAll('button')].every(e => e.classList.contains('pic-replay')); })()`;
 const FW_TOP = `document.querySelector('#flashBody .fw').getBoundingClientRect().top`;
 
 /* selector 중 글자가 text 인 요소를 진짜 마우스로 누른다 */
@@ -195,60 +197,30 @@ await withServers(async start => {
     }],
   ]);
 
-  // report 에는 다시 그리기가 아닌 요청(fill)을 넣어 둔다 — 카드에는 "다시 그리기 요청됨" 말고는 글자가 없어야 한다(판단 R16)
+  // 카드에서는 다시 그리기를 하지 않는다(다시 그리기는 예문 고르기 "그림 보기"에서) — 옛 화면은 PC 카드에서만 [다시 그리기]를 붙이고, 다시 그리기 요청이 있는 단어에만 그 아래 "다시 그리기 요청됨"을 적었다.
+  // 그 옛 모양이 다시 나오면 틀리도록 두 단어에 db 요청을 넣어 둔다: return = 다시 그리기(redraw · 메모 있음), report = 채우기(fill)
+  const RETURN_REDRAW = {word: 'return', senses: [{pos: '동사', text: '돌아오다, 돌아가다'}], example: 'Rei returned to the house before it got dark.',
+    translation: '레이는 어두워지기 전에 집으로 돌아왔다.', reason: 'redraw', memo: '비교로', at: AT};
   const REPORT_FILL = {word: 'report', senses: [{pos: '동사', text: '알리다'}, {pos: '명사', text: '보고서'}], example: 'Nana will report the news to Rei.',
     translation: '나나가 레이에게 소식을 알릴 것이다.', example2: 'Rei read the report twice.', translation2: '레이는 그 보고서를 두 번 읽었다.', reason: 'fill', at: AT};
-  await session('PC 1280×800 · 가짜 claude', {url: URL_, width: 1280, height: 800, initScripts: [seed({docs: {'picq/report': REPORT_FILL}}), MOCK]}, openCards, [
-    [5, 'PC: [다시 그리기] → 창 → 빈 메모로 [요청하기] → picq/return.reason=redraw · "다시 그리기 요청됨"(다시 그리기 요청일 때만, 요청 없음·fill 이면 글자 없음) · 키보드로 눌러도 카드 그대로 · 390×844 에는 없음', async page => {
-      await showBack(page, IDX.return);
-      await page.waitFor(PIC_SHOWN, 5000, 'return 그림이 보이기');
-      ok(await page.evaluate(`!!document.querySelector('#flashPic .pic-redraw')`), 'PC 그림 칸에 [다시 그리기](.pic-redraw)가 없어요');
-      await reqRead(page, 'return');
-      eq(await page.evaluate(NOTE), '', 'return(그림 있음 · 요청 없음) 칸의 글자');
-      const prog = await page.evaluate(PROG);
-      for (const k of ['Enter', 'Space']) {                                  // 키보드로 눌러도 카드가 넘어가지 않고 창만 뜬다
-        ok(await page.evaluate(`(() => { const b = document.querySelector('#flashPic .pic-redraw'); if (b) b.focus(); return !!b && document.activeElement === b; })()`), '[다시 그리기]에 포커스를 줄 수 없어요');
-        await page.key(k);
-        await page.waitFor(DIALOG_OPEN, 3000, `${k} 로 누른 [다시 그리기] → 창`);
-        eq(await page.evaluate(PROG), prog, `${k} 로 [다시 그리기]를 누른 뒤 카드 번호`);
-        await page.click('#dialogCancel');
-        await page.waitFor(`!(${DIALOG_OPEN})`, 3000, '창 닫기');
-      }
-      await page.click('#flashPic .pic-redraw');
-      await page.waitFor(DIALOG_OPEN, 3000, '[다시 그리기] → 창');
-      eq(await page.evaluate(PROG), prog, '[다시 그리기]를 누른 뒤 카드 번호');
-      const d = await page.evaluate(`(() => { const $ = id => document.getElementById(id);
-        return {title: $('dialogTitle').textContent, msg: $('dialogMsg').textContent, ph: $('dialogInput').placeholder, input: $('dialogInput').value, ok: $('dialogOk').textContent}; })()`);
-      eq(d.title, '그림을 다시 그려 달라고 할까요?', '창 제목');
-      eq(d.msg, '바라는 점이 있으면 적어 주세요. 비워 둬도 돼요.', '창 안내');
-      eq(d.ph, '예: 비교로, 나나가 주는 쪽', '메모 칸 예시');
-      eq(d.ok, '요청하기', '확인 버튼');
-      eq(d.input, '', '메모 칸(빈 칸으로 시작)');
-      await page.click('#dialogOk');
-      await page.waitFor(`!!window.__mock.docs['picq/return']`, 3000, 'picq/return 문서가 생기기');
-      const req = await page.evaluate(`window.__mock.docs['picq/return']`);
-      eq(req.reason, 'redraw', "__mock.docs['picq/return'].reason");
-      ok(!('memo' in req), '빈 메모인데 memo 키가 들어갔어요');
-      await page.waitFor(`${NOTE} === '다시 그리기 요청됨'`, 3000, '요청한 뒤 글자 "다시 그리기 요청됨"');
-      eq(await page.evaluate(PROG), prog, '요청한 뒤 카드 번호');
-      eq(await page.evaluate(BACK_WORD), 'return', '요청한 뒤 보이는 카드');
+  await session('PC 1280×800 · 가짜 claude', {url: URL_, width: 1280, height: 800, initScripts: [seed({docs: {'picq/return': RETURN_REDRAW, 'picq/report': REPORT_FILL}}), MOCK]}, openCards, [
+    [5, '카드 뒷면에 [다시 그리기]·상태 글자가 없다: PC 1280×800 · 휴대폰 390×844 모두(db 에 다시 그리기·채우기 요청이 있어도) · 그림 칸(128·96px)과 ↻ 는 그대로', async page => {
+      const expectGone = async (word, height, size) => {
+        await showBack(page, IDX[word]);
+        await page.waitFor(PIC_SHOWN, 5000, `${size} ${word} 그림이 보이기`);
+        await reqRead(page, word);                                           // 앱이 요청을 읽고 칸에 글자를 적을 만큼 기다린 뒤 본다(옛 화면은 그림이 뜬 다음 요청을 읽고서야 글자를 적었다)
+        ok(await page.evaluate(REDRAW_GONE), `${size} ${word} 뒷면에 [다시 그리기]·글자가 보여요`);
+        const g = await page.evaluate(`(() => { const b = document.getElementById('flashPic'); return {h: b.getBoundingClientRect().height, replay: !!b.querySelector('.pic-replay')}; })()`);
+        eq(g.h, height, `${size} ${word} 그림 칸 높이(px)`);
+        ok(g.replay, `${size} ${word} 그림 칸에 ↻ 가 없어요`);
+      };
+      await expectGone('return', 128, 'PC');
       await shot(page, 'card_back_1280x800.png');
-      await showBack(page, IDX.report);                                     // 그림 있음 + fill 요청: 버튼은 있고 글자는 없다
-      await page.waitFor(PIC_SHOWN, 5000, 'report 그림이 보이기');
-      ok(await page.evaluate(`!!document.querySelector('#flashPic .pic-redraw')`), 'report 그림 칸에 [다시 그리기]가 없어요');
-      await reqRead(page, 'report');
-      eq(await page.evaluate(NOTE), '', 'report(그림 있음 · fill 요청) 칸의 글자');
-      await showBack(page, IDX.return);                                     // 돌아오면 db 의 다시 그리기 요청을 읽어 글자를 보인다
-      await page.waitFor(`${NOTE} === '다시 그리기 요청됨'`, 3000, 'return 으로 돌아왔을 때 "다시 그리기 요청됨"(db 의 요청)');
-      await page.waitFor(PIC_SHOWN, 5000, 'return 그림이 다시 보이기');
+      await expectGone('report', 96, 'PC');
       await page.send('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 1, mobile: false});
       await page.waitFor(`innerWidth === 390 && innerHeight === 844 && !matchMedia(PICK_SCREEN).matches`, 3000, '화면이 390×844 로 바뀌기');
-      await showBack(page, IDX.report);                                     // 휴대폰 크기에서 return 뒷면을 다시 그린다(다음 → 이전)
-      await page.waitFor(PIC_SHOWN, 5000, '390×844 에서 report 그림이 보이기');
-      await showBack(page, IDX.return);
-      await page.waitFor(PIC_SHOWN, 5000, '390×844 에서 return 그림이 보이기');
-      await reqRead(page, 'return');
-      ok(await page.evaluate(`!document.querySelector('.pic-redraw') && !document.querySelector('.pic-note')`), '390×844 에서 [다시 그리기]·글자가 보여요');
+      await expectGone('return', 128, '390×844');                            // 이전 → return 뒷면을 휴대폰 크기로 다시 그린다
+      await expectGone('report', 96, '390×844');
     }],
   ]);
 
