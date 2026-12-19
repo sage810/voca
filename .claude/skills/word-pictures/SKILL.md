@@ -244,7 +244,7 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
 
 도구는 `ToolSearch` 로 불러온다. 이름이 `creative_` 로 시작하는 ElevenLabs 도구다(이 PC 에서는 `mcp__claude_ai_Elevenlabs_MCP__creative_create_flow` · `…_create_asset_upload` · `…_finalize_asset_upload` · `…_generate_image` · `…_get_flow_run_status`).
 
-1. **비용을 말하고 승인받는다 — 생성하기 전에, 묶음마다.** 이번에 정지 그림으로 그릴 단어를 모아 `장수 × 약 150크레딧` 을 말하고 묻는다(medium 화질 한 장 기준 — 시험에서 실제 청구는 148.8). 예: "정지 그림 5장 × 약 150크레딧 = 약 750크레딧, 그려도 될까요?" 승인한 장수 안에서만 만든다. 정확한 값이 필요하면 같은 인자에 `estimate_only: true` 를 줘서 한 번 부른다(생성하지 않는다). 시험에서 이 견적은 실제 청구의 약 2배(medium 견적 298 · 실제 148.8)였으니 견적 숫자는 상한으로만 본다. 승인이 없으면 만들지 않고 그 요청은 남겨 둔다.
+1. **비용을 말하고 승인받는다 — 생성하기 전에, 묶음마다.** 이번에 정지 그림으로 그릴 단어를 모아 `장수 × 약 150크레딧` 을 말하고 묻는다(medium 화질 한 장 기준 — 시험에서 실제 청구는 148.8). 예: "정지 그림 5장 × 약 150크레딧 = 약 750크레딧, 그려도 될까요?" 승인한 장수 안에서만 만든다. 승인이 없으면 만들지 않고 그 요청은 남겨 둔다.
 
 2. **flow 를 하나 만든다.** `creative_create_flow` → `flow_id`. 참조 그림과 생성이 같은 flow 에 있어야 이어진다. 한 묶음은 한 flow 를 쓴다.
 
@@ -272,7 +272,15 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
 
    - `creative_finalize_asset_upload` — `asset_id`, `flow_id` → `node_id`. 이 `node_id` 를 같은 flow 의 모든 생성에 다시 쓴다.
 
-4. **생성한다 — 단어마다 한 번.** `creative_generate_image`:
+4. **생성한다 — 단어마다 한 번.**
+
+   (선택) 첫 생성 호출 전에 견적을 한 번 볼 수 있다:
+
+   - 아래 인자 그대로(`flow_id`·`connect_from` 포함) `estimate_only: true` 를 줘서 한 번 부른다. 무료이고 생성하지 않지만 flow 에 빈 노드가 하나 남는다.
+   - 시험에서 견적은 실제 청구의 약 2배였다(medium 견적 298 · 실제 148.8). 그래서 견적은 상한으로만 본다.
+   - 견적(한 장 값 × 장수)이 `장수 × 약 300`(medium 기준, 승인 금액의 2배) 이하면 다시 묻지 않고 진행한다. 넘으면(가격이나 설정이 바뀐 것) 만들지 말고 사용자에게 새 값으로 다시 묻는다.
+
+   `creative_generate_image`:
 
    - `model_id: "gpt-image-2.5-sunburst"`
    - `generations_count: 1` — 기본값이 4 라서 빼먹으면 4장 값이 든다.
