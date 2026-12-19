@@ -4,7 +4,7 @@ description: |
   단어복습장 단어 카드 뒷면의 "뜻 그림"(레이·나나 그림)을 Claude 세션에서 그려 아티팩트 db 에 넣는 절차.
   사용자가 "그림 그려줘", "뜻 그림", "그림 요청 처리", "picq" 라고 하면 쓴다.
   `picq/<단어키>` 의 그림 요청을 읽고 → 단어마다 유형(움직임·쪼개기·비유·비교)을 골라 → 코드 장면은 check_scene.mjs 로 확인하고,
-  정지 그림은 ElevenLabs(또는 코드)로 만들어 → `pics/<단어키>` 에 쓰고 `picq` 요청을 지운다.
+  정지 그림은 ElevenLabs 로 만들어 → `pics/<단어키>` 에 쓰고 `picq` 요청을 지운다.
 ---
 
 # 뜻 그림 그리기 (Claude 세션 절차)
@@ -58,7 +58,7 @@ ArtifactData
 
 ### 3. 그리기
 
-- **코드 그림** — ① 움직임(`motion`)·④ 쪼개기(`split`), 그리고 ②③ 을 코드로 그릴 때. 장면 설계도를 `.superpowers/pics-work/return.scene.svg` 에 쓴다. 규칙은 참고 3. 처음이면 예시 `단어복습장_소스/pics/scenes/return.scene.svg`(레이가 집에서 나갔다가 돌아온다)를 읽고 시작한다.
+- **코드 그림** — ① 움직임(`motion`)·④ 쪼개기(`split`). 장면 설계도를 `.superpowers/pics-work/return.scene.svg` 에 쓴다. 규칙은 참고 3. 처음이면 예시 `단어복습장_소스/pics/scenes/return.scene.svg`(레이가 집에서 나갔다가 돌아온다)를 읽고 시작한다.
 - **정지 그림** — ② 비유(`metaphor`)·③ 비교(`compare`). 참고 4.
 - **순서**: 코드 그림을 먼저 그려 저장하고, ElevenLabs 정지 그림은 마지막에 묶어서 승인받는다(승인을 기다리는 동안 코드 그림이 멈추지 않게).
 - 그림만 보고 뜻이 떠올라야 한다. 뜻과 다르거나 헷갈리는 그림(예: generous 에서 누가 주는 쪽인지 모호함)은 저장하지 않는다. 못 그린 요청은 지우지 말고 남겨 두고, 끝 알림에 적는다.
@@ -81,7 +81,7 @@ node 단어복습장_소스/pics/check_scene.mjs .superpowers/pics-work/return.s
   - 단순한 장면은 `still` · `play_1.4` · `end` 세 장이면 된다.
 - 사진은 카드 그림보다 약 3배 크다(800px 대 256px). 사진에서 겨우 보이는 작은 요소는 카드에서 안 보인다.
 - 고친 뒤에는 새 폴더에 다시 돌려 본다. 확인하지 못한 장면(종료 코드 2 가 계속)은 저장하지 않는다.
-- 정지 그림(ElevenLabs)은 내려받은 원본을 `Read` 로 본다: 뜻이 맞나(누가 주는 쪽인지), 레이·나나가 참조 그림과 같은 모습인가.
+- 정지 그림(ElevenLabs)은 내려받은 원본을 카드 바탕 크림(`#fffdf7`)에 합성한 그림으로 `Read` 해서 본다(참고 4 의 6): 뜻이 맞나(누가 주는 쪽인지), 레이·나나가 참조 그림과 같은 모습인가.
 
 ### 5. 저장
 
@@ -131,7 +131,7 @@ ArtifactData
 
 유형별 개수·쓴 크레딧·남은 요청을 **한 줄**로 알리고, 검토할 곳을 말한다. 예:
 
-> 그림 12장을 그렸어요 — 움직임 5 · 쪼개기 2 · 비유 3 · 비교 2, ElevenLabs 5장(약 475 크레딧), 남은 요청 0개. 예문 고르기 → 그림 보기 → 최근 그린 그림에서 확인해 주세요.
+> 그림 12장을 그렸어요 — 움직임 5 · 쪼개기 2 · 비유 3 · 비교 2, ElevenLabs 5장(약 750 크레딧), 남은 요청 0개. 예문 고르기 → 그림 보기 → 최근 그린 그림에서 확인해 주세요.
 
 - 쓴 크레딧은 생성 결과에 값이 나오면 그 값, 없으면 승인받을 때 말한 추정값. ElevenLabs 를 안 썼으면 "크레딧 0".
 - "최근 그린 그림"은 최근 40장까지만 보인다. 더 그렸으면 단어장별 보기에서 확인하라고 덧붙인다.
@@ -235,20 +235,20 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
 
 ## 참고 4. 정지 그림 (② 비유 · ③ 비교)
 
-> **상태: 미정 — 작업 10(참조 그림 시험)이 A·B 를 가른다**(계획: `docs/superpowers/plans/2026-12-17-단어카드-뜻그림.md`). 가려지면 이 줄을 "확정: A" 또는 "확정: B" 로 바꾸고, 안 쓰는 쪽 절을 지운다.
-> 미정인 동안 정지 그림 요청이 있으면 그리기 전에 사용자에게 A·B 중 무엇으로 할지 묻는다(코드 그림 ①④ 는 상관없이 진행한다).
+> **확정: A (ElevenLabs).** 2026-12-19 참조 그림 시험(generous 비유 · return 비교, 2장)에서 레이·나나의 모양·색·굵은 잉크 선·스티커 그림자가 코드 그림과 거의 같게 나왔고 뜻도 잘 보였다. ② 비유 · ③ 비교 정지 그림은 모두 ElevenLabs 로 그린다.
+> 어긋난 것은 팔레트 밖 색(노란 반짝이 · 초록 지도)과 잉크색이 아닌 분홍 화살표였다 — 4단계에서 색을 제한하는 줄을 더한다.
 
 공통: 정지 그림은 **2:1**(가로 512 × 세로 256)로 맞춘다. [다시 그리기] 버튼과 글자 자리가 그림 비율 2:1 을 가정하기 때문이다. `kind` 는 `metaphor` 또는 `compare`.
 
-### A. ElevenLabs (참조 그림 시험 결과에 따라 확정 — 작업 10)
+### A. ElevenLabs
 
 도구는 `ToolSearch` 로 불러온다. 이름이 `creative_` 로 시작하는 ElevenLabs 도구다(이 PC 에서는 `mcp__claude_ai_Elevenlabs_MCP__creative_create_flow` · `…_create_asset_upload` · `…_finalize_asset_upload` · `…_generate_image` · `…_get_flow_run_status`).
 
-1. **비용을 말하고 승인받는다 — 생성하기 전에, 묶음마다.** 이번에 정지 그림으로 그릴 단어를 모아 `장수 × 약 95크레딧` 을 말하고 묻는다. 예: "정지 그림 5장 × 약 95크레딧 = 약 475크레딧, 그려도 될까요?" 승인한 장수 안에서만 만든다. 정확한 값이 필요하면 같은 인자에 `estimate_only: true` 를 줘서 한 번 부른다(생성하지 않는다). 승인이 없으면 만들지 않고 그 요청은 남겨 둔다.
+1. **비용을 말하고 승인받는다 — 생성하기 전에, 묶음마다.** 이번에 정지 그림으로 그릴 단어를 모아 `장수 × 약 150크레딧` 을 말하고 묻는다(medium 화질 한 장 기준 — 시험에서 실제 청구는 148.8). 예: "정지 그림 5장 × 약 150크레딧 = 약 750크레딧, 그려도 될까요?" 승인한 장수 안에서만 만든다. 정확한 값이 필요하면 같은 인자에 `estimate_only: true` 를 줘서 한 번 부른다(생성하지 않는다). 시험에서 이 견적은 실제 청구의 약 2배(medium 견적 298 · 실제 148.8)였으니 견적 숫자는 상한으로만 본다. 승인이 없으면 만들지 않고 그 요청은 남겨 둔다.
 
 2. **flow 를 하나 만든다.** `creative_create_flow` → `flow_id`. 참조 그림과 생성이 같은 flow 에 있어야 이어진다. 한 묶음은 한 flow 를 쓴다.
 
-3. **참조 그림을 올린다.** 확정 그림체의 레이·나나 PNG 를 쓴다. 한 번 만들어 `ref/` 에 두고 다시 쓴다(한 장에 둘 — 작업 10 시험으로 확정).
+3. **참조 그림을 올린다.** 확정 그림체의 레이·나나 PNG 를 쓴다. 한 번 만들어 `ref/` 에 두고 다시 쓴다(한 장에 둘 — 2026-12-19 시험에서 잘 됐다).
 
    - 장면 파일 `.superpowers/pics-work/ref/rei_nana.scene.svg` — 소품 없이 둘만:
 
@@ -257,11 +257,10 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
      <g data-char="nana" data-x="280" data-y="185" data-h="140"></g>
      ```
 
-   - 찍어서 `still.png` 를 참조 그림으로 복사한다:
+   - 찍어서 `still.png` 를 참조 그림으로 복사한다. 출력 폴더는 확인할 때마다 새 폴더로 주고(`check-1`, `check-2` … — 절차 4 와 같은 규칙) `cp` 도 같은 폴더에서 복사한다. `&&` 로 이어서, 확인이 실패하면(종료 코드 1·2) 복사하지 않는다:
 
      ```bash
-     node 단어복습장_소스/pics/check_scene.mjs .superpowers/pics-work/ref/rei_nana.scene.svg .superpowers/pics-work/ref/check
-     cp .superpowers/pics-work/ref/check/still.png .superpowers/pics-work/ref/rei_nana.png
+     node 단어복습장_소스/pics/check_scene.mjs .superpowers/pics-work/ref/rei_nana.scene.svg .superpowers/pics-work/ref/check-1 && cp .superpowers/pics-work/ref/check-1/still.png .superpowers/pics-work/ref/rei_nana.png
      ```
 
    - `creative_create_asset_upload` — `name`, `mime_type: "image/png"`, `file_size`(파일의 정확한 바이트 수: `wc -c < .superpowers/pics-work/ref/rei_nana.png`) → `upload_url`·`asset_id`
@@ -277,31 +276,78 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
 
    - `model_id: "gpt-image-2.5-sunburst"`
    - `generations_count: 1` — 기본값이 4 라서 빼먹으면 4장 값이 든다.
-   - `model_parameters: {"aspect_ratio": "2:1"}` (이 모델이 받는 값이다)
-   - `flow_id`, `connect_from: ["<참조 node_id>", …]`
-   - `prompt` — **누가 무엇을 하는지 분명히** 쓴다. 예(영어. 단어·뜻·장면만 쓰고 예문 원문이나 개인 정보는 넣지 않는다):
+   - `model_parameters: {"aspect_ratio": "2:1", "background": "transparent", "quality": "medium"}` — `creative_get_model_schema`(`node_type: "image-generation"`, `model_id: "gpt-image-2.5-sunburst"`)로 확인한 값이다.
+     - `aspect_ratio` 선택지에 `"2:1"` 이 있다(기본 `16:9`).
+     - `background` 는 `transparent` · `opaque` · `auto`(기본)다.
+     - `quality` 는 `low` · `medium` · `high`(기본) · `xhigh` · `max` 다. 기본이 `high` 라서 `medium` 을 꼭 준다 — 위 1단계의 약 150크레딧은 `medium` 일 때의 값이다.
+     - 이 설정으로 나온 결과: 1280×640 투명 PNG, 약 2MB.
+   - `flow_id`, `connect_from: ["<참조 node_id>"]`
+   - `prompt` — **누가 무엇을 하는지 분명히** 쓴다. 예(영어. 단어·뜻·장면만 쓰고 예문·메모 원문이나 개인 정보는 넣지 않는다. 시험에서 `generous` 를 그린 프롬프트 그대로다):
 
      ```text
-     Flat sticker-style illustration, wide 2:1 composition, plain cream (#fffdf7) background, no text or letters.
-     Characters exactly as in the reference images — keep their shapes, colors, thick dark-purple (#4b3b6b) outlines and soft offset shadow unchanged: Rei = the white cat, Nana = the apricot hamster.
-     Meaning to show: "generous" — willing to give. Scene: Rei hands a big slice of cake to Nana. Rei is the one GIVING; Nana is the one RECEIVING, smiling with both paws out.
+     Intended use: a small picture on the back of a vocabulary flash card that shows, at a glance, what the English adjective generous means (willing to give more than expected). Wide 2:1 composition, flat sticker-style cartoon illustration on a transparent background. The picture must contain no text, letters, numbers or speech bubbles anywhere.
+
+     Reference image: it shows the two characters to use. Rei is the white cat on the left; Nana is the apricot (peach-beige) hamster on the right. Preserve exactly: their body shapes and proportions (round chubby bodies, short stubby paws), their faces (big dark eyes with two white highlights, pink blush marks, Rei's small w-shaped mouth, Nana's small open smile), their colors (Rei pure white with pink inner ears; Nana apricot with a cream belly and cream inner ears), the thick dark-purple (#4b3b6b) outlines of even width, and the flat unblurred offset shadow shifted down-right. Do not redesign them. No clothes, no accessories, no extra characters.
+
+     Scene: Rei, smiling, holds out a plate with a very big slice of strawberry shortcake (cream layers, pink strawberries) toward Nana with both paws. Beside Rei is Rei's own plate with only a tiny sliver of cake left, so Rei is clearly the giver of the bigger share. Nana is the receiver: sparkling eyes, both paws reaching out happily for the big slice. A small curved dashed arrow from Rei's plate toward Nana shows the direction of giving.
+
+     Style constraints: the same flat colors as the reference (white, apricot #ffe0cc, pink #f7a8c4, cream #fffdf7, berry #c96a97, dark-purple ink #4b3b6b), props outlined with the same thick ink line, no gradients, no texture, no background scenery, both characters fully inside the frame with some margin.
      ```
 
-     두 뜻을 맞대는 비교형은 "Left half: …, right half: …" 로 두 쪽을 나눠 적는다. 참조 그림을 가리키는 문구와 배경(크림 불투명 또는 투명 `background`)은 작업 10 시험으로 다듬는다.
+     단어마다 바꾸는 곳은 첫 단락의 단어·뜻과 `Scene` 단락이다. `Reference image`·`Style constraints` 단락은 그대로 쓴다.
+   - **프롬프트에 단어를 따옴표로 감싸거나 `GIVING` 처럼 대문자로 강조하지 않는다.** 이 모델은 따옴표 안 글자와 대문자를 "그대로 그려 넣을 글자"로 읽는다(`creative_get_model_guide`). 단어는 `the English adjective generous` 처럼 따옴표 없이, 강조는 `the giver` · `the receiver` 처럼 소문자로 쓴다.
+   - **색을 제한하는 줄을 프롬프트 끝(`Style constraints` 뒤)에 더한다.** 시험에서 팔레트 밖 색(노란 반짝이 · 초록 지도)과 잉크색이 아닌 분홍 화살표가 나왔기 때문이다(위 시험 프롬프트에는 이 줄이 없었다):
+
+     ```text
+     Use only these colors: white, apricot #ffe0cc, pink #f7a8c4, cream #fffdf7, berry #c96a97, dark-purple ink #4b3b6b. Arrows, sparkles and small marks in dark-purple ink (#4b3b6b) or pink (#f7a8c4) — no yellow, green or other colors.
+     ```
+
+   - **두 뜻을 맞대는 비교형(예문 둘)은 같은 틀에서 두 곳만 바꾼다.** 시험의 `return`(왼쪽 `to go back` · 오른쪽 `to give back`)은 이랬다.
+     - 첫 단락: 두 뜻을 나란히 보인다고 쓰고(`shows, side by side, the two meanings of the English verb return …` 에 이어 `on the left, to go back; on the right, to give back.`), 구도는 `Wide 2:1 composition split into a left panel and a right panel by a thin dashed vertical line in dark purple (#4b3b6b).` 로 쓴다.
+     - `Scene` 단락: 칸마다 한 뜻을 따로 적는다.
+
+     ```text
+     Left panel (to go back): a small cream house with a pink roof and a door stands at the left edge of the panel. Rei walks back toward the house, facing it, close to the door. A curved dashed arrow behind Rei points toward the house, showing Rei coming back home.
+
+     Right panel (to give back): Nana holds out a folded paper map with both paws and gives it back to Rei, who stands facing Nana with one paw open to take it. A small curved arrow goes from Nana's paws to Rei, showing the map going back to its owner.
+     ```
+
    - **실패해도 같은 생성 호출을 다시 하지 않는다.** 다시 부르면 새 생성이 시작되고 또 청구된다. 끝났는지만 `creative_get_flow_run_status` 로 다시 본다. 결과가 마음에 안 들면 사용자에게 알리고, 프롬프트를 고친 새 생성은 새 승인을 받은 뒤에 한다.
 
-5. **기다린다.** `creative_get_flow_run_status`(`flow_id`, `session_ids`)를 `poll_after_seconds` 간격으로 `all_completed` 또는 `has_failures` 가 될 때까지 부른다. 끝나면 `generation_links` 가 나온다.
+5. **기다린다.** `creative_get_flow_run_status`(`flow_id`, `session_ids`)를 `poll_after_seconds` 간격으로 `all_completed` 또는 `has_failures` 가 될 때까지 부른다(시험에서 한 장에 약 30초). 끝나면 `generation_links` 가 나오고, 내려받을 주소는 각 항목의 `download_url` 이다(`fallback_download_url` 은 대체 주소).
 
-6. **내려받아 줄인다.** 링크는 서명된 주소라 약 2시간 뒤 만료된다(설계). 바로 내려받는다. 내려받은 파일은 외부 파일이니 전용 폴더 `dl/` 에만 두고(스크립트·메타 파일과 섞지 않는다), 그것을 읽는 Python 은 격리 모드 `-I` 로 돌린다. 원본을 `Read` 로 확인한 뒤 가운데를 2:1 로 잘라 512×256 WebP 로 줄인다(Pillow 필요 — 이 PC 에는 있다).
+   - 실제 청구액은 생성을 시작한 응답의 `credit_costs` 와 상태 응답의 `price.credits` 에 나온다. 끝 알림(절차 6)의 크레딧에는 그 값을 쓴다.
+   - **`has_failures` 이면** 실패한 단어의 `picq` 요청을 지우지 않고 남기고, 끝 알림에 적는다. 같은 생성 호출을 다시 하지 않고, 다시 만드는 것은 새 승인을 받은 뒤에만 한다.
+
+6. **내려받아 줄인다.** 링크는 서명된 주소다. 시험에서는 약 48시간 뒤 만료됐지만(`Expires`) 바로 내려받는다. 내려받은 파일은 외부 파일이니 전용 폴더 `dl/` 에만 두고(스크립트·메타 파일과 섞지 않는다), 그것을 읽는 Python 은 격리 모드 `-I` 로 돌린다(Pillow 필요 — 이 PC 에는 있다). 결과는 투명 PNG 라서, 크림 바탕에 얹은 미리보기를 만들어 `Read` 로 확인한다.
 
    ```bash
-   curl -sSL -o .superpowers/pics-work/dl/generous.png "<generation_link>"
+   curl -sSL --create-dirs -o .superpowers/pics-work/dl/generous.png "<download_url>"
+   python -I -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGBA'); bg=Image.new('RGBA', im.size, '#fffdf7'); bg.alpha_composite(im); bg.convert('RGB').save(sys.argv[2])" .superpowers/pics-work/dl/generous.png .superpowers/pics-work/dl/generous_cream.png
+   ```
+
+   - `--create-dirs` 라서 `dl/` 폴더가 없어도 된다(없으면 `curl` 이 종료 23 으로 실패한다).
+   - **`generous_cream.png`(원본을 카드 바탕 크림 `#fffdf7` 에 얹은 것)로 확인한다. 검은 바탕으로 보지 않는다.** 모델이 캐릭터·소품 둘레에 반투명 흰 테두리를 넣어서, 투명 PNG 를 검은 바탕으로 보면 번져 보이고 카드 바탕(크림) 위에서는 거의 안 보인다.
+
+   확인한 뒤 원본의 가운데를 2:1 로 잘라 512×256 WebP 로 줄인다. 투명은 그대로 남는다.
+
+   ```bash
    python -I -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]); im=im.convert('RGBA' if 'A' in im.getbands() else 'RGB'); w,h=im.size; ch=min(h,w//2); cw=ch*2; l=(w-cw)//2; t=(h-ch)//2; im.crop((l,t,l+cw,t+ch)).resize((512,256),Image.LANCZOS).save(sys.argv[2],'WEBP',quality=85)" .superpowers/pics-work/dl/generous.png .superpowers/pics-work/generous.webp
    ```
 
    Git Bash 의 `convert` 는 이미지 도구가 아니라 Windows 디스크 변환 도구다. 쓰지 않는다.
 
 7. **올린다.** `Artifact` 도구로 자산 칸에 올린다(한 번에 이미지 25장까지. 작업 디렉터리 안의 파일만 한 번에 묶을 수 있다). 앱 페이지는 바뀌지 않고, 앱은 이미 `assets` 기능을 선언하고 있다.
+
+   올리기 전에 단어복습장을 `Artifact` `action: "read"` 로 한 번 읽어 둔다. 이 세션에서 읽지 않은 아티팩트라는 거절을 피하려는 것이다. 이렇게 하면 실제로 되는지는 아직 확인하지 않았다(작업 12 에서 확인한다).
+
+   ```text
+   Artifact
+     action: "read"
+     url: "https://claude.ai/artifact/Qk81CZ4n6bXq2FBFcwvkdK"
+   ```
+
+   그다음 올린다.
 
    ```text
    Artifact
@@ -312,14 +358,9 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
 
    결과가 파일마다 알려 주는 **id**(32자리 16진수)를 그림 문서의 `asset` 에 적는다. 앱은 `"/_blob/" + id` 로 연다. 결과의 `url` 이 이 모양이 아니면 멈추고 사용자에게 알린다.
 
+   **올리기가 거절되면**(이 세션에서 아티팩트를 읽지 않음, `assets` 기능 없음 등) 그 단어의 `picq` 요청을 지우지 않고 남기고 사용자에게 알린다. 끝 알림에도 적는다.
+
 8. **문서를 쓴다.** `kind: "metaphor"` 또는 `"compare"`, `asset`, `alt`, `sense`, `req`, `v`, `at` — `scene` 키는 쓰지 않는다. 5단계(저장)로 간다. 다시 그리기로 바뀐 옛 자산은 그대로 둔다(지우려면 사용자에게 묻는다).
-
-### B. 코드 정지 그림 (대안 — ElevenLabs 시험이 실패해 ②③ 을 코드로 그릴 때)
-
-- 참고 3 의 규칙에서 **움직임만 뺀다**: `<style>`·`@keyframes` 를 넣지 않는다. `kind` 는 `metaphor` 또는 `compare`. 문서에는 `asset` 대신 `scene` 을 쓴다.
-- 포즈 10개와 소품만으로 그린다. 누가 주는 쪽인지는 소품(접시·케이크·화살표)과 위치·바라보는 방향(좌우 뒤집기는 바깥 `<g transform>`)으로 보인다.
-- 비교형은 가운데를 점선으로 나눠 두 뜻을 왼쪽·오른쪽에 하나씩 둔다(왼쪽에 돌아가는 레이, 오른쪽에 지도를 돌려주는 나나).
-- 확인은 코드 그림과 같다. 움직임이 없으니 사진 5장이 모두 같은 장면이어야 한다. 앱은 `motion`·`split` 에만 ↻ 를 단다.
 
 ## 참고 5. 문서 모양
 
