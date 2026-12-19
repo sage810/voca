@@ -6,7 +6,8 @@
      play_0.7.png · play_1.4.png · play_2.1.png · end.png   움직이는 장면 (times 1 = ↻) 0.7 · 1.4 · 2.1 · 3.5초.
        그림이 뜬 때부터 실제 시간으로 잰다 — 헤드리스 가상 시간은 SVG 이미지 속 애니메이션에 적용되지 않는다.
    장면이 망가졌으면(판단 R22) 캐릭터가 빠진 그림을 조용히 그리지 않고, 까닭을 알린 뒤 사진 없이 끝낸다:
-     모르는 캐릭터 이름 · 아는 캐릭터인데 data-x/y/h 가 없거나 숫자가 아니거나 h ≤ 0 · 빈 장면 — 장면 글만 읽어 알 수 있어서 브라우저를 띄우기 전에 거른다
+     모르는 캐릭터 이름 · 아는 캐릭터인데 data-x/y/h 가 없거나 숫자가 아니거나 h ≤ 0 · 빈 장면 · SMIL 애니메이션(<animate>·<animateTransform>·<animateMotion>·<set>) — 장면 글만 읽어 알 수 있어서 브라우저를 띄우기 전에 거른다
+       (SMIL 은 앱이 멈출 수 없다: 앱은 CSS animation 의 반복 횟수·none 만 덮어써서 3번·1번·멈춤을 정한다. 움직임은 <style> 의 @keyframes 로만)
      SVG 로 읽을 수 없는 장면 — 브라우저가 알려 준다
    종료 코드: 0 = 사진을 만들었다 · 1 = 장면이 망가졌다 · 2 = 그 밖의 실패(인자·파일·브라우저).
    다른 곳에서 가져다 쓸 때: checkScene(장면 글, 출력 폴더) · validateScene(장면 글) · SceneError. 가져와도 명령줄 부분은 돌지 않는다. */
@@ -53,7 +54,12 @@ function slotsOf(scene) {
   });
 }
 
-/* 그릴 수 없는(캐릭터가 빠지는) 까닭들. 비어 있으면 그려도 된다. 모르는 이름은 한 줄에 모아서, 값이 틀린 자리는 자리마다 한 줄 */
+/* SMIL 애니메이션 태그(<animate>·<animateTransform>·<animateMotion>·<set>). 태그 이름 바로 뒤가 공백·/·> 인 것만 본다(<settings> 같은 다른 이름은 아니다).
+   앱은 CSS animation 의 반복 횟수·none 만 덮어써서 3번·1번·멈춤을 정하므로(composeScene) SMIL 은 멈출 수 없다 */
+const SMIL = /<(?:animate(?:Transform|Motion)?|set)(?=[\s/>])/;
+const SMIL_PROBLEM = '움직임은 CSS @keyframes 만 써요 — SMIL(<animate>·<set>)은 앱이 반복 횟수를 정할 수 없어요';
+
+/* 그릴 수 없는(캐릭터가 빠지거나 앱이 멈출 수 없는) 까닭들. 비어 있으면 그려도 된다. 모르는 이름은 한 줄에 모아서, 값이 틀린 자리는 자리마다 한 줄, SMIL 은 한 줄 */
 export function validateScene(scene) {
   const text = typeof scene === 'string' ? scene : '';
   if (!text.trim()) return ['장면이 비어 있어요 — 그릴 것이 없어요'];
@@ -72,6 +78,7 @@ export function validateScene(scene) {
     }
     if (issues.length) problems.push(`${s.char} 자리(${i + 1}번째): ${issues.join(', ')} — 이대로면 캐릭터가 빠진 그림이 돼요`);
   });
+  if (SMIL.test(text)) problems.push(SMIL_PROBLEM);
   return problems;
 }
 

@@ -91,6 +91,28 @@ test('validateScene — 빈 장면은 거절', async () => {
   assert.equal(validateScene('').length, 1); assert.equal(validateScene(' \n\t').length, 1);
 });
 
+// ── 최종 검토 F6: SMIL 애니메이션은 앱이 멈출 수 없다 — 앱은 CSS animation 반복 횟수·none 으로만 3번/1번/멈춤을 정한다 ──
+test('SMIL 애니메이션(<animate>·<animateTransform>·<animateMotion>·<set>)은 거절: 종료 코드 1, 사진도 폴더도 만들지 않는다', async () => withTmp(async dir => {
+  const { validateScene } = await load();
+  const MSG = '움직임은 CSS @keyframes 만 써요 — SMIL(<animate>·<set>)은 앱이 반복 횟수를 정할 수 없어요';
+  const smil = [
+    '<animate attributeName="opacity" from="0" to="1" dur="1s" repeatCount="indefinite"/>',
+    '<animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="2s"/>',
+    '<animateMotion path="M0,0 L50,0" dur="2s"></animateMotion>',
+    '<set attributeName="fill" to="#fbe6a2" begin="1s"/>'
+  ];
+  for (const tag of smil) assert.deepEqual(validateScene(`<g ${REI}></g><rect x="9" y="9" width="9" height="9">${tag}</rect>`), [MSG], tag);   // 캐릭터가 멀쩡해도 SMIL 하나로 거절한다
+  assert.deepEqual(validateScene(`<style>@keyframes hop{50%{transform:translateY(-9px)}}.m{animation:hop 2s both}</style><g class="m" ${REI}></g>`), []);   // CSS @keyframes 는 그대로 된다
+  const problems = validateScene(`<g data-char="nobody" data-x="1" data-y="1" data-h="1"></g>${smil[0]}`);                                       // 다른 문제와 섞이면 둘 다 알린다
+  assert.equal(problems.length, 2); assert.match(problems[0], /모르는 캐릭터 이름: nobody/); assert.equal(problems[1], MSG);
+  const scene = path.join(dir, 'smil.scene.svg'), out = path.join(dir, 'out');
+  fs.writeFileSync(scene, `<g ${REI}></g><rect x="9" y="9" width="9" height="9">${smil[3]}</rect>`);
+  const r = run(scene, out);                                                                                                                       // 명령줄도 장면 글만 읽고 브라우저를 띄우기 전에 거른다
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.ok(r.stderr.includes(MSG), r.stderr);
+  assert.equal(fs.existsSync(out), false);
+}));
+
 test('validateScene — 모르는 이름: 한 번에 모두(겹치는 이름은 한 번만), 쓸 수 있는 포즈 10개와 함께', async () => {
   const { validateScene } = await load();
   const bad = (name, n) => `<g data-char="${name}" data-x="${n}" data-y="1" data-h="1"></g>`;
