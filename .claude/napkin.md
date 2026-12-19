@@ -23,6 +23,10 @@
    Do instead: `예문고르기.html` 만 고친다. 사본도 바꿀지는 사용자에게 묻는다.
 8. **[2026-12-17] Playwright MCP 가 "Browser is already in use"(다른 세션이 잡고 있음)**
    Do instead: npx 캐시의 playwright(`~/AppData/Local/npm-cache/_npx/*/node_modules/playwright`)를 절대 경로로 require 하고 `chromium.launch({channel: 'msedge'})` 로 스크립트를 돌린다(캐시된 chromium 판이 안 맞아 Edge 를 씀).
+9. **[2026-12-19] 이 PC 에는 Playwright 가 없어 위 5·8번 방식으로는 브라우저 확인을 못 함**
+   Do instead: 의존성 없는 `단어복습장_소스/pics/cdp.mjs`(헤드리스 Edge — `serve`·`openPage({initScripts})`: 클릭·키·스크린샷·콘솔 오류)로 확인한다. 가짜 `window.claude` 를 `initScripts` 로 넣는 예: `pics/test/app_pics.e2e.mjs`·`picker_pics.e2e.mjs`(사진 폴더를 인자로 주면 휴대폰·PC 사진을 남김).
+10. **[2026-12-19] 움직이는 그림(SVG `<img>` 속 CSS 애니메이션)을 헤드리스 가상 시간으로 찍으면 멈춘 채로 나옴 — 가상 시간은 SVG 이미지 안 애니메이션에 적용되지 않음**
+   Do instead: 실제 시간으로 기다렸다가 찍는다(`단어복습장_소스/pics/check_scene.mjs` — 그림이 뜬 때부터 0.7·1.4·2.1·3.5초에 사진).
 
 ## Shell & Command Reliability
 1. **[2026-12-13] HTML 이 커서(예문고르기 110KB, 단어복습장 2MB) 통째로 읽으면 느리고, Grep 결과도 긴 줄은 생략됨**
