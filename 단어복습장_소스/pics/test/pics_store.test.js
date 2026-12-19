@@ -109,6 +109,16 @@ test('queueMissing 은 그림이 있거나 이미 요청된 단어를 건너뛰�
   assert.deepEqual(db.docs['picq/c'], {word: 'c', senses: [], example: '', translation: '', reason: 'fill', at: '2026-12-17T00:00:00.000Z'});    // 같은 키는 처음 것으로 한 번
   assert.equal(await s.queueMissing([{word: 'c'}], 'new'), 0);                                                                          // 방금 넣은 것도 다시 넣지 않는다
 });
+// ── 최종 검토 F1: 기억해 둔 "그림 없음"은 낡을 수 있다 — 같은 탭에서 그 사이 Claude 가 그리고 picq 를 지웠다 ──
+test('queueMissing 은 기억해 둔 "그림 없음"을 믿지 않고 새로 읽는다 — 그 사이 그려진 단어에 요청을 다시 쓰지 않는다', async () => {
+  const {db, s} = setup();
+  assert.equal(await s.get('return'), null);                                                               // 처음 저장할 때 "그림 없음"을 기억한다(탭은 그대로 열려 있다)
+  db.docs['pics/return'] = {word: 'return', kind: 'motion'};                                                // 그 뒤 Claude 가 그림을 쓰고 요청(picq)을 지웠다
+  assert.equal(await s.queueMissing([W], 'new'), 0);                                                        // 같은 날 다시 저장해도 기억을 믿고 요청을 다시 쓰지 않는다
+  assert.ok(!('picq/return' in db.docs));
+  db.reads = 0;
+  assert.equal((await s.get('return')).kind, 'motion'); assert.equal(db.reads, 0);                          // 새로 읽은 그림은 기억에 남아, 뒤의 get 도 맞는 값을 본다
+});
 test('queueMissing 은 문서를 하나씩 차례로 쓴다', async () => {
   const {db, s} = setup();
   assert.equal(await s.queueMissing(['a', 'b', 'c', 'd'].map(word => ({word})), 'new'), 4);
@@ -140,12 +150,14 @@ test('recent 는 at 최신 순 n 개, key 를 붙인다', async () => {
   db.docs['picq/p9'] = {word: 'p9', at: '2027-01-01T00:00:00Z'};
   assert.deepEqual((await s.recent(2)).map(p => p.key), ['p2', 'p3']);
   assert.deepEqual(await s.recent(10), [{key: 'p2', word: 'p2', at: '2026-12-03T00:00:00Z'}, {key: 'p3', word: 'p3', at: '2026-12-02T00:00:00Z'}, {key: 'p1', word: 'p1', at: '2026-12-01T00:00:00Z'}]);
+  assert.deepEqual(await makePicStore(fakeDb()).recent(5), []);                                            // 그린 그림이 하나도 없으면 [] — 읽기 실패(null)와 다르다
 });
 
 // ── 판단 R9: db 오류에도 던지지 않는다 — 카드·예문 고르기가 그림 때문에 멈추면 안 되므로 ──
+// (최종 검토 F5 · 판단 R26: recent 만 오류일 때 [] 가 아니라 null — 빈 목록은 "아직 그린 그림이 없어요"로 보여서 읽기 실패와 구별한다. db 가 없을 때는 그대로 [])
 async function expectNeutral(s) {
   assert.equal(await s.get('x'), null); assert.equal(await s.requestOf('x'), null); assert.equal(await s.request({word: 'x'}, 'redraw', 'm'), false);
-  assert.equal(await s.queueMissing([{word: 'x'}, {word: 'y'}], 'fill'), 0); assert.deepEqual(await s.recent(5), []);
+  assert.equal(await s.queueMissing([{word: 'x'}, {word: 'y'}], 'fill'), 0); assert.equal(await s.recent(5), null);
 }
 test('db 오류에는 던지지 않고 중립 값을 돌려주며 console.warn 으로 남긴다 — 오류 결과는 기억하지 않는다', async () => {
   const {db, s} = setup();

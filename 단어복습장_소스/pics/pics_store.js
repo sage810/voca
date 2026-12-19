@@ -1,7 +1,8 @@
 /* ============ 뜻 그림 · 그림·요청 db 저장소 (화면과 무관) ============
    pics/<단어키> = 그려 둔 그림, picq/<단어키> = 그려 달라는 요청. 문서 하나가 단어 하나다(같은 단어는 단어장이 달라도 하나).
    db 가 없거나(이 기기 저장) 오류가 나도 던지지 않는다 — 카드·예문 고르기가 그림 때문에 멈추면 안 되므로,
-   못 읽으면 null · 못 쓰면 false · 못 훑으면 [] 를 돌려주고 console.warn 으로 남긴다. 오류 결과는 기억(캐시)하지 않는다.
+   못 읽으면 null · 못 쓰면 false 를 돌려주고 console.warn 으로 남긴다. 오류 결과는 기억(캐시)하지 않는다.
+   최근 그림을 훑는 recent 도 오류면 null 이다 — 빈 목록 [] 은 "그린 그림이 없다"는 뜻이라 읽기 실패와 구별해야 한다(db 가 없을 때만 []).
    브라우저에서는 pics_core.js·pics_view.js 와 한 묶음(같은 스코프)이고, node 에서는 파일마다 require 한다.
    - 가져오는 이름은 node 에서만 var 로 선언한다 (묶음에서는 pics_core.js 의 function 선언과 겹치지 않게).
    - 이 파일에는 `})();` 만 있는 줄을 두지 않는다 (묶음 끝을 찾는 표시와 겹치지 않게). */
@@ -45,7 +46,9 @@ function makePicStore(db, opts) {
       catch (e) { warn('그림 요청을 쓰지 못했어요', e); return false; }
     },
     /* 그림도 요청도 없는 단어만 요청으로 넣고, 넣은 개수를 돌려준다. 같은 키는 한 번만, 문서는 하나씩 차례로 쓴다.
-       요청이 이미 있으면 건너뛴다 — 다시 그리기 메모를 덮어쓰지 않게. db 오류가 나면 거기서 멈추고 그때까지 쓴 개수를 돌려준다 */
+       그림은 세션 기억을 믿지 않고 단어마다 새로 읽는다 — 기억해 둔 "그림 없음"은 낡았을 수 있다(탭을 열어 둔 사이 Claude 가 그리고 요청을 지웠다).
+       새로 읽은 값은 기억에 남아 뒤의 get 도 맞는 값을 본다. 요청이 이미 있으면 건너뛴다 — 다시 그리기 메모를 덮어쓰지 않게.
+       db 오류가 나면 거기서 멈추고 그때까지 쓴 개수를 돌려준다 */
     async queueMissing(words, reason) {
       const seen = new Set(); let n = 0;
       for (const w of words || []) {
@@ -53,6 +56,7 @@ function makePicStore(db, opts) {
         if (!key || seen.has(key)) continue;
         seen.add(key);
         try {
+          cache.delete(key);                                      // 기억을 버리고 db 에서 새로 읽는다
           if (await picAt(key) || await reqAt(key)) continue;
           await docAt('picq', key).set(requestEntry(w, reason, '', now()));
           n++;
@@ -60,11 +64,11 @@ function makePicStore(db, opts) {
       }
       return n;
     },
-    /* 최근 그린 그림 n 개(at 최신 순). 줄마다 key = 문서 id */
+    /* 최근 그린 그림 n 개(at 최신 순). 줄마다 key = 문서 id. 읽지 못하면(db 오류) null — 그린 그림이 없다는 [] 과 구별한다. db 가 없으면 [] */
     async recent(n) {
       if (!db) return [];
       try { return (await db.collection('pics').orderBy('at', 'desc').limit(n).get()).docs.map(d => ({...d.data(), key: d.id})); }
-      catch (e) { warn('최근 그림을 읽지 못했어요', e); return []; }
+      catch (e) { warn('최근 그림을 읽지 못했어요', e); return null; }
     },
     /* 기억해 둔 그림을 잊는다 — 다음 get 이 다시 읽는다 */
     forget(word) { cache.delete(picKey(word)); }

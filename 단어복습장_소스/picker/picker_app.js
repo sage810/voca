@@ -1044,9 +1044,11 @@ async function loadPicsList(){
   picsRows = []; list.innerHTML = ""; list.setAttribute("aria-busy", "true");
   picsLoading = true; syncPicsFill();
   state.textContent = "그림을 읽는 중…";
-  let rows = [], deck = null;
+  let rows = [], deck = null, recentFailed = false;
   if (ps && which === "recent"){
-    rows = (await ps.recent(PICS_RECENT)).filter(p => typeof p.word === "string" && p.word.trim()).map(p => {
+    const got = await ps.recent(PICS_RECENT);              // null = 읽지 못함(db 오류) — 빈 목록([])은 아직 그린 그림이 없다는 뜻
+    recentFailed = got === null;
+    rows = (got || []).filter(p => typeof p.word === "string" && p.word.trim()).map(p => {
       const req = p.req && typeof p.req === "object" ? p.req : null;   // 그 그림을 그린 요청(처음 요청 그대로) — 뜻 · 다시 요청할 모양
       return {word: p.word, w: null, pic: p, req: null, h: req && req.example2 ? 96 : 128, senses: req && Array.isArray(req.senses) ? req.senses.filter(s => s && typeof s === "object") : [], sense: p.sense};
     });
@@ -1070,7 +1072,7 @@ async function loadPicsList(){
     if (r.pic) VocaPics.renderPicture(r.li.querySelector(".pic-at"), r.pic, {times: 0});   // 그릴 수 없는 문서·끝내 못 불러온 그림이면 칸만 숨고 줄(글자·버튼)은 그대로
     r.li.querySelector(".pic-redo").onclick = () => redrawPicRow(r);
   });
-  state.textContent = !ps ? "" : which === "recent" ? (rows.length ? `최근에 그린 순서로 ${rows.length}개` : "아직 그린 그림이 없어요.")
+  state.textContent = !ps ? "" : which === "recent" ? (rows.length ? `최근에 그린 순서로 ${rows.length}개` : recentFailed ? "최근 그림을 읽지 못했어요. 잠시 뒤 다시 열어 주세요." : "아직 그린 그림이 없어요.")
     : !deck ? "단어장을 찾지 못했어요." : rows.length ? `단어 ${rows.length}개 · 그린 그림 ${rows.filter(r => r.pic).length}개` : "이 단어장에는 단어가 없어요.";
   list.setAttribute("aria-busy", "false");
   picsLoading = false; syncPicsFill();
@@ -1118,7 +1120,7 @@ async function fillPics(){
     const words = deck.words || [];
     words.forEach(w => ps.forget(w && w.word));           // 판단 R12: 낡은 "그림 없음" 기억으로 이미 그림 있는 단어에 요청이 생기지 않게
     const n = await ps.queueMissing(words, "fill");
-    toast(`그림 요청 ${n}개를 넣었어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.`);
+    toast(n ? `그림 요청 ${n}개를 넣었어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.` : "새로 넣을 그림 요청이 없어요(모두 그림이 있거나 이미 요청돼 있어요).");
     const empty = token === picsToken ? picsRows.filter(r => !r.pic && !r.req) : [];
     await eachLimit(empty, async r => { r.req = await ps.requestOf(r.word); });
     if (token === picsToken) empty.forEach(setPicStatus);
