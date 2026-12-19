@@ -949,7 +949,7 @@ function picAssetUrl(pic) {
    - scene 이 있으면 composeScene 으로 SVG 글을 만들어 Blob URL <img> 로 보인다 (blob: 이미지를 막는 곳이면 data: 로 한 번만 다시). 없고 asset 이 있으면 "/_blob/<자산 id>" <img>.
    - 그릴 것이 있으면 칸을 바로 연다(box.hidden = false) — 칸 높이는 부르는 쪽이 정해 두므로, 이미지가 늦게 떠도 아래 글·버튼이 밀리지 않는다.
      그릴 것이 없거나(null·scene·asset 없음, 모르는 캐릭터가 든 장면 = composeScene 이 '') 끝내 못 불러오면(data: 로 다시 해도) box.hidden = true — 카드는 그림 없이 그대로 간다.
-   - 움직이는 그림(hasMotion)이면 오른쪽 위에 ↻ 버튼: 눌러도 카드가 넘어가지 않고(stopPropagation) 1번 다시 움직인다.
+   - 움직이는 그림(hasMotion)이면 오른쪽 위에 ↻ 버튼: 눌러도 카드가 넘어가지 않고(stopPropagation) 1번 다시 움직인다. 마우스·터치로 누른 뒤에는 포커스를 놓아(blur) Enter·Space 가 앱의 카드 넘기기를 하게 한다.
    그렸으면 {replay()}, 그릴 것이 없으면 null. */
 function renderPicture(box, pic, opts) {
   picStyle();
@@ -993,7 +993,7 @@ function renderPicture(box, pic, opts) {
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'pic-replay'; btn.setAttribute('aria-label', '그림 다시 보기');
     btn.innerHTML = '<span class="pic-replay-face">' + PIC_ICON_REPLAY + '</span>';
-    btn.addEventListener('click', e => { e.stopPropagation(); draw(1); });
+    btn.addEventListener('click', e => { e.stopPropagation(); draw(1); if (e.detail) btn.blur(); });   // 마우스·터치로 눌렀으면(detail ≥ 1) 포커스를 놓는다 — 아니면 그 뒤 Enter·Space 가 ↻ 로 가서 카드가 안 넘어간다. 키보드로 눌렀으면(detail 0) 그대로
     btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });   // 키보드로 눌러도 앱의 Enter·Space = 카드 넘기기로 새지 않게
     box.appendChild(btn);
   }
