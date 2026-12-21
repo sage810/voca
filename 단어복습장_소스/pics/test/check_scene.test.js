@@ -82,7 +82,7 @@ test('CLI — 인자가 모자라면 사용법을 알리고 종료 코드 2', ()
 test('validateScene — 그릴 수 있는 장면은 문제 없음(픽스처 · 소품만 · 따옴표·속성 순서가 다른 자리)', async () => {
   const { validateScene } = await load();
   assert.deepEqual(validateScene(fs.readFileSync(FIXTURE, 'utf8')), []);
-  assert.deepEqual(validateScene('<line x1="0" x2="9"/>'), []);
+  assert.deepEqual(validateScene('<line x1="0" x2="9"/><g data-char="rei" data-x="100" data-y="185" data-h="55"></g>'), []);
   assert.deepEqual(validateScene(`<g ${REI}/><g class="m" data-h='100' data-y='185' data-x='50' data-char='nana_wave' transform="scale(-1 1)"> </g>`), []);
 });
 

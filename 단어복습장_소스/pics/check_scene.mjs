@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { openPage, serve } from './cdp.mjs';
 
 const require = createRequire(import.meta.url);
-const { composeScene } = require('./pics_core.js');
+const { composeScene, sceneProblems } = require('./pics_core.js');
 const CHARS = require('./chars.json');
 
 const SIZE = {width: 800, height: 400};
@@ -42,45 +42,8 @@ export class SceneError extends Error {
 
 /* ---------- 장면 검사 (브라우저 없이) ---------- */
 
-/* 캐릭터 자리 <g data-char data-x data-y data-h …></g> 를 composeScene(pics_core.js 의 PIC_SLOT)이 읽는 식 그대로 읽는다.
-   값은 글자 그대로이고 읽지 못했으면(없거나 따옴표가 없음) undefined. 식이 어긋나지 않는지는 check_scene.test.js 가 composeScene 과 맞춰 본다 */
-const SLOT = /<g(\s[^<>]*?\bdata-char\s*=[^<>]*?)(?:\/>|>\s*<\/g>)/g;
-const ATTR = /\s+data-(char|x|y|h)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-function slotsOf(scene) {
-  return Array.from(scene.matchAll(SLOT), m => {
-    const slot = {};
-    for (const a of m[1].matchAll(ATTR)) slot[a[1]] = a[2] !== undefined ? a[2] : a[3];
-    return slot;
-  });
-}
-
-/* SMIL 애니메이션 태그(<animate>·<animateTransform>·<animateMotion>·<set>). 태그 이름 바로 뒤가 공백·/·> 인 것만 본다(<settings> 같은 다른 이름은 아니다).
-   앱은 CSS animation 의 반복 횟수·none 만 덮어써서 3번·1번·멈춤을 정하므로(composeScene) SMIL 은 멈출 수 없다 */
-const SMIL = /<(?:animate(?:Transform|Motion)?|set)(?=[\s/>])/;
-const SMIL_PROBLEM = '움직임은 CSS @keyframes 만 써요 — SMIL(<animate>·<set>)은 앱이 반복 횟수를 정할 수 없어요';
-
-/* 그릴 수 없는(캐릭터가 빠지거나 앱이 멈출 수 없는) 까닭들. 비어 있으면 그려도 된다. 모르는 이름은 한 줄에 모아서, 값이 틀린 자리는 자리마다 한 줄, SMIL 은 한 줄 */
-export function validateScene(scene) {
-  const text = typeof scene === 'string' ? scene : '';
-  if (!text.trim()) return ['장면이 비어 있어요 — 그릴 것이 없어요'];
-  const slots = slotsOf(text), problems = [];
-  const names = new Set();
-  slots.forEach((s, i) => { if (!Object.hasOwn(CHARS, s.char)) names.add(s.char || `(${i + 1}번째 자리: data-char 값을 읽지 못함 — "rei" 처럼 따옴표로 감싸야 해요)`); });
-  if (names.size) problems.push(`모르는 캐릭터 이름: ${Array.from(names).join(', ')} (쓸 수 있는 포즈: ${Object.keys(CHARS).join(', ')})`);
-  slots.forEach((s, i) => {
-    if (!Object.hasOwn(CHARS, s.char)) return;
-    const issues = [];
-    for (const k of ['x', 'y', 'h']) {
-      const v = s[k], n = Number(v);
-      if (v === undefined) issues.push(`data-${k} 가 없거나 따옴표로 감싸지 않았어요`);
-      else if (!Number.isFinite(n)) issues.push(`data-${k}="${v}" 는 숫자가 아니에요`);
-      else if (k === 'h' && n <= 0) issues.push(`data-h="${v}" 는 0 보다 커야 해요`);
-    }
-    if (issues.length) problems.push(`${s.char} 자리(${i + 1}번째): ${issues.join(', ')} — 이대로면 캐릭터가 빠진 그림이 돼요`);
-  });
-  if (SMIL.test(text)) problems.push(SMIL_PROBLEM);
-  return problems;
-}
+/* 규칙은 앱과 같이 쓰는 pics_core.js 의 sceneProblems 에 있다. 비어 있으면 그려도 된다 */
+export function validateScene(scene) { return sceneProblems(CHARS, scene); }
 
 /* ---------- 사진 찍기 ---------- */
 

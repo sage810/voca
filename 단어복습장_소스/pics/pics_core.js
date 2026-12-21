@@ -126,4 +126,59 @@ function composeScene(chars, scene, times) {
     `${body}\n<style>${repeat}</style>\n</svg>`;
 }
 
-if (typeof module !== 'undefined') module.exports = {PIC_THEME, toneColor, picKey, pictureHeight, exampleOf, requestEntry, statusOf, placeChar, composeScene, hasMotion};
+/* ---------- 장면 검사 (앱과 세션 도구 check_scene.mjs 가 같이 쓴다) ---------- */
+
+/* 캐릭터 자리 <g data-char data-x data-y data-h …></g> 를 composeScene(PIC_SLOT)이 읽는 식 그대로 읽는다.
+   값은 글자 그대로이고 읽지 못했으면(없거나 따옴표가 없음) undefined. 식이 어긋나지 않는지는 check_scene.test.js 가 composeScene 과 맞춰 본다 */
+const PIC_ATTR = /\s+data-(char|x|y|h)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+function picSlotsOf(scene) {
+  return Array.from(scene.matchAll(PIC_SLOT), m => {
+    const slot = {};
+    for (const a of m[1].matchAll(PIC_ATTR)) slot[a[1]] = a[2] !== undefined ? a[2] : a[3];
+    return slot;
+  });
+}
+
+/* SMIL 애니메이션 태그(<animate>·<animateTransform>·<animateMotion>·<set>). 태그 이름 바로 뒤가 공백·/·> 인 것만 본다(<settings> 같은 다른 이름은 아니다).
+   앱은 CSS animation 의 반복 횟수·none 만 덮어써서 3번·1번·멈춤을 정하므로(composeScene) SMIL 은 멈출 수 없다 */
+const PIC_SMIL = /<(?:animate(?:Transform|Motion)?|set)(?=[\s/>])/;
+const PIC_SMIL_PROBLEM = '움직임은 CSS @keyframes 만 써요 — SMIL(<animate>·<set>)은 앱이 반복 횟수를 정할 수 없어요';
+/* 앱 화면에 그대로 끼워 넣기엔 위험한 것: <script> · on… 속성 · <foreignObject> · 바깥 주소(href="http…") */
+const PIC_UNSAFE = /<script|<foreignObject|\son[a-z]+\s*=|href\s*=\s*["']?\s*https?:/i;
+const PIC_SCENE_MAX = 20000;
+
+/* 그릴 수 없는 까닭들(캐릭터가 빠지거나, 앱이 멈출 수 없거나, 화면에 끼우기 위험하거나, 너무 긴 장면). 비어 있으면 그려도 된다.
+   모르는 이름은 한 줄에 모아서, 값이 틀린 자리는 자리마다 한 줄, SMIL 은 한 줄.
+   parse(글) → boolean 을 주면 SVG 문법도 본다(브라우저에서는 DOMParser). 안 주면 보지 않는다. 장면은 뿌리가 여럿일 수 있어 <svg> 로 감싸서 넘긴다 */
+function sceneProblems(chars, scene, {parse} = {}) {
+  const text = typeof scene === 'string' ? scene : '';
+  if (!text.trim()) return ['장면이 비어 있어요 — 그릴 것이 없어요'];
+  const slots = picSlotsOf(text), problems = [];
+  if (!slots.length) problems.push('캐릭터 자리가 없어요 — 레이나 나나를 <g data-char="rei" …></g> 로 넣어야 해요');
+  const names = new Set();
+  const known = name => !!chars && Object.prototype.hasOwnProperty.call(chars, name);
+  slots.forEach((s, i) => { if (!known(s.char)) names.add(s.char || `(${i + 1}번째 자리: data-char 값을 읽지 못함 — "rei" 처럼 따옴표로 감싸야 해요)`); });
+  if (names.size) problems.push(`모르는 캐릭터 이름: ${Array.from(names).join(', ')} (쓸 수 있는 포즈: ${Object.keys(chars || {}).join(', ')})`);
+  slots.forEach((s, i) => {
+    if (!known(s.char)) return;
+    const issues = [];
+    for (const k of ['x', 'y', 'h']) {
+      const v = s[k], n = Number(v);
+      if (v === undefined) issues.push(`data-${k} 가 없거나 따옴표로 감싸지 않았어요`);
+      else if (!Number.isFinite(n)) issues.push(`data-${k}="${v}" 는 숫자가 아니에요`);
+      else if (k === 'h' && n <= 0) issues.push(`data-h="${v}" 는 0 보다 커야 해요`);
+    }
+    if (issues.length) problems.push(`${s.char} 자리(${i + 1}번째): ${issues.join(', ')} — 이대로면 캐릭터가 빠진 그림이 돼요`);
+  });
+  if (PIC_SMIL.test(text)) problems.push(PIC_SMIL_PROBLEM);
+  if (PIC_UNSAFE.test(text)) problems.push('장면에 쓸 수 없는 것이 있어요: <script>·on… 속성·<foreignObject>·바깥 주소');
+  if (text.length > PIC_SCENE_MAX) problems.push('장면이 너무 길어요(20,000자까지)');
+  if (typeof parse === 'function') {
+    let ok = false;
+    try { ok = !!parse('<svg xmlns="http://www.w3.org/2000/svg">' + text + '</svg>'); } catch (e) { ok = false; }
+    if (!ok) problems.push('SVG 로 읽지 못했어요 — 태그를 다 닫고 글자 속 & 는 &amp;, < 는 &lt; 로 써야 해요');
+  }
+  return problems;
+}
+
+if (typeof module !== 'undefined') module.exports = {PIC_THEME, toneColor, picKey, pictureHeight, exampleOf, requestEntry, statusOf, placeChar, composeScene, hasMotion, sceneProblems};

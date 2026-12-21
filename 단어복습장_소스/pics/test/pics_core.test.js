@@ -1,7 +1,10 @@
 // 뜻 그림: 그리는 순수 함수 (단어키 · 요청 · 상태 · 장면 조합)
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { picKey, toneColor, pictureHeight, exampleOf, requestEntry, statusOf, placeChar, composeScene, hasMotion } = require('../pics_core.js');
+const { picKey, toneColor, pictureHeight, exampleOf, requestEntry, statusOf, placeChar, composeScene, hasMotion, sceneProblems } = require('../pics_core.js');
+const fs = require('node:fs');
+const path = require('node:path');
+const CHARS = require('../chars.json');
 
 test('picKey', () => {
   assert.equal(picKey('return to'), 'return_to');
@@ -104,4 +107,43 @@ test('composeScene — 자리 표시는 다른 속성을 남기고, 망가진 �
   assert.match(composeScene(chars, '<line x1="0" x2="9"/>', 3), /<line x1="0" x2="9"\/>/);                                    // 캐릭터 자리가 없는 장면(소품만)은 그대로
   assert.doesNotMatch(composeScene(chars, '', 0), /iteration-count/);
   assert.equal(hasMotion(null), false); assert.equal(statusOf(undefined, undefined), '그림 없음');
+});
+
+// ── sceneProblems: 앱과 세션 도구(check_scene.mjs)가 같이 쓰는 장면 검사 ──
+const SLOT_REI = '<g data-char="rei" data-x="100" data-y="185" data-h="55"></g>';
+test('sceneProblems — 예시 장면은 문제 없음, 빈 장면·모르는 이름·자리 값·SMIL 은 옛 글자 그대로', () => {
+  assert.deepEqual(sceneProblems(CHARS, fs.readFileSync(path.join(__dirname, '..', 'scenes', 'return.scene.svg'), 'utf8')), []);
+  assert.deepEqual(sceneProblems(CHARS, ''), ['장면이 비어 있어요 — 그릴 것이 없어요']);
+  assert.deepEqual(sceneProblems(CHARS, undefined), ['장면이 비어 있어요 — 그릴 것이 없어요']);
+  assert.match(sceneProblems(CHARS, '<g data-char="nobody" data-x="1" data-y="1" data-h="1"></g>')[0], /^모르는 캐릭터 이름: nobody \(쓸 수 있는 포즈: rei, /);
+  assert.match(sceneProblems(CHARS, '<g data-char="rei" data-y="1" data-h="1"></g>')[0], /^rei 자리\(1번째\): data-x /);
+  assert.deepEqual(sceneProblems(CHARS, SLOT_REI + '<set attributeName="fill" to="red"/>'), ['움직임은 CSS @keyframes 만 써요 — SMIL(<animate>·<set>)은 앱이 반복 횟수를 정할 수 없어요']);
+});
+test('sceneProblems — 캐릭터 자리가 없으면 알린다', () => {
+  const MSG = '캐릭터 자리가 없어요 — 레이나 나나를 <g data-char="rei" …></g> 로 넣어야 해요';
+  assert.ok(sceneProblems(CHARS, '<rect/>').includes(MSG));
+  assert.ok(!sceneProblems(CHARS, SLOT_REI + '<rect/>').includes(MSG));
+  assert.ok(!sceneProblems(CHARS, '').includes(MSG));                       // 빈 장면은 빈 장면 한 줄만
+});
+test('sceneProblems — 쓸 수 없는 것(script · on… 속성 · foreignObject · 바깥 주소)', () => {
+  const MSG = '장면에 쓸 수 없는 것이 있어요: <script>·on… 속성·<foreignObject>·바깥 주소';
+  for (const bad of ['<script>alert(1)</script>', '<rect onload="x()"/>', '<foreignObject><p/></foreignObject>', '<image href="http://a.b/c.png"/>', '<image xlink:href="https://a.b/c.png"/>', '<SCRIPT>1</SCRIPT>']) {
+    const p = sceneProblems(CHARS, SLOT_REI + bad);
+    assert.equal(p.filter(x => x === MSG).length, 1, bad);
+  }
+  assert.ok(!sceneProblems(CHARS, SLOT_REI + '<a href="#x"/><text>once=1 one</text>').includes(MSG));
+});
+test('sceneProblems — 20,000자까지', () => {
+  const MSG = '장면이 너무 길어요(20,000자까지)';
+  const pad = n => SLOT_REI + '<!--' + 'a'.repeat(n - SLOT_REI.length - 7) + '-->';
+  assert.equal(pad(20000).length, 20000); assert.ok(!sceneProblems(CHARS, pad(20000)).includes(MSG));
+  assert.equal(pad(20001).length, 20001); assert.ok(sceneProblems(CHARS, pad(20001)).includes(MSG));
+});
+test('sceneProblems — parse 를 주면 SVG 문법도 본다(안 주면 보지 않는다)', () => {
+  const MSG = 'SVG 로 읽지 못했어요 — 태그를 다 닫고 글자 속 & 는 &amp;, < 는 &lt; 로 써야 해요';
+  assert.ok(sceneProblems(CHARS, SLOT_REI, {parse: () => false}).includes(MSG));
+  assert.ok(!sceneProblems(CHARS, SLOT_REI, {parse: () => true}).includes(MSG));
+  assert.ok(!sceneProblems(CHARS, SLOT_REI + '<g>').includes(MSG));         // parse 없이는 보지 않는다
+  assert.ok(sceneProblems(CHARS, SLOT_REI, {parse: () => { throw new Error('x'); }}).includes(MSG));   // parse 가 던져도 던지지 않는다
+  assert.deepEqual(sceneProblems(CHARS, '', {parse: () => false}), ['장면이 비어 있어요 — 그릴 것이 없어요']);
 });
