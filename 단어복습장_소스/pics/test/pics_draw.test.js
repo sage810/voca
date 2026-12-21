@@ -328,6 +328,22 @@ test('drawPictures — 한 단어 호출의 refused 는 fail.code refused, 여�
   assert.ok(!many.db.docs['picq/alpha'].fail && !many.db.docs['picq/beta'].fail);
 });
 
+test('drawPictures — 한 단어 호출의 invalid_json·empty_completion(답이 잘리거나 비어 있음)도 그 단어의 fail 로 남고, 5단어면 기록하지 않는다', async () => {
+  for (const code of ['invalid_json', 'empty_completion']) {
+    const one = setup();
+    const out = await run({sample: fakeSample(codeErr(code)), store: one.store, mode: 'one', words: [req('alpha')]});
+    assert.equal(out.error, code);
+    assert.deepEqual(out.failed, [{word: 'alpha', code, reason: '답이 잘리거나 비어 있었어요'}]);
+    assert.equal(one.db.docs['picq/alpha'].fail.code, code);
+    assert.equal(one.db.docs['picq/alpha'].fail.reason, '답이 잘리거나 비어 있었어요');
+    const many = setup(), names = ['a1', 'a2', 'a3', 'a4', 'a5'];
+    const bad = await run({sample: fakeSample(codeErr(code)), store: many.store, words: names.map(n => req(n))});
+    assert.equal(bad.error, code);
+    assert.deepEqual(bad.failed, []);
+    for (const n of names) assert.ok(!many.db.docs['picq/' + n].fail, code + ' ' + n);
+  }
+});
+
 test('drawPictures — fill·new 에 6단어를 주면 5단어만 쓴다', async () => {
   for (const mode of ['fill', 'new']) {
     const {db, store} = setup();

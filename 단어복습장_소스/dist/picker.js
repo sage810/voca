@@ -1893,14 +1893,37 @@ const drawableOf = items => {
   return items.filter(x => { const k = VocaPics.picKey(x.w.word); if (seen.has(k) || x.pic || (x.req && x.req.fail)) return false; seen.add(k); return true; });
 };
 const pickBatch = items => items.slice(0, VocaPics.PIC_DRAW_BATCH);
-/* words 를 한 번에 그린다 → null(잠김·앱 안 Claude 없음) | drawPictures 결과. bulk = 'fill' | 'day' */
+/* 묶음(2장 이상)이 통째로 거절·잘림·빈 답이면 어느 단어 탓인지 모른다 → 그 단어키를 의심 목록에 넣고, 다음 누름부터는 의심 단어를 한 장씩 보낸다.
+   한 장 호출은 저장하거나 fail 을 남기므로(drawPictures) 막던 단어가 빠지고 채우기가 앞으로 간다. 채우기·DAY 가 같이 쓰는, 이 화면이 열려 있는 동안의 목록이다 */
+const PIC_BATCH_FAIL = new Set(["refused", "invalid_json", "empty_completion"]);
+const PIC_BATCH_NOTE = "한꺼번에 그리지 못했어요. 다음부터 한 장씩 그려요. 다시 눌러 주세요.";
+const picSuspects = new Set();
+/* 보낼 단어를 고른다: 후보(그림도 fail 도 없는 단어, 누른 때 새로 구함) 중 의심 단어가 있으면 그 첫 단어 하나, 없으면 앞 5개. wordOf = 후보 → 단어 */
+const pickDraw = (items, wordOf) => {
+  const sus = items.find(x => picSuspects.has(VocaPics.picKey(wordOf(x).word)));
+  return sus ? [sus] : pickBatch(items);
+};
+/* 호출 결과로 의심 목록을 고친다: 묶음 실패면 보낸 단어를 넣고, 그림이 생겼거나 fail 이 남은 단어는 뺀다 */
+function noteSuspects(words, res){
+  if (words.length >= 2 && PIC_BATCH_FAIL.has(res.error)){
+    words.forEach(w => picSuspects.add(VocaPics.picKey(w.word)));
+    res.batchFail = true;
+    return;
+  }
+  [...res.saved, ...res.exists, ...res.skipped, ...res.failed.filter(f => f.code !== "save_failed").map(f => f.word)].forEach(w => picSuspects.delete(VocaPics.picKey(w)));
+}
+/* words 를 한 번에 그린다 → null(잠김·앱 안 Claude 없음) | drawPictures 결과(묶음이 통째로 실패했으면 batchFail). bulk = 'fill' | 'day' */
 async function drawBatch(words, mode, bulk){
   const ps = picStoreOf();
   if (!ps || picDrawing || !aiReady() || !words.length) return null;
   const ctl = new AbortController();
   picDrawing = {ctl, key: null, row: null, pane: false, bulk, text: `그림 ${words.length}장 그리는 중…`};
   syncDrawUi();
-  try { return await VocaPics.drawPictures({sample, store: ps, chars: VocaPics.chars, words, mode, signal: ctl.signal}); }
+  try {
+    const res = await VocaPics.drawPictures({sample, store: ps, chars: VocaPics.chars, words, mode, signal: ctl.signal});
+    noteSuspects(words, res);
+    return res;
+  }
   finally { picDrawing = null; syncDrawUi(); }
 }
 /* 결과를 알린다 → 'busy'(아무 일 없음) | 'cancel'(조용히) | 'hide'(이 화면에서 그리기를 껐다 — 알림은 부른 쪽이) | 'error' | 'done' */
@@ -1908,7 +1931,7 @@ function batchOutcome(res){
   if (res.error === "busy") return "busy";
   if (res.error === "cancelled") return "cancel";
   if (res.error && PIC_HIDE_CODES.has(res.error)){ aiDenied = res.error; return "hide"; }
-  if (res.error && !res.failed.length){ toast(picErrorText(res.error)); return "error"; }   // 한 단어 호출의 거절은 failed 에 들어 있어 아래에서 "못 그렸어요"로 알린다
+  if (res.error && !res.failed.length){ toast(res.batchFail ? PIC_BATCH_NOTE : picErrorText(res.error)); return "error"; }   // 한 단어 호출의 거절은 failed 에 들어 있어 아래에서 "못 그렸어요"로 알린다
   const n = res.saved.length, k = res.failed.length;
   toast(n || k ? `그림 ${n}장을 그렸어요${k ? ` · ${k}장은 못 그렸어요` : ""}` : "새로 그릴 그림이 없어요.");
   return "done";
@@ -1947,7 +1970,7 @@ async function drawDay(){
   if (!d || !d.left || !d.left.length || picDrawing || dayBusy || !aiReady()) return;
   dayBusy = true; syncDrawUi();
   try {
-    const res = await drawBatch(pickBatch(d.left), "new", "day");
+    const res = await drawBatch(pickDraw(d.left, w => w), "new", "day");
     if (!res) return;
     const kind = batchOutcome(res);
     if (kind === "hide"){ toast(DAY_PICS_NOTE); }
@@ -2124,7 +2147,7 @@ async function fillPics(){
   finally { picsFilling = false; syncPicsFill(); }
 }
 async function drawFill(ps, which, token){
-  const rows = pickBatch(picsLeft());                                                  // 줄(앞 5개) — 단어장 순서
+  const rows = pickDraw(picsLeft(), r => r.w);                                         // 줄(앞 5개 · 묶음이 실패한 적 있으면 의심 단어 한 장) — 단어장 순서
   if (!rows.length) return;
   const asked = rows.filter(r => !r.req).length;                                       // 요청이 아직 없던 줄 수(엔진이 이 호출에서 새로 쓰는 요청)
   const res = await drawBatch(rows.map(r => r.w), "fill", "fill");

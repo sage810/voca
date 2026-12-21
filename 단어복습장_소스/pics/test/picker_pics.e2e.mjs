@@ -72,7 +72,8 @@ const FILL_RUN_TEXT = n => `그림 ${n}장 그리는 중…`;
 const REQ_TOAST = '그림을 다시 그려 달라고 적어 두었어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.';
 const DRAWN_TOAST = '다시 그렸어요.';
 const RATE_TOAST = '지금은 그림을 그릴 수 없어요(사용량 제한). 잠시 뒤 다시 눌러 주세요.';
-const STILL_ASK = '지금 그림은 정지 그림이에요. 코드 그림으로 바꿀까요?';
+const BATCH_TOAST = '한꺼번에 그리지 못했어요. 다음부터 한 장씩 그려요. 다시 눌러 주세요.';
+const STILL_ASK ='지금 그림은 정지 그림이에요. 코드 그림으로 바꿀까요?';
 const FAIL_RE = /^그리지 못했어요 — .+\. \[다시 그리기\]로 다시 해 보세요\.$/;
 /* 가짜 앱 안 Claude 의 답: 요청한 단어마다 그림 하나(window.__draw.omit 에 든 단어는 빼서 "그리지 않음"). 보낸 단어는 window.__draw.sent 에 남긴다.
    window.__draw.bad 면 모르는 포즈(cat_x)가 든 장면. 페이지 안에서 도는 함수라 바깥 값을 쓰지 않는다 */
@@ -755,6 +756,84 @@ await withServers(async start => {
       eq(await page.evaluate(`document.getElementById('pk-dayPics').hidden`), true, '새 작업 화면의 #pk-dayPics hidden');
       eq(await page.evaluate(DAY_BTN), '', '새 작업 화면의 [그림 그리기] 버튼 글자(없어야 해요)');
       eq(await sentWords(page), '[]', '그림 요청으로 보낸 단어');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  /* 묶음이 통째로 실패하면(거절·잘린 답·빈 답) 같은 5개에 갇히지 않는다: 다음 누름부터 한 장씩 보내 막는 단어가 fail 로 빠진다 */
+  await session('PC 1280×800 · 그림 보기(단어장 d2) · 5장 묶음이 통째로 실패', {url: URL_, width: 1280, height: 800, initScripts: [seed(FILL_DOCS), MOCK, ANSWER]}, openPicsD2, [
+    [31, '채우기가 rate_limited 로 실패 → 사용량 제한 글 · 다음 누름도 그대로 5장(한 장씩으로 바뀌지 않음) · fail 기록 없음', async page => {
+      await mock(page, {sampleError: 'rate_limited', sampleDelay: 400, samples: 0});
+      await page.click('#pk-picsFill');
+      await page.waitFor(`${FILL_RUN} === ${JSON.stringify(FILL_RUN_TEXT(5))}`, 3000, `그리는 중 글 "${FILL_RUN_TEXT(5)}"`);
+      await page.waitFor(`${TOAST} === ${JSON.stringify(RATE_TOAST)}`, 5000, `토스트 "${RATE_TOAST}"`);
+      await page.waitFor(NOTHING_RUNNING, 3000, '끝난 뒤 버튼이 다시 눌리기');
+      await page.click('#pk-picsFill');
+      await page.waitFor(`${FILL_RUN} === ${JSON.stringify(FILL_RUN_TEXT(5))}`, 3000, `다시 눌러도 "${FILL_RUN_TEXT(5)}"(한 장씩으로 바뀌면 안 돼요)`);
+      await page.waitFor(NOTHING_RUNNING, 3000, '끝난 뒤 버튼이 다시 눌리기');
+      eq(await samples(page), 2, 'sample.json 부른 횟수');
+      for (const w of ['apple', 'candle', 'garden', 'bridge', 'pillow']) { const q = await doc(page, 'picq/' + w); ok(q && !q.fail, `picq/${w}(요청은 있고 fail 은 없어야 해요): ${JSON.stringify(q)}`); }
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+    [32, '채우기가 refused 로 통째로 실패 → 첫 누름은 5장·"한꺼번에 그리지 못했어요…" · 버튼 그대로 눌림 · 다음 누름은 1장만 보내 그 단어(apple)가 fail 로 남고 줄에 실패 글 · 오류를 풀어도 첫 묶음의 나머지는 한 장씩 그려 모두 채움(apple 은 빠짐)', async page => {
+      await mock(page, {sampleError: 'refused', sampleDelay: 400, samples: 0});
+      await page.evaluate(`document.getElementById('pk-toast').textContent = ''`);
+      await page.click('#pk-picsFill');
+      await page.waitFor(`${FILL_RUN} === ${JSON.stringify(FILL_RUN_TEXT(5))}`, 3000, `첫 누름 "${FILL_RUN_TEXT(5)}"`);
+      await page.waitFor(`${TOAST} === ${JSON.stringify(BATCH_TOAST)}`, 5000, `토스트 "${BATCH_TOAST}"`);
+      await page.waitFor(NOTHING_RUNNING, 3000, '끝난 뒤 버튼이 다시 눌리기');
+      eq(await page.evaluate(FILL_BTN), JSON.stringify([FILL_LABEL(6), false]), '실패한 뒤 [단어장 그림 채우기](남은 6개 · 눌림)');
+      eq(await doc(page, 'picq/apple') && (await doc(page, 'picq/apple')).fail, undefined, 'picq/apple.fail(묶음 실패는 단어 탓으로 적지 않아요)');
+      await page.click('#pk-picsFill');
+      await page.waitFor(`${FILL_RUN} === ${JSON.stringify(FILL_RUN_TEXT(1))}`, 3000, `다음 누름 "${FILL_RUN_TEXT(1)}"(한 장씩)`);
+      await page.waitFor(`${TOAST} === ${JSON.stringify(FILL_DONE(0, 1))}`, 5000, `토스트 "${FILL_DONE(0, 1)}"`);
+      await page.waitFor(NOTHING_RUNNING, 3000, '끝난 뒤 버튼이 다시 눌리기');
+      eq(await samples(page), 2, 'sample.json 부른 횟수');
+      eq((await doc(page, 'picq/apple')).fail.code, 'refused', 'picq/apple.fail.code');
+      ok(FAIL_RE.test(await page.evaluate(rowFail('apple'))), `apple 줄 실패 글 모양: ${JSON.stringify(await page.evaluate(rowFail('apple')))}`);
+      eq(await doc(page, 'pics/apple'), null, 'pics/apple(그리지 못했어요)');
+      eq(await page.evaluate(FILL_BTN), JSON.stringify([FILL_LABEL(5), false]), '한 장 실패 뒤 [단어장 그림 채우기](apple 이 빠져 남은 5개)');
+      /* 오류를 풀어도 첫 묶음의 나머지 4개는 아직 의심이라 한 장씩 보낸다 — 마지막 ladder 는 의심이 아니라 남은 것을 그대로(1개) */
+      await mock(page, {sampleError: null, sampleDelay: 0, samples: 0});
+      for (const w of ['candle', 'garden', 'bridge', 'pillow', 'ladder']) {
+        await page.evaluate(`window.__draw.sent = []; document.getElementById('pk-toast').textContent = ''`);
+        await page.click('#pk-picsFill');
+        await page.waitFor(`${TOAST} === ${JSON.stringify(FILL_DONE(1))}`, 5000, `${w} 한 장 토스트 "${FILL_DONE(1)}"`);
+        eq(await sentWords(page), JSON.stringify([w]), `보낸 단어(의심 단어 한 장씩, 막던 apple 은 빼고)`);
+        await page.waitFor(NOTHING_RUNNING, 3000, '끝난 뒤 버튼이 다시 눌리기');
+      }
+      await page.waitFor(`${FILL_BTN} === ${JSON.stringify(JSON.stringify([FILL_LABEL(0), true]))}`, 3000, '남은 0개 · 버튼 꺼짐');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  await session('PC 1280×800 · DAY 저장 뒤 · 5장 묶음이 통째로 실패(잘린 답)', {url: URL_, width: 1280, height: 800, initScripts: [seed(), MOCK, ANSWER]}, openWork7, [
+    [33, '[그림 그리기]가 invalid_json 으로 통째로 실패 → 첫 누름은 5장·"한꺼번에 그리지 못했어요…" · 버튼 그대로 · 다음 누름은 1장(return)만 보내 fail 로 남고 버튼이 6개 · 오류를 풀어도 첫 묶음의 나머지는 한 장씩 그리고 남은 둘은 묶음으로 그려 모두 채움(return 은 빠짐)', async page => {
+      await finishDay7(page);
+      await page.waitFor(`${DAY_BTN} === ${JSON.stringify('그림 없는 단어 7개 — 그림 그리기')}`, 5000, 'DAY 저장 뒤 [그림 그리기] 버튼');
+      await mock(page, {sampleError: 'invalid_json', sampleDelay: 400, samples: 0});
+      await page.evaluate(`document.getElementById('pk-toast').textContent = ''`);
+      await page.click('#pk-dayPicsGo');
+      await page.waitFor(`${DAY_RUN} === ${JSON.stringify(FILL_RUN_TEXT(5))}`, 3000, `첫 누름 "${FILL_RUN_TEXT(5)}"`);
+      await page.waitFor(`${TOAST} === ${JSON.stringify(BATCH_TOAST)}`, 5000, `토스트 "${BATCH_TOAST}"`);
+      await page.waitFor(`${DAY_BTN} === ${JSON.stringify('그림 없는 단어 7개 — 그림 그리기')} && !${DAY_LOCK}`, 3000, '실패한 뒤에도 7개 · 눌림');
+      await page.click('#pk-dayPicsGo');
+      await page.waitFor(`${DAY_RUN} === ${JSON.stringify(FILL_RUN_TEXT(1))}`, 3000, `다음 누름 "${FILL_RUN_TEXT(1)}"(한 장씩)`);
+      await page.waitFor(`${TOAST} === ${JSON.stringify(FILL_DONE(0, 1))}`, 5000, `토스트 "${FILL_DONE(0, 1)}"`);
+      await page.waitFor(`${DAY_BTN} === ${JSON.stringify('그림 없는 단어 6개 — 그림 그리기')}`, 3000, 'return 이 fail 로 빠져 남은 6개');
+      eq(await samples(page), 2, 'sample.json 부른 횟수');
+      eq((await doc(page, 'picq/return')).fail.code, 'invalid_json', 'picq/return.fail.code');
+      eq((await doc(page, 'picq/return')).fail.reason, '답이 잘리거나 비어 있었어요', 'picq/return.fail.reason');
+      /* 오류를 풀어도 첫 묶음의 나머지 4개(report·pencil·lantern·meadow)는 아직 의심이라 한 장씩, 그 뒤 남은 harbor·violin 은 묶음으로 보낸다 */
+      await mock(page, {sampleError: null, sampleDelay: 0, samples: 0});
+      for (const sent of [['report'], ['pencil'], ['lantern'], ['meadow'], ['harbor', 'violin']]) {
+        await page.evaluate(`window.__draw.sent = []; document.getElementById('pk-toast').textContent = ''`);
+        await page.click('#pk-dayPicsGo');
+        await page.waitFor(`${TOAST} === ${JSON.stringify(FILL_DONE(sent.length))}`, 5000, `토스트 "${FILL_DONE(sent.length)}"`);
+        eq(await sentWords(page), JSON.stringify(sent), '보낸 단어(의심 단어는 한 장씩, 막던 return 은 빼고)');
+        await page.waitFor(NOTHING_RUNNING, 3000, '끝난 뒤 버튼이 다시 눌리기');
+      }
+      await page.waitFor(`${DAY_BTN} === ''`, 3000, '남은 0개면 버튼이 사라지기');
       eq(page.errors.join(' | '), '', '콘솔 오류');
     }],
   ]);

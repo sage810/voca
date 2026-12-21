@@ -347,8 +347,9 @@ async function drawPictures({sample, store, chars, words, mode, memo = '', signa
     try { answer = await sample.json(prompt, opts); }
     catch (e) {
       const code = e && typeof e.code === 'string' && e.code ? e.code : 'upstream_error';
-      if (code === 'refused' && picked.length === 1) {       // 한 단어 호출의 거절만 그 단어 탓으로 본다
-        const reason = '앱 안 Claude 가 이 단어의 그림을 거절했어요';
+      /* 한 단어 호출의 거절·잘린 답·빈 답만 그 단어 탓으로 본다(여러 단어 호출이면 어느 단어 탓인지 모른다). 사유는 고정 글이라 예문·해석이 새지 않는다(R6) */
+      if (picked.length === 1 && (code === 'refused' || code === 'invalid_json' || code === 'empty_completion')) {
+        const reason = code === 'refused' ? '앱 안 Claude 가 이 단어의 그림을 거절했어요' : '답이 잘리거나 비어 있었어요';
         await store.markFailed(picked[0].word, {code, reason});
         result.failed.push({word: entries[0].word, code, reason});
       }
