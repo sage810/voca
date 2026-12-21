@@ -32,6 +32,12 @@ function fakeDb() {
           try { await new Promise(r => setImmediate(r)); check('set', p); if (hasUndefined(d)) throw new Error('undefined 값'); db.docs[p] = clone(d); }
           finally { db.writing--; }
         },
+        update: async f => {          // 실제 db 처럼 있는 문서에 필드만 합친다(없는 문서는 거절). 안쪽 값은 통째로 바꾼다
+          await new Promise(r => setImmediate(r)); check('update', p);
+          if (!(p in db.docs)) throw new Error('없는 문서예요: ' + p);
+          if (hasUndefined(f)) throw new Error('undefined 값');
+          db.docs[p] = {...db.docs[p], ...clone(f)};
+        },
         delete: async () => { delete db.docs[p]; },
       };
     },
@@ -180,6 +186,76 @@ test('queueMissing 은 db 오류가 나면 거기서 멈추고 그때까지 쓴 
   assert.deepEqual(Object.keys(db.docs), ['picq/a']);                                                      // c 는 시도하지 않았다
   db.failIf = null;
   assert.equal(await s.queueMissing([{word: 'a'}, {word: 'b'}, {word: 'c'}], 'fill'), 2);                  // 다시 하면 a 는 건너뛰고 b·c
+});
+
+// ── 작업 2: save (그림 쓰기) · markFailed (단어 탓 실패 기록) ──
+const PIC = {word: 'return', kind: 'motion', scene: '<svg viewBox="0 0 400 200"></svg>', alt: '돌아오는 레이', sense: '돌아오다', req: {word: 'return'}, by: 'app'};
+test('save 는 새 그림을 pics/<키> 에 쓰고 picq 를 지우고 기억에 남긴다', async () => {
+  const {db, s} = setup();
+  db.docs['picq/return'] = {word: 'return', reason: 'new'};
+  assert.equal(await s.save('Return', PIC), 'saved');
+  assert.deepEqual(db.docs['pics/return'], {...PIC, v: 1, at: '2026-12-17T00:00:00.000Z'});
+  assert.ok(!('picq/return' in db.docs));
+  db.reads = 0;
+  assert.deepEqual(await s.get('return'), {...PIC, v: 1, at: '2026-12-17T00:00:00.000Z'}); assert.equal(db.reads, 0);     // 읽기 없이 새 그림
+});
+test('save 는 그림이 이미 있으면 쓰지 않고 요청만 지운 뒤 exists — 옛 그림이 그대로다', async () => {
+  const {db, s} = setup();
+  db.docs['pics/return'] = {word: 'return', kind: 'compare', old: true}; db.docs['picq/return'] = {word: 'return', reason: 'new'};
+  assert.equal(await s.save('return', PIC), 'exists');
+  assert.deepEqual(db.docs['pics/return'], {word: 'return', kind: 'compare', old: true});
+  assert.ok(!('picq/return' in db.docs));
+});
+test('save 는 기억에 낡은 null 이 있어도 새로 읽어 exists 를 낸다 (F1)', async () => {
+  const {db, s} = setup();
+  assert.equal(await s.get('return'), null);                                                               // "그림 없음"을 기억한다
+  db.docs['pics/return'] = {word: 'return', kind: 'compare', old: true};                                    // 그 사이 다른 곳에서 그렸다
+  assert.equal(await s.save('return', PIC), 'exists');
+  assert.equal(db.docs['pics/return'].old, true);
+  assert.equal((await s.get('return')).old, true);
+});
+test('save overwrite 는 옛 그림을 새 그림으로 바꾼다', async () => {
+  const {db, s} = setup();
+  db.docs['pics/return'] = {word: 'return', kind: 'compare', old: true}; db.docs['picq/return'] = {word: 'return', reason: 'redraw'};
+  assert.equal(await s.get('return').then(p => p.old), true);
+  assert.equal(await s.save('return', PIC, {overwrite: true}), 'saved');
+  assert.deepEqual(db.docs['pics/return'], {...PIC, v: 1, at: '2026-12-17T00:00:00.000Z'});
+  assert.ok(!('picq/return' in db.docs));
+  assert.equal((await s.get('return')).kind, 'motion');
+});
+test('markFailed 는 picq/<키>.fail 을 120자까지 적고 다른 필드는 그대로 둔다', async () => {
+  const {db, s} = setup();
+  db.docs['picq/return'] = {word: 'return', reason: 'new', memo: '나나가 주는 쪽'};
+  assert.equal(await s.markFailed('Return', {code: 'invalid', reason: 'x'.repeat(130)}), true);
+  assert.deepEqual(db.docs['picq/return'], {word: 'return', reason: 'new', memo: '나나가 주는 쪽', fail: {code: 'invalid', reason: 'x'.repeat(120), at: '2026-12-17T00:00:00.000Z'}});
+});
+test('markFailed 는 요청 문서가 없으면 false — 문서를 만들지 않는다', async () => {
+  const {db, s} = setup();
+  assert.equal(await s.markFailed('return', {code: 'skip', reason: '어려워요'}), false);
+  assert.deepEqual(db.docs, {});
+  assert.equal(await s.markFailed('', {code: 'skip', reason: ''}), false);
+});
+test('save · markFailed — 빈 키나 db 없음은 db 를 건드리지 않고 false', async () => {
+  const {db, s} = setup();
+  assert.equal(await s.save('  ', PIC), false); assert.equal(await s.markFailed(null, {code: 'skip'}), false);
+  assert.equal(db.reads, 0); assert.deepEqual(db.docs, {});
+  assert.equal(await makePicStore(null).save('return', PIC), false);
+});
+test('save · markFailed — db 가 던지면 던지지 않고 false, 경고 한 번', async () => {
+  const {db, s} = setup();
+  db.docs['picq/return'] = {word: 'return', reason: 'new'};
+  db.failIf = (op, p) => op === 'set' && p === 'pics/return';
+  let warns = await warnings(async () => assert.equal(await s.save('return', PIC), false));
+  assert.equal(warns.length, 1); assert.match(warns[0][0], /^뜻 그림: /);
+  assert.ok(!('pics/return' in db.docs)); assert.ok('picq/return' in db.docs);                              // 못 썼으니 요청은 남는다
+  db.failIf = (op, p) => op === 'update';
+  warns = await warnings(async () => assert.equal(await s.markFailed('return', {code: 'invalid', reason: 'r'}), false));
+  assert.equal(warns.length, 1); assert.match(warns[0][0], /^뜻 그림: /);
+  db.failIf = (op, p) => op === 'get';
+  warns = await warnings(async () => { assert.equal(await s.save('return', PIC), false); assert.equal(await s.markFailed('return', {code: 'invalid', reason: 'r'}), false); });
+  assert.equal(warns.length, 2);
+  db.failIf = null;
+  assert.equal(await s.save('return', PIC), 'saved');                                                       // 실패는 기억하지 않는다
 });
 
 // ── 묶음: 브라우저에서는 pics_core.js · pics_store.js 가 한 함수 안에 이어 붙는다 (작업 4) ──

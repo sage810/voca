@@ -70,6 +70,34 @@ function makePicStore(db, opts) {
       try { return (await db.collection('pics').orderBy('at', 'desc').limit(n).get()).docs.map(d => ({...d.data(), key: d.id})); }
       catch (e) { warn('최근 그림을 읽지 못했어요', e); return null; }
     },
+    /* 그림을 pics/<키> 에 쓰고 요청(picq/<키>)을 지운다 → 'saved' | 'exists' | false(db 오류·빈 키).
+       덮어쓰기(opts.overwrite)는 [다시 그리기]만 한다. 그 밖에는 쓰기 직전에 그림을 새로 읽고(기억은 낡았을 수 있다),
+       이미 있으면 쓰지 않고 요청만 지운 뒤 'exists' (F1). 쓴 그림은 기억에 남겨 뒤의 get 이 db 를 다시 읽지 않게 한다 */
+    async save(word, pic, opts) {
+      const key = keyOf(word); if (!key) return false;
+      const overwrite = !!(opts && opts.overwrite);
+      try {
+        if (!overwrite) {
+          cache.delete(key);
+          if (await picAt(key)) { await docAt('picq', key).delete(); return 'exists'; }
+        }
+        const doc = {...pic, v: 1, at: now().toISOString()};
+        await docAt('pics', key).set(doc);
+        cache.set(key, Promise.resolve(doc));                     // 쓴 뒤에는 요청 지우기가 실패해도 기억은 맞게
+        await docAt('picq', key).delete();
+        return 'saved';
+      } catch (e) { warn('그림을 저장하지 못했어요', e); return false; }
+    },
+    /* 단어 탓으로 못 그린 이유를 picq/<키>.fail 에 적는다(다른 필드는 그대로). 요청 문서가 없거나 db 오류면 false */
+    async markFailed(word, info) {
+      const key = keyOf(word); if (!key) return false;
+      try {
+        if (!await reqAt(key)) return false;
+        const {code, reason} = info || {};
+        await docAt('picq', key).update({fail: {code, reason: String(reason == null ? '' : reason).slice(0, 120), at: now().toISOString()}});
+        return true;
+      } catch (e) { warn('그림 실패를 기록하지 못했어요', e); return false; }
+    },
     /* 기억해 둔 그림을 잊는다 — 다음 get 이 다시 읽는다 */
     forget(word) { cache.delete(picKey(word)); }
   };
