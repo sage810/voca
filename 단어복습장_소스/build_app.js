@@ -36,7 +36,7 @@ html = html.replace("/*__PDF_FONT__*/''", () => JSON.stringify(pdfFontZ));
 // 묶음은 글자 그대로 앱 script 안에 들어가므로 pics/ 파일에 </script 나 <!-- 를 쓰면 안 된다(주석에도).
 const PICS_DIR = __dirname + '/pics/';
 const picsBody = ['const PIC_CHARS = ' + readLf(PICS_DIR + 'chars.json').trim() + ';']
-  .concat(['pics_core.js', 'pics_store.js', 'pics_view.js'].map(f => readLf(PICS_DIR + f)))
+  .concat(['pics_core.js', 'pics_store.js', 'pics_draw.js', 'pics_view.js'].map(f => readLf(PICS_DIR + f)))
   .map(s => s.replace(/\n+$/, '')).join('\n');
 if (!html.includes('/*__PICS__*/')) throw new Error('뜻 그림 자리(/*__PICS__*/)를 찾지 못했어요');
 html = html.replace('/*__PICS__*/', () => `(function(){\n${picsBody}\n})();`);

@@ -4,7 +4,7 @@
    규칙 글은 .claude/skills/word-pictures/SKILL.md 참고 2·3 을 줄인 것이다 — 규칙을 고치면 둘을 같이 고친다.
    브라우저에서는 pics_core.js·pics_store.js·pics_view.js 와 한 묶음(같은 스코프)이고, node 에서는 파일마다 require 한다.
    - 가져오는 이름은 node 에서만 var 로 선언한다 (묶음에서는 pics_core.js 의 function 선언과 겹치지 않게).
-   - DOMParser 는 만지지 않는다 — SVG 문법 검사는 부르는 쪽이 parse 를 넣어 준다.
+   - DOMParser 는 불러올 때 만지지 않는다 — drawPictures 가 돌 때에만, parse 를 안 받았을 때 만든다 (묶음을 document 없이 돌리는 시험이 있다).
    - 이 파일에는 `})();` 만 있는 줄을 두지 않는다 (묶음 끝을 찾는 표시와 겹치지 않게). */
 if (typeof module !== 'undefined' && typeof picKey === 'undefined') { var { picKey, requestEntry, sceneProblems } = require('./pics_core.js'); }
 
@@ -119,6 +119,9 @@ const PIC_DRAW_RULES = `당신은 영어 단어장 앱 "단어복습장"의 그�
 - 땅은 y=186 선이에요: <line x1="10" y1="186" x2="390" y2="186" stroke="#4b3b6b" stroke-width="3.4" stroke-linecap="round"/>
 - XML 규칙을 지켜요. 태그를 모두 닫고, 글자 속 & 는 &amp;, < 는 &lt; 로 써요.
 - 400×200 안에 모두 들어가야 해요. 가장자리에서 잘리는 것이 없게 해요.
+- 장면마다 캐릭터 자리 <g data-char …></g> 가 하나 이상 있어야 해요.
+- <foreignObject>, on… 속성(onclick 등), 바깥 주소(href="http…")는 쓰지 않아요.
+- 장면 하나는 20,000자까지예요.
 
 ### 캐릭터 (속이 빈 자리표시자만)
 
@@ -260,4 +263,106 @@ function readDrawAnswer(answer, reqs, chars, {parse} = {}) {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = {PIC_DRAW_BATCH, PIC_DRAW_EXAMPLES, buildDrawPrompt, readDrawAnswer};
+/* ============ 그리기 실행 ============ */
+
+/* 한 번에 하나만 그린다: 예문 고르기와 단어복습장(#add=)이 같은 묶음 안에서 이 잠금 하나를 쓴다 */
+let picDrawBusy = false;
+
+/* 요청 문서에 남기는 칸 (예문·해석 글은 pics/<키>.req 에만 들어가고 picq.fail 에는 들어가지 않는다) */
+const PIC_DRAW_REQ_KEYS = ['word', 'senses', 'example', 'translation', 'example2', 'translation2'];
+const PIC_DRAW_TOO_HARD = '그리기 어려운 단어예요';
+
+/* 기본 SVG 검사: sceneProblems 가 <svg xmlns>…</svg> 로 감싸서 준 글을 그대로 읽는다. DOMParser 가 없으면 undefined (검사 건너뜀) */
+function picDrawDefaultParse() {
+  if (typeof DOMParser === 'undefined') return undefined;
+  return text => !new DOMParser().parseFromString(text, 'image/svg+xml').getElementsByTagName('parsererror').length;
+}
+
+/* 요청 문서에서 값이 있는 칸만 (undefined 가 db 에 새지 않게, R5) */
+function picDrawReqOf(entry) {
+  const req = {};
+  for (const k of PIC_DRAW_REQ_KEYS) {
+    const v = entry[k];
+    if (Array.isArray(v) ? v.length : v) req[k] = v;
+  }
+  return req;
+}
+
+/* fail 사유에 이 요청의 예문·해석 글이 통째로 들어 있으면 바꿔 쓴다 — 대본 문장이 picq 에 남지 않게 (R6b) */
+function picDrawSafeReason(reason, entry) {
+  const texts = [entry.example, entry.example2, entry.translation, entry.translation2].filter(t => typeof t === 'string' && t.trim());
+  return texts.some(t => reason.includes(t.trim())) ? PIC_DRAW_TOO_HARD : reason;
+}
+
+/* 앱 안 Claude 로 뜻 그림을 그려 저장한다 (던지지 않는다). mode: 'redraw'(1장·complex·덮어씀) · 'fill'·'new'(5장까지) · 'one'(1장).
+   → {saved: [단어], exists: [단어], failed: [{word, code, reason}], error: null | 오류 코드}. 호출 오류는 error 만 채우고 저장·기록은 없다 */
+async function drawPictures({sample, store, chars, words, mode, memo = '', signal, parse} = {}) {
+  const result = {saved: [], exists: [], failed: [], error: null};
+  if (picDrawBusy) return Object.assign(result, {error: 'busy'});
+  picDrawBusy = true;
+  try {
+    if (!['redraw', 'fill', 'new', 'one'].includes(mode)) return Object.assign(result, {error: 'bad_mode'});
+    const redraw = mode === 'redraw', limit = mode === 'fill' || mode === 'new' ? PIC_DRAW_BATCH : 1;
+    const picked = [], seen = new Set();
+    for (const w of Array.isArray(words) ? words : []) {
+      const key = w && picKey(w.word);
+      if (!key || seen.has(key)) continue;
+      seen.add(key); picked.push(w);
+      if (picked.length >= limit) break;
+    }
+    if (!picked.length) return result;
+
+    /* 1. 요청을 확보한다. redraw 는 새 요청을 쓰기 전에 옛 fail 을 읽어 둔다 */
+    let lastFail = null;
+    if (redraw) {
+      const old = await store.requestOf(picked[0].word);
+      lastFail = old && old.fail || null;
+      await store.request(picked[0], 'redraw', memo);
+    } else {
+      await store.queueMissing(picked, mode === 'one' ? 'new' : mode);
+    }
+    if (!sample || typeof sample.json !== 'function') return Object.assign(result, {error: 'not_declared'});
+
+    /* 2. 프롬프트 */
+    const entries = picked.map(w => requestEntry(w, mode, redraw ? memo : ''));
+    const reqs = entries.map(e => Object.assign(picDrawReqOf(e), e.memo ? {memo: e.memo} : {}, redraw && lastFail ? {lastFail} : {}));
+    const prompt = buildDrawPrompt(reqs);
+
+    /* 3. sample.json 은 한 번만 부른다 (재시도 없음) */
+    const opts = {modelTier: redraw ? 'complex' : 'default', cache: false};
+    if (signal) opts.signal = signal;
+    let answer;
+    try { answer = await sample.json(prompt, opts); }
+    catch (e) {
+      const code = e && typeof e.code === 'string' && e.code ? e.code : 'upstream_error';
+      if (code === 'refused' && picked.length === 1) {       // 한 단어 호출의 거절만 그 단어 탓으로 본다
+        const reason = '앱 안 Claude 가 이 단어의 그림을 거절했어요';
+        await store.markFailed(picked[0].word, {code, reason});
+        result.failed.push({word: entries[0].word, code, reason});
+      }
+      return Object.assign(result, {error: code});
+    }
+
+    /* 4~6. 읽고, 저장하고, 단어 탓 실패를 기록한다 */
+    const read = readDrawAnswer(answer, reqs, chars, {parse: parse || picDrawDefaultParse()});
+    for (let i = 0; i < read.length; i++) {
+      const r = read[i], w = picked[i], entry = entries[i];
+      if (r.ok) {
+        const out = await store.save(w.word, Object.assign({}, r.pic, {req: picDrawReqOf(entry), by: 'app'}), {overwrite: redraw});
+        if (out === 'saved') result.saved.push(entry.word);
+        else if (out === 'exists') result.exists.push(entry.word);
+        else result.failed.push({word: entry.word, code: 'save_failed', reason: '그림을 저장하지 못했어요'});   // 저장 실패는 picq 에 남기지 않는다
+      } else {
+        const fail = {code: r.fail.code, reason: picDrawSafeReason(String(r.fail.reason), entry)};
+        await store.markFailed(w.word, fail);
+        result.failed.push(Object.assign({word: entry.word}, fail));
+      }
+    }
+    return result;
+  } catch (e) {
+    console.warn('뜻 그림: 그리기 중 뜻밖의 오류', e);
+    return Object.assign(result, {error: 'upstream_error'});
+  } finally { picDrawBusy = false; }
+}
+
+if (typeof module !== 'undefined') module.exports = {PIC_DRAW_BATCH, PIC_DRAW_EXAMPLES, buildDrawPrompt, readDrawAnswer, drawPictures};

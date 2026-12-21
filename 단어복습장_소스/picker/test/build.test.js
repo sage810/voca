@@ -85,6 +85,15 @@ test("뜻 그림 묶음은 앱 본문의 'use strict' 바로 뒤에 들어가고
   const win = {}; new Function('window', 'document', 'module', "'use strict';\n" + js)(win, {}, undefined);
   assert.equal(typeof win.VocaPics.renderPicture, 'function');
 });
+test('뜻 그림 묶음에 drawPictures 가 들어 있고 document 없이도 window.VocaPics 로 나온다', () => {
+  const html = fs.readFileSync(path.join(ROOT, '단어복습장.html'), 'utf8');
+  const js = html.match(/\(function\(\)\{\nconst PIC_CHARS[\s\S]*?\n\}\)\(\);/)[0];
+  assert.match(js, /function drawPictures\(/);
+  const win = {}; new Function('window', 'document', 'module', "'use strict';\n" + js)(win, {}, undefined);
+  assert.equal(typeof win.VocaPics.drawPictures, 'function');
+  assert.equal(typeof win.VocaPics.sceneProblems, 'function');
+  assert.equal(win.VocaPics.PIC_DRAW_BATCH, 5);
+});
 test('템플릿에 뜻 그림 자리(/*__PICS__*/)가 없으면 빌드가 이유를 알리며 멈춘다', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'voca-build-'));
   try {

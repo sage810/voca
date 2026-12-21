@@ -98,4 +98,4 @@ function renderPicture(box, pic, opts) {
   return {replay: () => draw(1)};
 }
 
-window.VocaPics = {PIC_THEME, picKey, pictureHeight, statusOf, makePicStore, renderPicture, composeScene, assetUrl: picAssetUrl, chars: PIC_CHARS};
+window.VocaPics = {PIC_THEME, picKey, pictureHeight, statusOf, makePicStore, renderPicture, composeScene, assetUrl: picAssetUrl, chars: PIC_CHARS, drawPictures, sceneProblems, PIC_DRAW_BATCH};

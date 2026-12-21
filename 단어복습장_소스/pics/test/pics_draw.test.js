@@ -1,7 +1,9 @@
 // 뜻 그림: 앱이 그리는 프롬프트와 답 읽기 (순수 함수). 예문은 모두 지어낸 문장이다.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PIC_DRAW_BATCH, PIC_DRAW_EXAMPLES, buildDrawPrompt, readDrawAnswer } = require('../pics_draw.js');
+const { PIC_DRAW_BATCH, PIC_DRAW_EXAMPLES, buildDrawPrompt, readDrawAnswer, drawPictures } = require('../pics_draw.js');
+const { makePicStore } = require('../pics_store.js');
+const { fakeDb } = require('./fake_db.js');
 const { picKey, sceneProblems } = require('../pics_core.js');
 const CHARS = require('../chars.json');
 
@@ -195,4 +197,223 @@ test('readDrawAnswer — 예시 장면은 답으로 와도 ok', () => {
   const answers = PIC_DRAW_EXAMPLES.map(e => Object.assign({}, e));
   const out = readDrawAnswer({pictures: answers}, answers.map(e => req(e.word)), CHARS);
   assert.ok(out.every(o => o.ok), JSON.stringify(out.filter(o => !o.ok)));
+});
+
+test('buildDrawPrompt — 규칙에 캐릭터 자리·금지 목록·길이 제한이 들어 있다 (R6a)', () => {
+  const p = buildDrawPrompt([req('return')]);
+  assert.ok(p.includes('<g data-char') && p.includes('하나 이상'), '캐릭터 자리 하나 이상');
+  for (const s of ['<foreignObject>', 'on…', 'href="http', '20,000']) assert.ok(p.includes(s), s);
+});
+
+/* ---- drawPictures ---- */
+const AT = new Date('2026-12-21T00:00:00Z');
+const setup = () => { const db = fakeDb(); return {db, store: makePicStore(db, {now: () => AT})}; };
+/* answer: 답(객체) 또는 (prompt, opts) → 답. 부른 기록은 sample.calls */
+function fakeSample(answer) {
+  const sample = {calls: [], json: async (prompt, opts) => {
+    sample.calls.push({prompt, opts});
+    const a = typeof answer === 'function' ? answer(prompt, opts) : answer;
+    if (a instanceof Error) throw a;
+    return a;
+  }};
+  return sample;
+}
+const codeErr = code => Object.assign(new Error(code), {code});
+const answerFor = (...words) => ({pictures: words.map(w => pic(w))});
+const run = (o) => drawPictures(Object.assign({chars: CHARS, mode: 'fill', words: []}, o));
+
+test('drawPictures — 성공 2장: saved 2, pics 2문서(by·req·v), picq 0', async () => {
+  const {db, store} = setup();
+  const sample = fakeSample(answerFor('alpha', 'beta'));
+  const out = await run({sample, store, words: [req('alpha'), req('beta')]});
+  assert.deepEqual(out, {saved: ['alpha', 'beta'], exists: [], failed: [], error: null});
+  const docs = Object.keys(db.docs);
+  assert.deepEqual(docs.filter(k => k.startsWith('pics/')).sort(), ['pics/alpha', 'pics/beta']);
+  assert.equal(docs.filter(k => k.startsWith('picq/')).length, 0);
+  const d = db.docs['pics/alpha'];
+  assert.equal(d.by, 'app'); assert.equal(d.v, 1); assert.equal(d.at, AT.toISOString());
+  assert.deepEqual(Object.keys(d).sort(), ['alt', 'at', 'by', 'kind', 'req', 'scene', 'sense', 'v']);
+  assert.deepEqual(d.req, {word: 'alpha', senses: [{pos: '동사', text: '뜻 하나'}], example: 'Made up line.', translation: '지어낸 문장.'});
+  assert.equal(sample.calls.length, 1);
+});
+
+test('drawPictures — sample.json 에 {modelTier, cache:false, signal} 을 넘기고, redraw 만 complex', async () => {
+  const signal = new AbortController().signal;
+  for (const [mode, tier] of [['fill', 'default'], ['new', 'default'], ['one', 'default'], ['redraw', 'complex']]) {
+    const {store} = setup();
+    const sample = fakeSample(answerFor('alpha'));
+    await run({sample, store, mode, signal, words: [req('alpha')]});
+    assert.deepEqual(sample.calls[0].opts, {modelTier: tier, cache: false, signal}, mode);
+  }
+});
+
+test('drawPictures — 요청 이유: one·new 는 new, fill 은 fill, redraw 는 redraw', async () => {
+  for (const [mode, reason] of [['one', 'new'], ['new', 'new'], ['fill', 'fill'], ['redraw', 'redraw']]) {
+    const {db, store} = setup();
+    await run({sample: fakeSample(codeErr('upstream_error')), store, mode, words: [req('alpha')]});
+    assert.equal(db.docs['picq/alpha'].reason, reason, mode);
+  }
+});
+
+test('drawPictures — fill 인데 그림이 이미 있으면 exists, 옛 그림은 그대로, 요청은 지워진다', async () => {
+  const {db, store} = setup();
+  db.docs['pics/beta'] = {kind: 'motion', scene: GOOD, alt: '옛 그림', sense: '옛', v: 1, at: 'x', by: 'session'};
+  const out = await run({sample: fakeSample(answerFor('alpha', 'beta')), store, words: [req('alpha'), req('beta')]});
+  assert.deepEqual(out, {saved: ['alpha'], exists: ['beta'], failed: [], error: null});
+  assert.equal(db.docs['pics/beta'].alt, '옛 그림');
+  assert.ok(!('picq/beta' in db.docs));
+});
+
+test('drawPictures — redraw 는 덮어쓰고 옛 fail 사유를 프롬프트에 넣고, 새 요청이라 fail 은 지워진다', async () => {
+  const {db, store} = setup();
+  db.docs['pics/alpha'] = {kind: 'motion', scene: GOOD, alt: '옛 그림', sense: '옛', v: 1, at: 'x'};
+  db.docs['picq/alpha'] = {word: 'alpha', reason: 'redraw', fail: {code: 'invalid', reason: '모르는 캐릭터 이름: cat', at: 'x'}};
+  const sample = fakeSample(answerFor('alpha'));
+  const out = await run({sample, store, mode: 'redraw', memo: '나나가 주는 쪽', words: [req('alpha')]});
+  assert.deepEqual(out.saved, ['alpha']);
+  assert.ok(sample.calls[0].prompt.includes('모르는 캐릭터 이름: cat'));
+  assert.ok(sample.calls[0].prompt.includes('나나가 주는 쪽'));
+  assert.equal(db.docs['pics/alpha'].alt, '레이가 선다');
+  assert.ok(!('picq/alpha' in db.docs));
+  assert.ok(!('memo' in db.docs['pics/alpha'].req));
+});
+
+test('drawPictures — redraw 는 한 장만 쓴다', async () => {
+  const {store} = setup();
+  const sample = fakeSample(answerFor('alpha'));
+  await run({sample, store, mode: 'redraw', words: [req('alpha'), req('beta')]});
+  assert.equal((sample.calls[0].prompt.match(/### \d+\. word:/g) || []).length, 1);
+});
+
+test('drawPictures — invalid·skip 은 failed 에 들고 picq.fail 이 남는다', async () => {
+  const {db, store} = setup();
+  const answer = {pictures: [pic('alpha', {scene: '<g></g>'}), {word: 'beta', kind: 'skip', reason: '문법어라 그릴 수 없어요'}, pic('gamma')]};
+  const out = await run({sample: fakeSample(answer), store, words: [req('alpha'), req('beta'), req('gamma')]});
+  assert.deepEqual(out.saved, ['gamma']);
+  assert.deepEqual(out.failed.map(f => [f.word, f.code]), [['alpha', 'invalid'], ['beta', 'skip']]);
+  assert.ok(out.failed.every(f => typeof f.reason === 'string' && f.reason));
+  assert.equal(db.docs['picq/alpha'].fail.code, 'invalid');
+  assert.equal(db.docs['picq/beta'].fail.code, 'skip');
+  assert.equal(db.docs['picq/beta'].fail.reason, '문법어라 그릴 수 없어요');
+  assert.ok(!('picq/gamma' in db.docs));
+  assert.ok(!('pics/alpha' in db.docs));
+});
+
+test('drawPictures — 호출 오류는 {error: code} 로, 저장도 fail 도 없고 sample 은 한 번만 부른다', async () => {
+  for (const code of ['rate_limited', 'cancelled', 'upstream_error', 'invalid_json']) {
+    const {db, store} = setup();
+    const sample = fakeSample(codeErr(code));
+    const out = await run({sample, store, words: [req('alpha'), req('beta')]});
+    assert.deepEqual(out, {saved: [], exists: [], failed: [], error: code});
+    assert.equal(sample.calls.length, 1, code);
+    assert.deepEqual(Object.keys(db.docs).sort(), ['picq/alpha', 'picq/beta'], code);
+    assert.ok(!db.docs['picq/alpha'].fail, code);
+  }
+});
+
+test('drawPictures — 코드 없는 오류는 upstream_error, 던지지 않는다', async () => {
+  const {store} = setup();
+  const out = await run({sample: fakeSample(new Error('boom')), store, words: [req('alpha')]});
+  assert.equal(out.error, 'upstream_error');
+});
+
+test('drawPictures — 한 단어 호출의 refused 는 fail.code refused, 여러 단어면 기록하지 않는다', async () => {
+  const one = setup();
+  const out = await run({sample: fakeSample(codeErr('refused')), store: one.store, mode: 'one', words: [req('alpha')]});
+  assert.equal(out.error, 'refused');
+  assert.equal(one.db.docs['picq/alpha'].fail.code, 'refused');
+  const many = setup();
+  await run({sample: fakeSample(codeErr('refused')), store: many.store, words: [req('alpha'), req('beta')]});
+  assert.ok(!many.db.docs['picq/alpha'].fail && !many.db.docs['picq/beta'].fail);
+});
+
+test('drawPictures — fill·new 에 6단어를 주면 5단어만 쓴다', async () => {
+  for (const mode of ['fill', 'new']) {
+    const {db, store} = setup();
+    const names = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'];
+    const sample = fakeSample(answerFor(...names));
+    const out = await run({sample, store, mode, words: names.map(n => req(n))});
+    assert.equal(out.saved.length, PIC_DRAW_BATCH, mode);
+    assert.ok(!sample.calls[0].prompt.includes('"a6"'));
+    assert.ok(!('picq/a6' in db.docs) && !('pics/a6' in db.docs));
+  }
+});
+
+test('drawPictures — 특수 글자 단어는 picKey 로 맞춰 저장하고 문서 id 는 picKey(요청 word)', async () => {
+  const {db, store} = setup();
+  const out = await run({sample: fakeSample({pictures: [pic('RÉSUMÉ ')]}), store, words: [req('résumé')]});
+  assert.deepEqual(out.saved, ['résumé']);
+  assert.ok(`pics/${picKey('résumé')}` in db.docs);
+});
+
+test('drawPictures — 끝나지 않은 호출이 있으면 busy, sample 은 한 번만, 끝나면 다시 부를 수 있다', async () => {
+  const {store} = setup();
+  let release;
+  const sample = fakeSample(() => new Promise(r => { release = () => r(answerFor('alpha')); }));
+  const first = run({sample, store, words: [req('alpha')]});
+  const second = await run({sample, store, words: [req('beta')]});
+  assert.deepEqual(second, {saved: [], exists: [], failed: [], error: 'busy'});
+  while (!release) await new Promise(r => setImmediate(r));
+  assert.equal(sample.calls.length, 1);
+  release();
+  assert.deepEqual((await first).saved, ['alpha']);
+  const again = await run({sample: fakeSample(answerFor('beta')), store, words: [req('beta')]});
+  assert.deepEqual(again.saved, ['beta']);
+});
+
+test('drawPictures — 오류가 나도 잠금이 풀린다', async () => {
+  const {store} = setup();
+  await run({sample: fakeSample(codeErr('rate_limited')), store, words: [req('alpha')]});
+  const out = await run({sample: fakeSample(answerFor('alpha')), store, words: [req('alpha')]});
+  assert.deepEqual(out.saved, ['alpha']);
+});
+
+test('drawPictures — sample 이 없으면 요청만 쌓고 not_declared', async () => {
+  const {db, store} = setup();
+  const out = await run({sample: undefined, store, words: [req('alpha')]});
+  assert.equal(out.error, 'not_declared');
+  assert.ok('picq/alpha' in db.docs);
+});
+
+test('drawPictures — 저장이 실패하면 failed 에 save_failed 로 알리고 fail 은 기록하지 않는다', async () => {
+  const {db, store} = setup();
+  db.failIf = (op, p) => op === 'set' && p === 'pics/alpha';
+  const real = console.warn; console.warn = () => {};
+  let out; try { out = await run({sample: fakeSample(answerFor('alpha')), store, words: [req('alpha')]}); } finally { console.warn = real; }
+  assert.deepEqual(out.saved, []);
+  assert.deepEqual(out.failed.map(f => [f.word, f.code]), [['alpha', 'save_failed']]);
+  assert.ok(!db.docs['picq/alpha'].fail);
+});
+
+test('drawPictures — fail 사유에 예문·해석 글이 그대로 들어 있으면 바꿔 쓴다 (R6b)', async () => {
+  const {db, store} = setup();
+  const w = req('alpha', {example: 'The made-up fox waved at nobody.', translation: '지어낸 여우가 아무에게도 손 흔들었다.'});
+  const answer = {pictures: [{word: 'alpha', kind: 'skip', reason: 'The made-up fox waved at nobody. 는 그리기 어려워요'}]};
+  const out = await run({sample: fakeSample(answer), store, words: [w]});
+  assert.equal(out.failed[0].reason, '그리기 어려운 단어예요');
+  assert.equal(db.docs['picq/alpha'].fail.reason, '그리기 어려운 단어예요');
+  const t = setup();
+  const answer2 = {pictures: [{word: 'alpha', kind: 'skip', reason: '해석 지어낸 여우가 아무에게도 손 흔들었다. 라서요'}]};
+  await run({sample: fakeSample(answer2), store: t.store, words: [w]});
+  assert.equal(t.db.docs['picq/alpha'].fail.reason, '그리기 어려운 단어예요');
+});
+
+test('drawPictures — 단어가 없으면 아무것도 하지 않는다', async () => {
+  const {store} = setup();
+  const sample = fakeSample(answerFor('alpha'));
+  assert.deepEqual(await run({sample, store, words: []}), {saved: [], exists: [], failed: [], error: null});
+  assert.equal(sample.calls.length, 0);
+});
+
+test('drawPictures — parse 를 안 주면 DOMParser 가 있을 때 만들어 쓰고, 받은 글을 다시 감싸지 않는다 (R3·R4)', async () => {
+  const seen = [];
+  global.DOMParser = class { parseFromString(text, type) { seen.push([text, type]); return {getElementsByTagName: () => (text.includes('BAD') ? [{}] : [])}; } };
+  try {
+    const {store} = setup();
+    const out = await run({sample: fakeSample({pictures: [pic('alpha'), pic('beta', {scene: GOOD + '<!--BAD-->'})]}), store, words: [req('alpha'), req('beta')]});
+    assert.deepEqual(out.saved, ['alpha']);
+    assert.deepEqual(out.failed.map(f => f.code), ['invalid']);
+    assert.equal(seen.length, 2);
+    assert.deepEqual(seen[0], ['<svg xmlns="http://www.w3.org/2000/svg">' + GOOD + '</svg>', 'image/svg+xml']);
+  } finally { delete global.DOMParser; }
 });
