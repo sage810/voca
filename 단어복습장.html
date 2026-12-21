@@ -648,6 +648,7 @@ select.msi-field{width:100%;min-height:46px}
     <div class="db">
       <p id="dialogMsg" hidden></p>
       <button class="linkbtn" id="dialogExtra" hidden></button>
+      <button class="linkbtn" id="dialogExtra2" hidden></button>
       <label class="msi-label" id="dialogSelectWrap" hidden><span id="dialogSelectLabel"></span><select class="msi-field" id="dialogSelect"></select></label>
       <input type="text" class="msi-field" id="dialogInput" autocomplete="off">
       <div class="row">
@@ -2482,8 +2483,9 @@ $('btnStudyFolder').onclick = async () => {
 };
 
 /* ----- 이름 입력 대화상자 ----- */
-let dialogOk = null, dialogCancelFn = null, dialogRequireSelect = false;
+let dialogOk = null, dialogCancelFn = null, dialogRequireSelect = false, dialogSeq = 0;   // dialogSeq: 창을 열 때마다 +1 — 늦게 끝난 일이 지금 창이 그 창인지 가린다
 function openDialog(o){
+  dialogSeq++;
   $('dialogTitle').textContent = o.title;
   $('dialogMsg').textContent = o.message || '';
   $('dialogMsg').hidden = !o.message;
@@ -2511,6 +2513,11 @@ function openDialog(o){
   extra.hidden = !o.extra;
   extra.disabled = false;
   if (o.extra){ extra.textContent = o.extra.label; extra.onclick = () => o.extra.fn(extra); }
+  const extra2 = $('dialogExtra2');                          // 두 번째 덧붙임 버튼(o.extra2 = {label, fn}) — 주지 않은 알림에서는 늘 숨긴다
+  extra2.hidden = !o.extra2;
+  extra2.disabled = false;
+  extra2.onclick = null;
+  if (o.extra2){ extra2.textContent = o.extra2.label; extra2.onclick = () => o.extra2.fn(extra2); }
   $('dialogCancel').hidden = !!o.noInput && !o.confirm;      // 안내만 하는 대화상자는 확인 버튼 하나, 삭제 확인은 취소도 보임
   dialogOk = o.onOk;
   dialogCancelFn = o.onCancel || null;
@@ -2770,12 +2777,41 @@ async function saveToFolder(folder, deckName, words){
   expandPath(folder.id);
   await openBrowse(folder);
 }
+/* "저장했어요" 알림의 [그림 그리기]: 앱 안 Claude 로 이 단어의 뜻 그림 한 장을 그린다(sample.json 은 누른 한 번에 한 번만 부른다).
+   sample 은 누를 때 받는다(없으면 null). 요청(picq)은 addSentWord 가 이미 넣어 두었다 — 못 그리면 그 요청이 세션에 남는다.
+   → {text: 알림에 덧붙일 글, retry: 버튼을 다시 눌러 볼 만한가} */
+const SENT_PIC_DONE = '그림을 그렸어요.';
+const SENT_PIC_NOTE = '그림을 그리지 못했어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.';
+const SENT_PIC_HIDE = new Set(['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed']);   // 이 화면에서 앱 안 Claude 를 못 쓰는 오류
+async function drawSentPic(w){
+  let sample = null;
+  try { sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) {}
+  if (!sample) return {text: SENT_PIC_NOTE, retry: false};
+  const res = await VocaPics.drawPictures({sample, store: picStore, chars: VocaPics.chars, words: [w], mode: 'one'});
+  if (res.saved.length || res.exists.length) return {text: SENT_PIC_DONE, retry: false};
+  // 못 그렸다: 쓸 수 없는 곳이거나 단어 탓(fail 기록이 남음)이면 다시 눌러도 같다. 사용량 제한·저장 실패 같은 때만 다시 누르게 둔다
+  const retry = res.error ? !SENT_PIC_HIDE.has(res.error) : res.failed.some(f => f.code === 'save_failed');
+  return {text: SENT_PIC_NOTE, retry};
+}
+/* [그림 그리기]를 눌렀다: 그리는 동안 버튼을 잠그고, 끝나면 알림 글 끝에 결과를 붙인다. 그리는 사이 알림이 닫히거나 다른 창으로 바뀌었으면 그림만 저장하고 창은 건드리지 않는다 */
+async function drawFromSavedDialog(btn, w, base){
+  const seq = dialogSeq, label = btn.textContent;
+  btn.disabled = true; btn.textContent = '그리는 중…';
+  const r = await drawSentPic(w);
+  if (seq !== dialogSeq || $('dialog').hidden) return;
+  $('dialogMsg').textContent = `${base} ${r.text}`;
+  btn.textContent = label; btn.disabled = false; btn.hidden = !r.retry;
+}
 /* '고르면 바로 보내기'로 온 단어 하나: 처음에만 폴더를 묻고, 그 뒤로는 기억한 폴더에 바로 넣는다. 알림의 '폴더 바꾸기'로 옮길 수 있다 */
 async function addSentWord(a){
   const put = async folder => {
     await saveToFolder(folder, a.deck, [a.word]);
     if (picStore) picStore.queueMissing([a.word], 'new').catch(() => {});   // 그림이 없는 단어는 그림 요청에 조용히 넣는다(이미 요청이 있으면 그대로)
-    openDialog({title: '저장했어요', message: `"${folder.name}" 폴더의 "${a.deck}"에 ${a.word.word}을(를) 넣었어요.`, noInput: true, okLabel: '확인',
+    // 그림 저장소가 있고 앱 안 Claude 를 쓸 수 있는 화면에서, 그림이 아직 없는 단어에만 [그림 그리기]를 둔다(그림을 읽은 뒤 알림을 연다 — 읽기는 던지지 않는다)
+    const canDraw = !!(picStore && window.claude && window.claude.use && !(await picStore.get(a.word.word)));
+    const base = `"${folder.name}" 폴더의 "${a.deck}"에 ${a.word.word}을(를) 넣었어요.`;
+    openDialog({title: '저장했어요', message: base, noInput: true, okLabel: '확인',
+      extra2: canDraw ? {label: '그림 그리기', fn: btn => drawFromSavedDialog(btn, a.word, base)} : undefined,
       extra: {label: '폴더 바꾸기', fn: () => askSendFolder({title: `${a.word.word}을(를) 어디에 넣을까요?`, suggested: a.folder, onPick: async to => {
         if (to.id !== folder.id){                           // 방금 넣은 곳에서는 뺀다(비게 된 단어장은 지움)
           const deck = (await Store.decksOf(folder.id)).find(d => d.name === a.deck);

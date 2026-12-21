@@ -306,6 +306,109 @@ await withServers(async start => {
     }],
   ]);
 
+  /* ---------- "저장했어요" 알림의 [그림 그리기] (작업 7) ---------- */
+  // 가짜 앱 안 Claude 의 답: 요청한 단어마다 그림 하나(레이 한 명 + 땅 선). 페이지 안에서 도는 함수라 바깥 값을 쓰지 않는다
+  const ANSWER = `window.__mockSampleAnswer = ${(prompt => {
+    const words = [...prompt.matchAll(/### \d+\. word: ("(?:[^"\\]|\\.)*")/g)].map(m => JSON.parse(m[1]));
+    return {pictures: words.map(word => ({word, kind: 'motion', alt: 'APP: ' + word, sense: '새 뜻',
+      scene: '<line x1="10" y1="186" x2="390" y2="186" stroke="#4b3b6b" stroke-width="3.4" stroke-linecap="round"/><g data-char="rei" data-x="100" data-y="185" data-h="55"></g>'}))};
+  }).toString()};`;
+  const DTITLE = `document.getElementById('dialogTitle').textContent`, DMSG = `document.getElementById('dialogMsg').textContent`;
+  const EXTRA2 = `(() => { const b = document.getElementById('dialogExtra2'); return !!b && !b.hidden; })()`;
+  const EXTRA2_OFF = `(() => { const b = document.getElementById('dialogExtra2'); return !!b && b.hidden && getComputedStyle(b).display === 'none'; })()`;
+  const DRAWN = '그림을 그렸어요.', NOT_DRAWN = '그림을 그리지 못했어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.';
+  const mockNow = (page, expr) => page.evaluate(`window.__mock.${expr}`);
+  const openAdd = word => async page => {                                   // 폴더를 고르면(기본 = 새 폴더) "저장했어요" 알림이 뜬다
+    await page.waitFor(`${DIALOG_OPEN} && ${DTITLE} === '${word}을(를) 어디에 넣을까요?'`, 15000, '넣을 폴더를 묻는 창');
+    await page.click('#dialogOk');
+    await page.waitFor(`${DIALOG_OPEN} && ${DTITLE} === '저장했어요'`, 5000, '"저장했어요" 알림');
+  };
+  const addOf = word => ({...ADD, r: [word, ...ADD.r.slice(1)]});
+  const SENT_PC = {width: 1280, height: 800};
+
+  await session('PC 1280×800 · #add= · 그림 없는 단어 · 앱 안 Claude(그리는 데 0.6초)', {url: addUrl(URL_, ADD), ...SENT_PC, initScripts: [seed({sampleDelay: 600}), MOCK, ANSWER]}, openAdd('glimpse'), [
+    [14, '"저장했어요" 알림에 [확인]·[폴더 바꾸기]·[그림 그리기] · [그림 그리기]를 두 번 눌러도 sample.json 1번(default) · 끝나면 "그림을 그렸어요." · pics/glimpse.by=app · 요청 지워짐 · 버튼 사라짐', async page => {
+      await page.waitFor(EXTRA2, 3000, '[그림 그리기] 버튼');
+      const labels = await page.evaluate(`['dialogOk', 'dialogExtra', 'dialogExtra2'].map(id => { const b = document.getElementById(id); return b.hidden ? '' : b.textContent; })`);
+      eq(JSON.stringify(labels), JSON.stringify(['확인', '폴더 바꾸기', '그림 그리기']), '알림의 버튼 글자');
+      eq(await mockNow(page, 'samples'), 0, '누르기 전 sample.json 부른 횟수');
+      await page.evaluate(`(() => { const b = document.getElementById('dialogExtra2'); b.click(); b.click(); })()`);   // 두 번 눌러도 한 번만
+      ok(await page.evaluate(`document.getElementById('dialogExtra2').disabled`), '그리는 동안 [그림 그리기]가 잠기지 않았어요');
+      await page.waitFor(`${DMSG}.includes(${JSON.stringify(DRAWN)})`, 5000, '"그림을 그렸어요." 알림');
+      eq(await mockNow(page, 'samples'), 1, 'sample.json 부른 횟수');
+      eq(await mockNow(page, 'lastSampleOpts.modelTier'), 'default', 'sample.json modelTier');
+      eq(await mockNow(page, 'lastSampleOpts.cache'), false, 'sample.json cache');
+      eq(await mockNow(page, `docs['pics/glimpse'].by`), 'app', 'pics/glimpse.by');
+      eq(await mockNow(page, `docs['picq/glimpse']`), undefined, 'picq/glimpse(그린 뒤 요청은 지워진다)');
+      ok(await page.evaluate(EXTRA2_OFF), '그린 뒤에도 [그림 그리기]가 남아 있어요');
+      ok(await page.evaluate(DMSG).then(m => m.includes('glimpse')), '알림이 저장했다는 안내를 잃었어요');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  await session('PC 1280×800 · #add= · 이미 그림이 있는 단어(return)', {url: addUrl(URL_, addOf('return')), ...SENT_PC, initScripts: [seed(), MOCK, ANSWER]}, openAdd('return'), [
+    [15, '그림이 이미 있는 단어: "저장했어요" 알림에 [그림 그리기]가 없고 [폴더 바꾸기]는 있다', async page => {
+      await picRead(page, 'return');                                       // 그림 읽기가 끝난 뒤에도 없어야 한다
+      ok(await page.evaluate(EXTRA2_OFF), '[그림 그리기]가 보여요');
+      ok(await page.evaluate(`!document.getElementById('dialogExtra').hidden`), '[폴더 바꾸기]가 없어요');
+      eq(await mockNow(page, 'samples'), 0, 'sample.json 부른 횟수');
+    }],
+  ]);
+
+  await session('PC 1280×800 · #add= · 앱 안 Claude 없음(noSample)', {url: addUrl(URL_, ADD), ...SENT_PC, initScripts: [seed({noSample: true}), MOCK, ANSWER]}, openAdd('glimpse'), [
+    [16, 'sample 이 없으면 [그림 그리기]를 눌러도 Claude 를 못 부르고 안내만 · 요청(picq/glimpse)이 남음 · 버튼은 사라짐', async page => {
+      await page.waitFor(EXTRA2, 3000, '[그림 그리기] 버튼');
+      await page.click('#dialogExtra2');
+      await page.waitFor(`${DMSG}.includes(${JSON.stringify(NOT_DRAWN)})`, 3000, '세션 안내 알림');
+      eq(await mockNow(page, 'samples'), 0, 'sample.json 부른 횟수');
+      eq(await mockNow(page, `docs['picq/glimpse'].reason`), 'new', 'picq/glimpse.reason');
+      eq(await mockNow(page, `docs['pics/glimpse']`), undefined, 'pics/glimpse');
+      ok(await page.evaluate(EXTRA2_OFF), '안내 뒤에도 [그림 그리기]가 남아 있어요');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  await session('PC 1280×800 · #add= · 앱 안 Claude 거절(not_granted)', {url: addUrl(URL_, ADD), ...SENT_PC, initScripts: [seed({sampleError: 'not_granted'}), MOCK, ANSWER]}, openAdd('glimpse'), [
+    [17, 'sample.json 이 not_granted: 한 번만 부르고 안내만 · 요청이 남음 · 버튼은 사라짐', async page => {
+      await page.waitFor(EXTRA2, 3000, '[그림 그리기] 버튼');
+      await page.click('#dialogExtra2');
+      await page.waitFor(`${DMSG}.includes(${JSON.stringify(NOT_DRAWN)})`, 3000, '세션 안내 알림');
+      eq(await mockNow(page, 'samples'), 1, 'sample.json 부른 횟수');
+      eq(await mockNow(page, `docs['picq/glimpse'].reason`), 'new', 'picq/glimpse.reason');
+      eq(await mockNow(page, `docs['pics/glimpse']`), undefined, 'pics/glimpse');
+      ok(await page.evaluate(EXTRA2_OFF), '거절된 뒤에도 [그림 그리기]가 남아 있어요');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  await session('PC 1280×800 · #add= · 사용량 제한(rate_limited) 뒤 다시 누름', {url: addUrl(URL_, ADD), ...SENT_PC, initScripts: [seed({sampleError: 'rate_limited'}), MOCK, ANSWER]}, openAdd('glimpse'), [
+    [18, 'rate_limited: 안내를 보이고 버튼은 다시 눌림 · 한 번 눌러 sample.json 한 번 · 오류가 풀린 뒤 다시 누르면 그려짐', async page => {
+      await page.waitFor(EXTRA2, 3000, '[그림 그리기] 버튼');
+      await page.click('#dialogExtra2');
+      await page.waitFor(`${DMSG}.includes(${JSON.stringify(NOT_DRAWN)}) && ${EXTRA2} && !document.getElementById('dialogExtra2').disabled`, 3000, '안내 알림과 다시 눌리는 버튼');
+      eq(await mockNow(page, 'samples'), 1, '처음 누른 뒤 sample.json 부른 횟수');
+      eq(await mockNow(page, `docs['pics/glimpse']`), undefined, 'pics/glimpse');
+      await page.evaluate(`window.__mock.sampleError = ''`);
+      await page.click('#dialogExtra2');
+      await page.waitFor(`${DMSG}.includes(${JSON.stringify(DRAWN)})`, 3000, '"그림을 그렸어요." 알림');
+      eq(await mockNow(page, 'samples'), 2, '다시 누른 뒤 sample.json 부른 횟수');
+      eq(await mockNow(page, `docs['pics/glimpse'].by`), 'app', 'pics/glimpse.by');
+      ok(!(await page.evaluate(DMSG)).includes('그리지 못했어요'), '성공한 뒤에도 옛 안내가 남아 있어요');
+    }],
+  ]);
+
+  await session('PC 1280×800 · #add= · 다른 알림 창에는 두 번째 버튼이 없다', {url: addUrl(URL_, ADD), ...SENT_PC, initScripts: [seed(), MOCK, ANSWER]}, openAdd('glimpse'), [
+    [19, '[그림 그리기]가 보이던 알림 뒤에 뜬 다른 알림 창(폴더 고르기·안내)에는 두 번째 버튼이 보이지 않는다', async page => {
+      await page.waitFor(EXTRA2, 3000, '[그림 그리기] 버튼');
+      await page.click('#dialogExtra');                                      // [폴더 바꾸기] → 폴더를 고르는 창
+      await page.waitFor(`${DIALOG_OPEN} && ${DTITLE} === 'glimpse을(를) 어디에 넣을까요?'`, 5000, '폴더 고르는 창');
+      ok(await page.evaluate(EXTRA2_OFF), '폴더 고르는 창에 [그림 그리기]가 보여요');
+      await page.evaluate(`notice('이름 수정', '안내')`);                     // extra·extra2 를 안 주는 알림
+      ok(await page.evaluate(EXTRA2_OFF), '안내 창에 [그림 그리기]가 보여요');
+      ok(await page.evaluate(`document.getElementById('dialogExtra').hidden`), '안내 창에 [폴더 바꾸기]가 보여요');
+    }],
+  ]);
+
   await session('휴대폰 390×844 · 그림 칸 미리 열기(그림 읽기 0.3초)', {url: URL_, width: 390, height: 844, initScripts: [seed({docDelay: {'pics/return': 300}}), MOCK]}, openCards, [
     [13, '앞면에서 그림을 미리 읽어 두어 뒷면을 열 때 카드 글이 밀리지 않는다(return .fw 위치: 누른 순간 = 그림이 뜬 뒤) · 정지 그림(orbit)은 앞면에서 이미지도 미리 받는다', async page => {
       await picRead(page, 'return');                                       // 앞면이 시작한 그림 읽기(0.3초)가 끝날 때까지
