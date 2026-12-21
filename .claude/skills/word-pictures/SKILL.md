@@ -5,11 +5,13 @@ description: |
   사용자가 "그림 그려줘", "뜻 그림", "그림 요청 처리", "picq" 라고 하면 쓴다.
   `picq/<단어키>` 의 그림 요청을 읽고 → 단어마다 유형(움직임·쪼개기·비유·비교)을 골라 → 코드 장면은 check_scene.mjs 로 확인하고,
   정지 그림은 ElevenLabs 로 만들어 → `pics/<단어키>` 에 쓰고 `picq` 요청을 지운다.
+  앱이 먼저 그린다. 세션은 남은 요청(실패·멈춤·창 닫음)이나 ElevenLabs 정지 그림이 필요할 때 그린다.
 ---
 
 # 뜻 그림 그리기 (Claude 세션 절차)
 
 앱이 `picq` 에 쌓아 둔 그림 요청을 읽어, 단어마다 레이·나나 그림을 그려 `pics` 에 넣는다.
+**앱이 먼저 그린다**(앱 안 Claude — 버튼을 누르면 바로 그리고 `pics` 에 `by: "app"` 으로 쓴다). 이 세션은 앱이 못 그리고 남긴 요청(실패·멈춤·창 닫음·앱 안 Claude 없음)이나 ElevenLabs 정지 그림이 필요할 때 그린다.
 앱은 `pics/<단어키>` 를 단어 카드 뒷면(영어 단어 위)과 예문 고르기 "그림 보기"에 보여 준다.
 설계: `docs/superpowers/specs/2026-12-17-단어카드-뜻그림-design.md`.
 
@@ -23,8 +25,8 @@ description: |
 | --- | --- |
 | 아티팩트(단어복습장) | `https://claude.ai/artifact/Qk81CZ4n6bXq2FBFcwvkdK` |
 | db 도구 | `ArtifactData` — 도구 목록에 없으면 `ToolSearch` 로 `select:ArtifactData` 를 먼저 불러온다 |
-| 요청 칸 | `picq/<단어키>` — 앱이 쓴다. 이 세션은 읽고, 그린 뒤 지운다 |
-| 그림 칸 | `pics/<단어키>` — 이 세션이 쓴다 |
+| 요청 칸 | `picq/<단어키>` — 앱이 쓴다. 이 세션은 읽고, 그린 뒤 지운다(앱이 단어 탓으로 못 그린 요청에는 `fail` 이 붙어 있다 — 참고 5) |
+| 그림 칸 | `pics/<단어키>` — 이 세션이 쓴다(`by: "session"`). 앱 안 Claude 도 쓴다(`by: "app"`) |
 | 작업 폴더 | `.superpowers/pics-work/` — git 에서 제외되고, 작업 디렉터리 안이라 Artifact 업로드도 된다 |
 | 명령을 돌리는 곳 | 저장소 루트(`voca/` 또는 그 worktree). 아래 명령은 Git Bash(Bash 도구) 기준이고 경로는 모두 루트 기준이다 |
 
@@ -48,6 +50,7 @@ ArtifactData
 - 사용자가 단어나 개수를 말했으면("return 만", "5개만") 그것만 한다. 요청이 없으면 "그릴 요청이 없어요"라고 알리고 끝낸다.
 - 요청 칸에 없는 단어를 그려 달라고 하면, 사용자가 준 단어·뜻·예문으로 `req` 를 만들어 같은 절차로 그린다(키는 `picKey(word)`). 지울 `picq` 가 없으니 5-2 에서 `delete` 항목은 뺀다.
 - 문서 하나가 단어 하나다. 문서 id 가 단어키이고 `version` 이 함께 온다(지울 때 쓴다). 필드는 참고 5.
+- **`fail` 이 있으면 그 까닭을 읽고 피해서 그린다.** `fail: {code, reason, at}` 은 앱이 단어 탓으로 못 그린 기록이다. `code` 는 `invalid`(그림 검사에 걸림) · `skip`(앱 안 Claude 가 그리기 어렵다고 함) · `refused`(거절), `fail.reason` 은 120자 안의 한 줄이다(요청의 `reason: "new"|"redraw"|"fill"` 과는 다른 값). `fail.reason` 을 읽고 같은 문제가 나지 않게 장면·유형을 고른다(예: 검사에 걸렸으면 그 까닭을 고친다. `skip` 이면 소품을 줄이거나 정지 그림으로 바꾼다). 그린 뒤 `picq` 요청을 지우면 `fail` 도 같이 사라진다.
 - **단어키를 검산한다**(참고 1): `picKey(word)` 가 문서 id 와 다르면 그 요청은 건너뛰고 끝 알림에 적는다.
 - `reason` 이 `"redraw"` 면 옛 그림도 읽는다. `ArtifactData` `get` `pics/<키>` 로 무엇을 그렸는지(`kind`·`alt`·`sense`)와 저장 때 쓸 `version` 을 얻는다. 메모가 바꾸라는 것을 반영해 같은 그림을 되풀이하지 않는다.
 - `reason` 이 `"new"`·`"fill"` 이면 **그리기 전에** `ArtifactData` `get` `pics/<키>` 로 그림이 이미 있는지 본다. 열어 둔 앱이 낡은 "그림 없음" 기억 때문에 이미 그린 단어에 요청을 다시 쓸 수 있다. 있으면 **그리지 않는다** — 그 요청만 지운다(`ArtifactData` `delete` `picq/<키>` 에 1단계 `list` 가 알려 준 그 문서의 `version` 을 `if_version` 으로 준다. 5-2 의 `batch` 에 `delete` 항목만 넣어도 된다). 끝 알림에는 "이미 그림 있음 — 요청만 지움"으로 적는다. 이미 있는 그림을 다시 그리는 것은 `redraw` 뿐이다.
@@ -86,7 +89,7 @@ node 단어복습장_소스/pics/check_scene.mjs .superpowers/pics-work/return.s
 
 ### 5. 저장
 
-**5-1. 그림 문서 JSON 만들기.** 검사한 장면 파일을 그대로 `scene` 에 넣고 `v`·`at` 을 채우는 명령이다. 장면을 손으로 JSON 에 옮기다가 달라지는 일을 막는다. 먼저 `Write` 로 메타 파일 `.superpowers/pics-work/return.meta.json` 을 만든다.
+**5-1. 그림 문서 JSON 만들기.** 검사한 장면 파일을 그대로 `scene` 에 넣고 `v`·`by`(`"session"`)·`at` 을 채우는 명령이다. 장면을 손으로 JSON 에 옮기다가 달라지는 일을 막는다. 먼저 `Write` 로 메타 파일 `.superpowers/pics-work/return.meta.json` 을 만든다.
 
 ```json
 {
@@ -103,7 +106,7 @@ node 단어복습장_소스/pics/check_scene.mjs .superpowers/pics-work/return.s
 - 정지 그림이면 `scene` 대신 `"asset": "<자산 id>"` 를 메타에 넣고, 아래 명령에서 마지막 인자(장면 파일)를 뺀다.
 
 ```bash
-node -e "const fs=require('fs');const [m,o,s]=process.argv.slice(1);const d=JSON.parse(fs.readFileSync(m,'utf8'));if(s)d.scene=fs.readFileSync(s,'utf8');d.v=1;d.at=new Date().toISOString();fs.writeFileSync(o,JSON.stringify(d))" .superpowers/pics-work/return.meta.json .superpowers/pics-work/return.json .superpowers/pics-work/return.scene.svg
+node -e "const fs=require('fs');const [m,o,s]=process.argv.slice(1);const d=JSON.parse(fs.readFileSync(m,'utf8'));if(s)d.scene=fs.readFileSync(s,'utf8');d.v=1;d.by='session';d.at=new Date().toISOString();fs.writeFileSync(o,JSON.stringify(d))" .superpowers/pics-work/return.meta.json .superpowers/pics-work/return.json .superpowers/pics-work/return.scene.svg
 ```
 
 **5-2. 한 번에 쓰기.** 단어마다 `pics` 를 쓰고 `picq` 를 지운다. 10단어 안팎씩 묶는다(최대 25단어 = 50건).
@@ -400,11 +403,11 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
    - 이미 돈을 낸 WebP(`.superpowers/pics-work/<단어키>.webp`)는 **지우지 않는다.** 그 경로를 끝 알림에 적는다.
    - 다음에 같은 요청을 처리할 때는 그 파일이 있는지 먼저 본다. 있으면 **올리기만** 다시 한다. 이미 돈을 낸 그림은 다시 생성하지 않는다.
 
-8. **문서를 쓴다.** `kind: "metaphor"` 또는 `"compare"`, `asset`, `alt`, `sense`, `req`, `v`, `at` — `scene` 키는 쓰지 않는다. 5단계(저장)로 간다. 다시 그리기로 바뀐 옛 자산은 그대로 둔다(지우려면 사용자에게 묻는다).
+8. **문서를 쓴다.** `kind: "metaphor"` 또는 `"compare"`, `asset`, `alt`, `sense`, `req`, `v`, `by: "session"`, `at` — `scene` 키는 쓰지 않는다. 5단계(저장)로 간다. 다시 그리기로 바뀐 옛 자산은 그대로 둔다(지우려면 사용자에게 묻는다).
 
 ## 참고 5. 문서 모양
 
-**`pics/<키>`** — 이 세션이 쓴다. 모양: `{ word, kind, scene 또는 asset, alt, sense, req, v: 1, at }`
+**`pics/<키>`** — 이 세션이 쓴다(앱 안 Claude 도 쓴다). 모양: `{ word, kind, scene 또는 asset, alt, sense, req, v: 1, by, at }`
 
 | 키 | 값 |
 | --- | --- |
@@ -415,6 +418,7 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
 | `sense` | 그린 뜻. 예: "돌아오다". 비교형은 두 뜻을 ` / ` 로 이어 쓴다 |
 | `req` | 요청의 `{word, senses, example, translation, example2?, translation2?}` 그대로. 그림 보기의 [다시 그리기]와 뜻 표시에 쓰인다. `example2` 가 있으면 그림 보기 줄이 96px 로 그려지니 빠뜨리지 않는다 |
 | `v` | `1` |
+| `by` | 누가 그렸나. 이 세션이 쓰면 `"session"`, 앱 안 Claude 가 쓰면 `"app"` |
 | `at` | 쓴 때. UTC ISO 글자(`new Date().toISOString()`, 끝이 `Z`). "최근 그린 그림"이 이 값으로 정렬하니 다른 모양(`+09:00` 등)을 섞지 않는다 |
 
 `undefined` 값은 db 에 못 넣는다. 없는 키는 빼고 쓴다.
@@ -426,12 +430,15 @@ SVG `<text>` 로 쓴다. 앱 글꼴은 `<img>` 속 SVG 에서 쓸 수 없어서 
   example2?, translation2?,      // 예문이 둘인 단어만
   memo?,                         // [다시 그리기]에 적은 바라는 점. 없을 수 있다
   reason: "new" | "redraw" | "fill",   // 보낼 때 자동 · 다시 그리기 · 단어장 그림 채우기
+  fail?,                         // 앱이 단어 탓으로 못 그린 기록 {code: "invalid"|"skip"|"refused", reason(120자 안), at}. 없을 수 있다
   at }
 ```
 
+그린 뒤 `picq` 요청을 지우면 `fail` 도 같이 사라진다. `fail.reason` 에는 예문·해석 글이 들어 있지 않다.
+
 ## 참고 6. 지킬 것
 
-- **저작권**: 요청의 `example`·`example2`·`memo` 는 대본 인용일 수 있다. 저장소 파일·커밋·문서·ElevenLabs 프롬프트·참조 그림·`alt` 에 넣지 않는다. 앱이 [다시 그리기]에 쓰도록 db 의 `pics.req` 에만 둔다.
+- **저작권**: 요청의 `example`·`example2`·`memo` 는 대본 인용일 수 있다. 저장소 파일·커밋·문서·ElevenLabs 프롬프트·참조 그림·`alt` 에 넣지 않는다. 앱이 [다시 그리기]에 쓰도록 db 의 `pics.req` 에만 둔다. 대본 문장은 `fail` 기록·문서·스킬 예시에도 쓰지 않는다(예시는 지어낸 것만).
 - **개인 정보**: 이름·메일·주소·계정 정보를 프롬프트·그림·`alt` 에 넣지 않는다. 사용자의 단어장·학습 기록(`data/users/…`)은 읽지 않는다 — 요청 문서만 보고 그린다.
 - **작업 폴더**: `.superpowers/pics-work/` 는 git 에서 제외된다. `git add` 하지 않는다.
 - **저장소에 장면을 올리지 않는다**: 그린 장면의 원본은 db 다. `단어복습장_소스/pics/scenes/` 에는 예시만 있다.
