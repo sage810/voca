@@ -740,6 +740,25 @@ await withServers(async start => {
     }],
   ]);
 
+  /* 처음 화면으로 돌아가면 그 DAY 의 [그림 그리기] 는 사라진다 — 새 작업 화면에 옛 DAY 의 버튼이 남지 않게 */
+  await session('PC 1280×800 · DAY 저장 뒤 처음 화면으로 돌아갔다가 다시 시작', {url: URL_, width: 1280, height: 800, initScripts: [seed(), MOCK, ANSWER]}, openWork7, [
+    [30, 'DAY 저장 뒤 [그림 그리기] 가 보이는 상태에서 [처음 화면으로] → 칸(#pk-dayPics)이 숨음 · 새로 시작한 작업 화면에도 옛 DAY 의 버튼이 없음 · 저장한 단어에는 Claude 를 부르지 않음', async page => {
+      await finishDay7(page);
+      await page.waitFor(`${DAY_BTN} === ${JSON.stringify('그림 없는 단어 7개 — 그림 그리기')}`, 5000, 'DAY 저장 뒤 [그림 그리기] 버튼');
+      await page.click('#pk-btnNew');
+      await page.waitFor(`!document.getElementById('pk-start').hidden && document.getElementById('pk-work').hidden`, 3000, '처음 화면');
+      eq(await page.evaluate(`document.getElementById('pk-dayPics').hidden`), true, '처음 화면으로 돌아간 뒤 #pk-dayPics hidden');
+      await typeInto(page, '#pk-directText', 'return - 돌아오다');
+      await page.waitFor(`!document.getElementById('pk-directStart').disabled`, 3000, '[예문 고르기 시작] 켜짐');
+      await page.click('#pk-directStart');
+      await page.waitFor(`!document.getElementById('pk-work').hidden && ${WORD} === 'return'`, 5000, '새 작업 화면(return)');
+      eq(await page.evaluate(`document.getElementById('pk-dayPics').hidden`), true, '새 작업 화면의 #pk-dayPics hidden');
+      eq(await page.evaluate(DAY_BTN), '', '새 작업 화면의 [그림 그리기] 버튼 글자(없어야 해요)');
+      eq(await sentWords(page), '[]', '그림 요청으로 보낸 단어');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
   // 앱 안 Claude 가 없는 곳: DAY 저장 뒤에도 [그림 그리기] 버튼은 없고(요청만 조용히 넣는다)
   await session('PC 1280×800 · DAY 저장 뒤 · 앱 안 Claude 없음', {url: URL_, width: 1280, height: 800, initScripts: [seed({}, {noSample: true}), MOCK]}, openWork, [
     [29, '앱 안 Claude 가 없으면 DAY 저장 뒤 [그림 그리기] 버튼이 없고 picq/return 요청만 들어감', async page => {

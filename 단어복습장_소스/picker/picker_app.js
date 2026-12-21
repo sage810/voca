@@ -486,7 +486,7 @@ function openFile(f){
 }
 
 function startWork(parsed, deckName, notetypeName){
-  file = parsed;
+  file = parsed; resetDayPics();                         // 새 작업 화면에 앞 DAY 의 [그림 그리기] 가 남지 않게
   genBusy.clear();                                       // 앞 단어장에서 짓던 요청의 "짓는 중" 표시가 넘어오지 않게
   showWork();
   $("btnNew").textContent = file.direct ? "처음 화면으로" : "다른 파일 열기";   // 직접 입력은 파일을 연 게 아니라서
@@ -572,7 +572,7 @@ function deckTreeData(){
   return root;
 }
 function showDeckPicker(){
-  file = null; ++scanToken; dayPics = null;
+  file = null; ++scanToken; resetDayPics();
   $("work").hidden = true; $("picsView").hidden = true; $("start").hidden = false;
   ["progress","btnNew","btnExport","btnExportMd"].forEach(id => $(id).hidden = true);
   $("fileName").textContent = pkg.name;
@@ -1117,6 +1117,8 @@ async function refreshDayPics(){
   d.left = drawableOf(d.words.map(w => state.get(w)).filter(Boolean)).map(x => x.w);
   syncDayPics();
 }
+/* 그 DAY 가 끝났다(처음 화면·덱 고르기·DB 올리기로 나감, 새 작업 시작): 대상을 비우고 칸을 숨긴다. 그리는 중이면 drawDay 가 dayPics !== d 로 알아채고 손을 뗀다 */
+function resetDayPics(){ dayPics = null; syncDayPics(); }
 function setDayPics(words){
   if (!aiReady() || !picStoreOf()) return;
   dayPics = {words, left: null};
@@ -1585,6 +1587,7 @@ function initDB(r){
   toeicStatus();
 }
 function showDbUpload(){
+  resetDayPics();                                      // 작업 화면을 나간다 — 그 DAY 의 [그림 그리기] 도 같이 거둔다
   $("start").hidden = false; $("work").hidden = true; $("picsView").hidden = true;
   $("dbUp").hidden = false; $("drop").hidden = true; $("deckPick").hidden = true;
   $("dbCancel").hidden = !DB; $("dbProg").textContent = ""; $("dbState").textContent = "";
@@ -1828,7 +1831,7 @@ async function exportMdFile(){
 }
 
 /* ============ 이벤트 ============ */
-function backToStart(){ ++scanToken; file = null; pkg = null; dayPics = null; $("work").hidden = true; $("picsView").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; $("dbUp").hidden = true; ["progress","btnNew","btnExport","btnExportMd"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; renderDirectStatus(); }
+function backToStart(){ ++scanToken; file = null; pkg = null; resetDayPics(); $("work").hidden = true; $("picsView").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; $("dbUp").hidden = true; ["progress","btnNew","btnExport","btnExportMd"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; renderDirectStatus(); }
 function bindEvents(){
   try { const v = localStorage.getItem(KEY_STORE + ":auto"); if (v !== null) $("aiAuto").checked = v === "1"; } catch(e){}
   $("aiAuto").onchange = e => { try{ localStorage.setItem(KEY_STORE + ":auto", e.target.checked ? "1" : "0"); }catch(_){} if (file) renderPanel(); };
