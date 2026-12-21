@@ -329,18 +329,34 @@ test('drawPictures — 한 단어 호출의 refused 는 fail.code refused, 여�
 });
 
 test('drawPictures — 한 단어 호출의 invalid_json·empty_completion(답이 잘리거나 비어 있음)도 그 단어의 fail 로 남고, 5단어면 기록하지 않는다', async () => {
-  for (const code of ['invalid_json', 'empty_completion']) {
+  for (const [code, reason] of [['invalid_json', '답이 잘리거나 비어 있었어요'], ['empty_completion', '답이 비어 있었어요']]) {
     const one = setup();
     const out = await run({sample: fakeSample(codeErr(code)), store: one.store, mode: 'one', words: [req('alpha')]});
     assert.equal(out.error, code);
-    assert.deepEqual(out.failed, [{word: 'alpha', code, reason: '답이 잘리거나 비어 있었어요'}]);
+    assert.deepEqual(out.failed, [{word: 'alpha', code, reason}]);
     assert.equal(one.db.docs['picq/alpha'].fail.code, code);
-    assert.equal(one.db.docs['picq/alpha'].fail.reason, '답이 잘리거나 비어 있었어요');
+    assert.equal(one.db.docs['picq/alpha'].fail.reason, reason);
     const many = setup(), names = ['a1', 'a2', 'a3', 'a4', 'a5'];
     const bad = await run({sample: fakeSample(codeErr(code)), store: many.store, words: names.map(n => req(n))});
     assert.equal(bad.error, code);
     assert.deepEqual(bad.failed, []);
     for (const n of names) assert.ok(!many.db.docs['picq/' + n].fail, code + ' ' + n);
+  }
+});
+
+test('drawPictures — 한 단어 invalid_json 은 날답(e.text)으로 잘림·모양 깨짐을 가르고, 사유에는 글자 수만 넣는다', async () => {
+  const cut = '{"pictures": [{"word": "alpha", "scene": "<g', short = '{"pictures": []}', broken = '{"pictures": [{"word": "alpha", "scene": "<g a="1"/>"}]}';
+  const cases = [
+    [Object.assign(codeErr('invalid_json'), {text: cut}), `답이 길어 끝이 잘렸어요 (${cut.length}자)`],
+    [Object.assign(codeErr('invalid_json'), {message: 'The reply was cut short by the length limit', text: short}), `답이 길어 끝이 잘렸어요 (${short.length}자)`],
+    [Object.assign(codeErr('invalid_json'), {text: broken}), `답 모양(JSON)이 깨져 읽지 못했어요 (${broken.length}자)`],
+  ];
+  for (const [err, reason] of cases) {
+    const one = setup();
+    const out = await run({sample: fakeSample(err), store: one.store, mode: 'one', words: [req('alpha')]});
+    assert.equal(out.error, 'invalid_json');
+    assert.equal(one.db.docs['picq/alpha'].fail.reason, reason);
+    assert.ok(!one.db.docs['picq/alpha'].fail.reason.includes('pictures'), '날답 글은 사유에 넣지 않는다');
   }
 });
 

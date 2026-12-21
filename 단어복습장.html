@@ -1272,6 +1272,15 @@ function picDrawSafeReason(reason, entry) {
   return texts.some(t => reason.includes(t.trim())) ? PIC_DRAW_TOO_HARD : reason;
 }
 
+/* 읽지 못한 답의 까닭: 길이 한도로 잘렸는지, 끝까지 왔는데 JSON 모양이 깨졌는지 가른다(sample.json 은 message 에 어느 쪽인지 적고 e.text 에 날답을 준다).
+   사유에는 답 글자 수만 넣는다 — 답 글은 넣지 않는다(R6) */
+function picDrawBadAnswerReason(code, e) {
+  const text = e && typeof e.text === 'string' ? e.text : '';
+  if (code !== 'invalid_json' || !text) return code === 'empty_completion' ? '답이 비어 있었어요' : '답이 잘리거나 비어 있었어요';
+  const cut = /cut short|truncat|length limit|max.?tokens/i.test(String(e.message || '')) || !/[}\]]\s*(```)?\s*$/.test(text);
+  return cut ? `답이 길어 끝이 잘렸어요 (${text.length}자)` : `답 모양(JSON)이 깨져 읽지 못했어요 (${text.length}자)`;
+}
+
 /* 앱 안 Claude 로 뜻 그림을 그려 저장한다 (던지지 않는다). mode: 'redraw'(1장·complex·덮어씀) · 'fill'·'new'(5장까지) · 'one'(1장).
    → {saved: [단어], exists: [단어], failed: [{word, code, reason}], skipped: [단어], error: null | 오류 코드}.
    redraw 가 아니면 이미 그림이 있는 단어(exists)와 지난 실패가 남은 단어(skipped)는 Claude 에게 보내지 않는다. 호출 오류는 error 만 채우고 저장·기록은 없다 */
@@ -1326,8 +1335,9 @@ async function drawPictures({sample, store, chars, words, mode, memo = '', signa
     catch (e) {
       const code = e && typeof e.code === 'string' && e.code ? e.code : 'upstream_error';
       /* 한 단어 호출의 거절·잘린 답·빈 답만 그 단어 탓으로 본다(여러 단어 호출이면 어느 단어 탓인지 모른다). 사유는 고정 글이라 예문·해석이 새지 않는다(R6) */
+      if (code === 'invalid_json') console.warn('뜻 그림: 답을 JSON 으로 읽지 못함', e.message, '답 길이', typeof e.text === 'string' ? e.text.length : '없음');
       if (picked.length === 1 && (code === 'refused' || code === 'invalid_json' || code === 'empty_completion')) {
-        const reason = code === 'refused' ? '앱 안 Claude 가 이 단어의 그림을 거절했어요' : '답이 잘리거나 비어 있었어요';
+        const reason = code === 'refused' ? '앱 안 Claude 가 이 단어의 그림을 거절했어요' : picDrawBadAnswerReason(code, e);
         await store.markFailed(picked[0].word, {code, reason});
         result.failed.push({word: entries[0].word, code, reason});
       }
