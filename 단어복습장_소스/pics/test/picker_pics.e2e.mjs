@@ -26,7 +26,8 @@ const AT = '2026-12-17T09:00:00.000Z';
 const PIC_RETURN = {word: 'return', kind: 'motion', scene: SCENE, alt: '레이가 집에서 나갔다가 돌아오는 그림', sense: '돌아오다', v: 1, at: AT};
 const BASE_DOCS = {'data/users/u-test/meta': {seeded: true}};               // 예시 폴더를 심지 않게
 /* 가짜 claude 보다 먼저 도는 스크립트: 가짜 db 에 문서를 넣는다(처음 열 때만) */
-const seed = (docs = {}) => `(() => { try { if (!localStorage.getItem('__mockClaude')) localStorage.setItem('__mockClaude', ${JSON.stringify(JSON.stringify({docs: {...BASE_DOCS, ...docs}}))}); } catch (e) {} })();`;
+/* extra = 가짜 claude 손잡이의 처음 값(예: {noSample: true} = 앱 안 Claude 없음 · {sampleError: 'not_granted'}) */
+const seed = (docs = {}, extra = {}) => `(() => { try { if (!localStorage.getItem('__mockClaude')) localStorage.setItem('__mockClaude', ${JSON.stringify(JSON.stringify({docs: {...BASE_DOCS, ...docs}, ...extra}))}); } catch (e) {} })();`;
 
 /* 그림 보기(항목 4~7): 단어장 d1(return·benefit·report) · 그림 문서 return(가장 최근, req 있음)·orbit(단어장 밖) · report 에는 메모가 든 다시 그리기 요청.
    예문은 모두 지어낸 문장이다 */
@@ -50,6 +51,23 @@ const PICS_DOCS = {
   'picq/report': {word: 'report', senses: D1[2].senses, example: 'Nana will report the news to Rei.', translation: D1[2].translation,
     example2: 'Rei read the report twice.', translation2: D1[2].ex2.translation, reason: 'redraw', memo: '나나가 주는 쪽', at: '2026-12-17T07:00:00.000Z'},
 };
+/* 앱 안 Claude 가 없거나 거절했을 때 [다시 그리기]: 요청만 쓰고 세션 안내 */
+const REQ_TOAST = '그림을 다시 그려 달라고 적어 두었어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.';
+const DRAWN_TOAST = '다시 그렸어요.';
+const RATE_TOAST = '지금은 그림을 그릴 수 없어요(사용량 제한). 잠시 뒤 다시 눌러 주세요.';
+const STILL_ASK = '지금 그림은 정지 그림이에요. 코드 그림으로 바꿀까요?';
+const FAIL_RE = /^그리지 못했어요 — .+\. \[다시 그리기\]로 다시 해 보세요\.$/;
+/* 가짜 앱 안 Claude 의 답: 요청 첫 단어의 그림 하나. window.__draw.bad 면 모르는 포즈(cat_x)가 든 장면. 페이지 안에서 도는 함수라 바깥 값을 쓰지 않는다 */
+function answerFn(prompt) {
+  const m = prompt.match(/### 1\. word: ("(?:[^"\\]|\\.)*")/);
+  if (!m) return {};                                   // 그림 요청이 아닌 물음(작업 화면 자동 추천 등)에는 빈 답
+  const word = JSON.parse(m[1]);
+  const slot = window.__draw.bad ? 'cat_x' : 'rei';
+  return {pictures: [{word, kind: 'motion', alt: 'APP: ' + word, sense: '새 뜻',
+    scene: '<line x1="10" y1="186" x2="390" y2="186" stroke="#4b3b6b" stroke-width="3.4" stroke-linecap="round"/><g data-char="' + slot + '" data-x="100" data-y="185" data-h="55"></g>'}]};
+}
+const ANSWER = `window.__draw = {bad: false}; window.__mockSampleAnswer = ${answerFn.toString()};`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const FILL_TOAST = n => `그림 요청 ${n}개를 넣었어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.`;
 const NO_DB = 'claude.ai 에 로그인한 단어복습장에서 열어야 그림을 볼 수 있어요.';
 
@@ -90,6 +108,20 @@ const ROW_FIT = `(() => { const px = v => parseFloat(v) || 0;
       word: Math.round(wd.getBoundingClientRect().height), lh: px(getComputedStyle(wd).lineHeight),
       pic: img ? {h: Math.round(b.height), ratio: +(i.width / i.height).toFixed(2), inside: b.left >= inL - 1 && b.right <= inR + 1} : null}; })}; })()`;
 
+/* 그리는 중 화면(작업 5): 줄 key 의 "그리는 중…" + [멈추기] 가 보이는지 · 작업 화면 미리보기의 같은 것 · 모든 [다시 그리기] 가 잠겼는지(true,false…) · 그리는 중 표시가 하나도 없는지 */
+const rowSel = key => `#pk-picsList .pic-row[data-key="${key}"]`;
+const rowRun = key => `(() => { const r = document.querySelector('${rowSel(key)} .pic-run'); return !!r && !r.hidden && r.getBoundingClientRect().height > 0 && r.textContent.includes('그리는 중…') && !!r.querySelector('button.pic-stop'); })()`;
+const PANE_RUN = `(() => { const r = document.querySelector('#pk-panePic .pk-panepic-run'); return !!r && !r.hidden && r.getBoundingClientRect().height > 0 && r.textContent.includes('그리는 중…') && !!r.querySelector('button'); })()`;
+const REDO_LOCKS = `[...document.querySelectorAll('#pk-picsList .pic-redo, #pk-panePicRedraw')].map(b => b.disabled).join()`;
+const IDLE = `!document.querySelector('.pic-run:not([hidden]), .pk-panepic-run:not([hidden])') && [...document.querySelectorAll('#pk-picsList .pic-redo, #pk-panePicRedraw')].every(b => !b.disabled)`;
+const rowAlt = key => `((document.querySelector('${rowSel(key)} img.pic-img') || {}).alt || '')`;
+const rowFail = key => `(() => { const f = document.querySelector('${rowSel(key)} .pic-fail'); return f && !f.hidden && f.getBoundingClientRect().height > 0 ? f.textContent : ''; })()`;
+const PANE_ALT = `((document.querySelector('#pk-panePic img.pic-img') || {}).alt || '')`;
+const doc = async (page, key) => JSON.parse(await page.evaluate(`JSON.stringify(window.__mock.docs[${JSON.stringify(key)}] || null)`));
+const mock = (page, set) => page.evaluate(`Object.assign(window.__mock, ${JSON.stringify(set)}), true`);
+const samples = page => page.evaluate(`window.__mock.samples`);
+const redoOpts = page => page.evaluate(`(() => { const o = window.__mock.lastSampleOpts; return o && JSON.stringify({modelTier: o.modelTier, cache: o.cache, signal: 'signal' in o}); })()`);
+
 /* selector 에 포커스를 주고 글자를 넣는다(진짜 입력처럼 input 이벤트가 난다) */
 async function typeInto(page, selector, text) {
   ok(await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (el) el.focus(); return !!el && document.activeElement === el; })()`), `${selector} 에 포커스를 줄 수 없어요`);
@@ -128,6 +160,15 @@ async function openWork(page) {
   await page.waitFor(`!document.getElementById('pk-directStart').disabled`, 3000, '[예문 고르기 시작] 켜짐');
   await page.click('#pk-directStart');
   await page.waitFor(`!document.getElementById('pk-work').hidden && ${WORD} === 'return' && !!document.querySelector('#pk-panel .cand')`, 5000, '작업 화면(return · 후보 문장)');
+}
+/* 그림 보기 확인 준비(작업 5): 예문 고르기 첫 화면 → [그림 보기] → 단어장 d1(return · benefit · report) 목록, return 그림이 뜰 때까지 */
+async function openPicsD1(page) {
+  await openPickerFirst(page);
+  await page.click('#pk-picsOpen');
+  await page.waitFor(listReady(['return', 'orbit']), 5000, '그림 보기 — 최근 그린 그림 목록');
+  eq(await selectWhich(page, '1'), '1', '#pk-picsWhich 에서 고른 값(단어장 d1)');
+  await page.waitFor(listReady(['return', 'benefit', 'report']), 5000, '단어장 d1 목록(return, benefit, report)');
+  await page.waitFor(`(${PICS}).rows[0].pic`, 5000, 'return 줄 그림이 보이기');
 }
 /* 항목이 틀렸을 때 남길 화면 상태와 콘솔 오류 */
 async function diagnose(page) {
@@ -175,8 +216,9 @@ await withServers(async start => {
     }],
   ]);
 
-  await session('PC 1280×800 · pics/return 있음', {url: URL_, width: 1280, height: 800, initScripts: [seed({'pics/return': PIC_RETURN}), MOCK]}, openWork, [
-    [2, 'pics/return 이 있으면 작업 화면 #pk-panePic 에 그림(뜻 바로 뒤 · 96px · 멈춘 장면) · 메모 "비교로" + [다시 그리기] → picq/return {reason:redraw, memo:비교로} · 토스트 · 고르던 작업은 그대로', async page => {
+  // 앱 안 Claude 가 없는 곳(noSample): [다시 그리기]는 예전처럼 요청만 쓰고 세션 안내를 보인다
+  await session('PC 1280×800 · pics/return 있음 · 앱 안 Claude 없음', {url: URL_, width: 1280, height: 800, initScripts: [seed({'pics/return': PIC_RETURN}, {noSample: true}), MOCK]}, openWork, [
+    [2, 'pics/return 이 있으면 작업 화면 #pk-panePic 에 그림(뜻 바로 뒤 · 96px · 멈춘 장면) · 메모 "비교로" + [다시 그리기] → (앱 안 Claude 없음) picq/return {reason:redraw, memo:비교로} · 세션 안내 토스트 · Claude 를 부르지 않음 · 고르던 작업은 그대로', async page => {
       await page.waitFor(PANE_PIC_SHOWN, 5000, '작업 화면 #pk-panePic 에 return 그림이 보이기');
       const g = await page.evaluate(`(() => { const b = document.getElementById('pk-panePic'), box = b.querySelector('.pic-box'), m = document.querySelector('#pk-wordPane .meaning');
         return {h: box ? box.getBoundingClientRect().height : -1, afterMeaning: !!m && m.nextElementSibling === b, alt: b.querySelector('img.pic-img').alt,
@@ -198,7 +240,8 @@ await withServers(async start => {
       eq(req.memo, '비교로', "__mock.docs['picq/return'].memo");
       eq(req.word, 'return', 'picq/return.word');
       eq(JSON.stringify(req.senses), JSON.stringify([{pos: '동사', text: '돌아오다'}]), 'picq/return.senses');
-      await page.waitFor(`${TOAST} === '그림을 다시 그려 달라고 적어 두었어요.'`, 3000, '토스트 "그림을 다시 그려 달라고 적어 두었어요."');
+      await page.waitFor(`${TOAST} === ${JSON.stringify(REQ_TOAST)}`, 3000, `토스트 "${REQ_TOAST}"`);
+      eq(await samples(page), 0, 'sample.json 부른 횟수(앱 안 Claude 없음)');
       eq(await page.evaluate(`document.getElementById('pk-panePicMemo').value`), '', '요청한 뒤 메모 칸(비움)');
       eq(JSON.stringify(await page.evaluate(WORK_STATE)), JSON.stringify(before), '[다시 그리기]를 누른 뒤 작업 상태(지금 단어 · 고른 예문 · 진행 · 저장한 단어장)');
       ok(await page.evaluate(PANE_PIC_SHOWN), '[다시 그리기]를 누른 뒤 미리보기 그림이 사라졌어요');
@@ -206,7 +249,7 @@ await withServers(async start => {
     }],
   ]);
 
-  await session('PC 1280×800 · 그림 보기(단어장 d1 · 최근 그린 그림)', {url: URL_, width: 1280, height: 800, initScripts: [seed(PICS_DOCS), MOCK]}, openPickerFirst, [
+  await session('PC 1280×800 · 그림 보기(단어장 d1 · 최근 그린 그림) · 앱 안 Claude 없음', {url: URL_, width: 1280, height: 800, initScripts: [seed(PICS_DOCS, {noSample: true}), MOCK]}, openPickerFirst, [
     [4, '첫 화면 [그림 보기](PICTURES 상자) → 그림 보기 화면 · "최근 그린 그림" 목록이 at 최신 순(return, orbit) · 그림 칸 128px · 멈춘 장면 + ↻ · [단어장 그림 채우기] 꺼짐', async page => {
       const entry = await page.evaluate(`(() => { const e = document.getElementById('pk-picsEntry'), b = document.getElementById('pk-picsOpen');
         return {shown: !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0, drop: !!e && e.classList.contains('drop'),
@@ -283,10 +326,213 @@ await withServers(async start => {
       eq(JSON.stringify(req.senses), JSON.stringify(PIC_REQ.senses), 'picq/return.senses(req 그대로)');
       eq(req.word, 'return', 'picq/return.word');
       ok(!('example2' in req) && !('translation2' in req), 'req 에 없는 둘째 예문 키가 들어갔어요');
-      await page.waitFor(`${TOAST} === '그림을 다시 그려 달라고 적어 두었어요.'`, 3000, '토스트 "그림을 다시 그려 달라고 적어 두었어요."');
+      await page.waitFor(`${TOAST} === ${JSON.stringify(REQ_TOAST)}`, 3000, `토스트 "${REQ_TOAST}"`);
+      eq(await samples(page), 0, 'sample.json 부른 횟수(앱 안 Claude 없음)');
       await page.waitFor(`${STATUSES} === ${JSON.stringify(JSON.stringify(['다시 그리기 요청됨', '그림 있음']))}`, 3000, '요청한 뒤 상태(return=다시 그리기 요청됨 · orbit=그림 있음)');
       eq(await page.evaluate(`document.querySelector('${ROW} .pic-memo').value`), '', '요청한 뒤 메모 칸(비움)');
       eq(await page.evaluate(`[...document.querySelectorAll('#pk-picsList .pic-row')].map(r => r.dataset.e2e).join()`), 'kept,kept', '요청한 뒤 목록 줄(다시 그리지 않고 상태 글자만 바꿔야 해요)');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  /* ---------- 작업 5: [다시 그리기] 가 앱 안 Claude 로 바로 그린다 (가짜 sample.json · 답은 ANSWER) ---------- */
+  await session('PC 1280×800 · 그림 보기(단어장 d1) · 앱 안 Claude 로 다시 그리기', {url: URL_, width: 1280, height: 800, initScripts: [seed(PICS_DOCS), MOCK, ANSWER]}, openPicsD1, [
+    [10, '그림 보기 줄 메모 "비교로" + [다시 그리기] → 그 줄에 "그리는 중…"·[멈추기] · 끝나면 그 줄 그림이 새 장면 · pics/return.by=app · picq 없음 · sample.json {modelTier:complex, cache:false, signal} · 토스트 "다시 그렸어요."', async page => {
+      await mock(page, {sampleDelay: 700, samples: 0});
+      await typeInto(page, `${rowSel('return')} .pic-memo`, '비교로');
+      await page.click(`${rowSel('return')} .pic-redo`);
+      await page.waitFor(rowRun('return'), 3000, 'return 줄에 "그리는 중…"과 [멈추기]');
+      eq(await page.evaluate(REDO_LOCKS), 'true,true,true', '그리는 중 줄마다 [다시 그리기] disabled');
+      await shot(page, 'picker_redraw_running_1280x800.png');
+      await page.waitFor(`${rowAlt('return')} === 'APP: return'`, 5000, 'return 줄 그림이 새 장면(alt "APP: return")으로 바뀌기');
+      await page.waitFor(`${TOAST} === ${JSON.stringify(DRAWN_TOAST)}`, 3000, `토스트 "${DRAWN_TOAST}"`);
+      await page.waitFor(IDLE, 3000, '끝난 뒤 그리는 중 표시가 사라지고 [다시 그리기]가 다시 눌리기');
+      const d = await doc(page, 'pics/return');
+      eq(d.by, 'app', 'pics/return.by');
+      eq(d.alt, 'APP: return', 'pics/return.alt');
+      eq(await doc(page, 'picq/return'), null, 'picq/return(그린 뒤에는 요청이 없어요)');
+      eq(await samples(page), 1, 'sample.json 부른 횟수');
+      eq(await redoOpts(page), JSON.stringify({modelTier: 'complex', cache: false, signal: true}), '[다시 그리기]의 sample.json 옵션');
+      eq(await page.evaluate(STATUSES), JSON.stringify(['그림 있음', '그림 없음', '다시 그리기 요청됨']), '줄마다 상태');
+      eq(await page.evaluate(`document.querySelector('${rowSel('return')} .pic-memo').value`), '', '그린 뒤 메모 칸(비움)');
+      await shot(page, 'picker_redraw_done_1280x800.png');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+    [14, '그리는 중에 같은 줄·다른 줄 [다시 그리기] 는 잠겨 있고 sample.json 은 한 번만 부름 · 끝나면 다시 눌림', async page => {
+      await mock(page, {sampleDelay: 1500, samples: 0});
+      await page.click(`${rowSel('benefit')} .pic-redo`);
+      await page.waitFor(rowRun('benefit'), 3000, 'benefit 줄에 "그리는 중…"과 [멈추기]');
+      eq(await page.evaluate(rowRun('return')), false, '그리지 않는 return 줄에는 그리는 중 표시가 없어야 해요');
+      eq(await page.evaluate(REDO_LOCKS), 'true,true,true', '그리는 중 줄마다 [다시 그리기] disabled');
+      await page.click(`${rowSel('benefit')} .pic-redo`);        // 같은 줄
+      await page.click(`${rowSel('return')} .pic-redo`);         // 다른 줄
+      await sleep(300);
+      eq(await samples(page), 1, '잠긴 버튼을 눌러도 sample.json 부른 횟수');
+      await page.waitFor(`!!window.__mock.docs['pics/benefit']`, 5000, 'benefit 그림이 저장되기');
+      await page.waitFor(IDLE, 3000, '끝난 뒤 그리는 중 표시가 사라지고 [다시 그리기]가 다시 눌리기');
+      eq((await doc(page, 'pics/benefit')).by, 'app', 'pics/benefit.by');
+      await page.waitFor(`(${PICS}).rows[1].pic && ${rowAlt('benefit')} === 'APP: benefit'`, 3000, 'benefit 줄에 그림이 뜨기');
+      eq(await samples(page), 1, '끝난 뒤 sample.json 부른 횟수');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+    [13, '[멈추기] → 원래 화면으로 돌아오고(그리는 중 표시 사라짐 · 다시 눌림) 그림은 저장되지 않고 알림이 없음', async page => {
+      await mock(page, {sampleDelay: 5000, samples: 0});
+      await page.evaluate(`document.getElementById('pk-toast').textContent = ''`);
+      await page.click(`${rowSel('report')} .pic-redo`);
+      await page.waitFor(rowRun('report'), 3000, 'report 줄에 "그리는 중…"과 [멈추기]');
+      await page.click(`${rowSel('report')} .pic-stop`);
+      await page.waitFor(IDLE, 2000, '[멈추기] 뒤 바로 원래 화면(그리는 중 표시 없음 · [다시 그리기] 눌림)');
+      await sleep(300);
+      eq(await samples(page), 1, 'sample.json 부른 횟수');
+      eq(await page.evaluate(`window.__mock.lastSampleOpts.signal.aborted`), true, '멈춘 뒤 signal.aborted');
+      eq(await doc(page, 'pics/report'), null, 'pics/report(저장되지 않아야 해요)');
+      eq(await page.evaluate(TOAST), '', '알림(없어야 해요)');
+      eq(await page.evaluate(rowFail('report')), '', '멈춘 뒤 줄의 실패 글');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+    [12, '검사에 걸리는 답(모르는 포즈) → 줄에 "그리지 못했어요 — 까닭. [다시 그리기]로 다시 해 보세요." · picq/return.fail.code=invalid · 옛 그림 그대로', async page => {
+      await mock(page, {sampleDelay: 0, samples: 0});
+      await page.evaluate(`window.__draw.bad = true; document.getElementById('pk-toast').textContent = ''`);
+      const old = JSON.stringify(await doc(page, 'pics/return')), oldAlt = await page.evaluate(rowAlt('return'));
+      await page.click(`${rowSel('return')} .pic-redo`);
+      await page.waitFor(`${rowFail('return')} !== ''`, 5000, 'return 줄에 실패 글이 보이기');
+      const text = await page.evaluate(rowFail('return'));
+      ok(FAIL_RE.test(text), `실패 글 모양: ${JSON.stringify(text)}`);
+      await shot(page, 'picker_redraw_fail_1280x800.png');
+      await page.waitFor(IDLE, 3000, '끝난 뒤 [다시 그리기]가 다시 눌리기');
+      eq((await doc(page, 'picq/return')).fail.code, 'invalid', 'picq/return.fail.code');
+      eq(JSON.stringify(await doc(page, 'pics/return')), old, 'pics/return(옛 그림 그대로)');
+      eq(await page.evaluate(rowAlt('return')), oldAlt, '줄의 그림(옛 그림 그대로)');
+      eq(await page.evaluate(TOAST), '', '알림(없어야 해요 — 단어 탓 실패는 줄에만 적어요)');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+    [17, 'rate_limited → 토스트 "지금은 그림을 그릴 수 없어요(사용량 제한)…" · 줄의 실패 글 지움 · [다시 그리기] 다시 눌려 고치면 그려짐', async page => {
+      await page.evaluate(`window.__draw.bad = false`);
+      await mock(page, {sampleError: 'rate_limited', samples: 0});
+      await page.click(`${rowSel('return')} .pic-redo`);
+      await page.waitFor(`${TOAST} === ${JSON.stringify(RATE_TOAST)}`, 5000, `토스트 "${RATE_TOAST}"`);
+      await page.waitFor(IDLE, 3000, '[다시 그리기]가 다시 눌리기');
+      eq(await page.evaluate(rowFail('return')), '', '호출 전체 실패는 줄에 실패 글을 남기지 않아요');
+      eq(await samples(page), 1, 'sample.json 부른 횟수');
+      eq((await doc(page, 'picq/return')).fail, undefined, 'picq/return.fail(호출 전체 실패는 기록하지 않아요)');
+      await mock(page, {sampleError: ''});
+      await page.click(`${rowSel('return')} .pic-redo`);
+      await page.waitFor(`${TOAST} === ${JSON.stringify(DRAWN_TOAST)}`, 5000, `다시 눌러 그린 뒤 토스트 "${DRAWN_TOAST}"`);
+      eq(await samples(page), 2, '다시 누른 뒤 sample.json 부른 횟수');
+      eq(await doc(page, 'picq/return'), null, '그린 뒤 picq/return');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  await session('PC 1280×800 · 작업 화면 미리보기 · 앱 안 Claude 로 다시 그리기', {url: URL_, width: 1280, height: 800, initScripts: [seed({'pics/return': PIC_RETURN}), MOCK, ANSWER]}, openWork, [
+    [11, '작업 화면 미리보기 [다시 그리기] → "그리는 중…"·[멈추기] · 끝나면 미리보기 그림이 새 장면 · pics/return.by=app · picq 없음 · 토스트 · 메모 비움 · 고르던 작업은 그대로', async page => {
+      await page.waitFor(PANE_PIC_SHOWN, 5000, '작업 화면 #pk-panePic 에 return 그림이 보이기');
+      await mock(page, {sampleDelay: 700, samples: 0});
+      await typeInto(page, '#pk-panePicMemo', '비교로');
+      const before = await page.evaluate(WORK_STATE);
+      await page.click('#pk-panePicRedraw');
+      await page.waitFor(PANE_RUN, 3000, '미리보기에 "그리는 중…"과 [멈추기]');
+      eq(await page.evaluate(`document.getElementById('pk-panePicRedraw').disabled`), true, '그리는 중 #pk-panePicRedraw disabled');
+      await shot(page, 'picker_panepic_running_1280x800.png');
+      await page.waitFor(`${PANE_ALT} === 'APP: return'`, 5000, '미리보기 그림이 새 장면(alt "APP: return")으로 바뀌기');
+      await page.waitFor(`${TOAST} === ${JSON.stringify(DRAWN_TOAST)}`, 3000, `토스트 "${DRAWN_TOAST}"`);
+      await page.waitFor(IDLE, 3000, '끝난 뒤 그리는 중 표시가 사라지고 [다시 그리기]가 다시 눌리기');
+      eq((await doc(page, 'pics/return')).by, 'app', 'pics/return.by');
+      eq(await doc(page, 'picq/return'), null, 'picq/return');
+      eq(await samples(page), 1, 'sample.json 부른 횟수');
+      eq(await redoOpts(page), JSON.stringify({modelTier: 'complex', cache: false, signal: true}), '[다시 그리기]의 sample.json 옵션');
+      eq(await page.evaluate(`document.getElementById('pk-panePicMemo').value`), '', '그린 뒤 메모 칸(비움)');
+      eq(JSON.stringify(await page.evaluate(WORK_STATE)), JSON.stringify(before), '그린 뒤 작업 상태');
+      ok(await page.evaluate(PANE_PIC_SHOWN), '그린 뒤 미리보기 그림이 보여요');
+      await shot(page, 'picker_panepic_done_1280x800.png');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+    [19, '미리보기에서 검사에 걸리는 답 → 미리보기에 "그리지 못했어요 — …" · 옛 그림 그대로 · [다시 그리기] 다시 눌림', async page => {
+      await page.evaluate(`window.__draw.bad = true`);
+      await mock(page, {sampleDelay: 0, samples: 0});
+      const old = JSON.stringify(await doc(page, 'pics/return'));
+      await page.click('#pk-panePicRedraw');
+      await page.waitFor(`(() => { const f = document.querySelector('#pk-panePic .pk-panepic-fail'); return !!f && !f.hidden && ${FAIL_RE}.test(f.textContent); })()`, 5000, '미리보기에 실패 글이 보이기');
+      await page.waitFor(IDLE, 3000, '끝난 뒤 [다시 그리기]가 다시 눌리기');
+      eq((await doc(page, 'picq/return')).fail.code, 'invalid', 'picq/return.fail.code');
+      eq(JSON.stringify(await doc(page, 'pics/return')), old, 'pics/return(옛 그림 그대로)');
+      eq(await page.evaluate(PANE_ALT), 'APP: return', '미리보기 그림(앞 항목에서 그린 그림 그대로)');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  await session('PC 1280×800 · 정지 그림 줄 · 앱 안 Claude 로 다시 그리기', {url: URL_, width: 1280, height: 800,
+    initScripts: [seed({'pics/return': {word: 'return', kind: 'still', asset: '0123456789abcdef0123456789abcdef', alt: '시험용 정지 그림', sense: '돌아오다', v: 1, at: AT}}), MOCK, ANSWER]}, async page => {
+    await page.waitFor(`typeof picStore !== 'undefined' && !!picStore && !document.getElementById('browseEmpty').hidden`, 15000, '단어복습장 첫 화면(서버 저장 · 폴더 없음)');
+    await openPicker(page);
+    await uploadDb(page);
+    await page.click('#pk-picsOpen');
+    await page.waitFor(listReady(['return']), 5000, '그림 보기 — 최근 그린 그림 목록(return)');
+  }, [
+    [15, '정지 그림(asset 만) 줄 [다시 그리기] → "지금 그림은 정지 그림이에요. 코드 그림으로 바꿀까요?" 물음 · 취소하면 sample.json 0번·그림 그대로 · 바꾸기를 누르면 그려서 코드 그림으로 바뀜', async page => {
+      const old = JSON.stringify(await doc(page, 'pics/return'));
+      await page.click(`${rowSel('return')} .pic-redo`);
+      await page.waitFor(`!document.getElementById('pk-ask').hidden`, 3000, '정지 그림을 바꿀지 묻는 창');
+      eq(await page.evaluate(`document.getElementById('pk-askTitle').textContent`), STILL_ASK, '묻는 글');
+      await page.click('#pk-askBtns [data-v="no"]');
+      await page.waitFor(`document.getElementById('pk-ask').hidden`, 3000, '취소 뒤 묻는 창 닫힘');
+      await sleep(200);
+      eq(await samples(page), 0, '취소한 뒤 sample.json 부른 횟수');
+      eq(JSON.stringify(await doc(page, 'pics/return')), old, '취소한 뒤 pics/return');
+      eq(await doc(page, 'picq/return'), null, '취소한 뒤 picq/return(요청도 쓰지 않아요)');
+      await page.waitFor(IDLE, 2000, '취소한 뒤 [다시 그리기]가 눌리기');
+      await page.click(`${rowSel('return')} .pic-redo`);
+      await page.waitFor(`!document.getElementById('pk-ask').hidden`, 3000, '다시 누르면 다시 묻는 창');
+      await page.click('#pk-askBtns [data-v="go"]');
+      await page.waitFor(`${TOAST} === ${JSON.stringify(DRAWN_TOAST)}`, 5000, `바꾸기 뒤 토스트 "${DRAWN_TOAST}"`);
+      const d = await doc(page, 'pics/return');
+      eq(d.by, 'app', 'pics/return.by');
+      ok(typeof d.scene === 'string' && d.scene.includes('data-char'), 'pics/return.scene(코드 그림)');
+      eq(await samples(page), 1, '바꾼 뒤 sample.json 부른 횟수');
+      await page.waitFor(`${rowAlt('return')} === 'APP: return'`, 3000, '줄 그림이 새 코드 그림으로 바뀌기');
+    }],
+  ]);
+
+  await session('PC 1280×800 · 그림 보기(단어장 d1) · 앱 안 Claude 거절(not_granted)', {url: URL_, width: 1280, height: 800, initScripts: [seed(PICS_DOCS, {sampleError: 'not_granted'}), MOCK, ANSWER]}, openPicsD1, [
+    [16, 'sample.json 이 not_granted → 요청만 쓰고(reason=redraw·메모) 토스트 "그림을 다시 그려 달라고 적어 두었어요. 세션에서 …" · 그 뒤 [다시 그리기] 는 Claude 를 부르지 않음', async page => {
+      await typeInto(page, `${rowSel('return')} .pic-memo`, '비교로');
+      await page.click(`${rowSel('return')} .pic-redo`);
+      await page.waitFor(`${TOAST} === ${JSON.stringify(REQ_TOAST)}`, 5000, `토스트 "${REQ_TOAST}"`);
+      await page.waitFor(IDLE, 3000, '[다시 그리기]가 다시 눌리기');
+      eq(await samples(page), 1, '처음 누른 뒤 sample.json 부른 횟수');
+      const q = await doc(page, 'picq/return');
+      eq(q.reason, 'redraw', 'picq/return.reason');
+      eq(q.memo, '비교로', 'picq/return.memo');
+      eq(await page.evaluate(rowFail('return')), '', '거절은 줄에 실패 글을 남기지 않아요');
+      await page.waitFor(`${STATUSES} === ${JSON.stringify(JSON.stringify(['다시 그리기 요청됨', '그림 없음', '다시 그리기 요청됨']))}`, 3000, '요청한 뒤 상태');
+      await page.evaluate(`document.getElementById('pk-toast').textContent = ''`);
+      await page.click(`${rowSel('return')} .pic-redo`);
+      await page.waitFor(`${TOAST} === ${JSON.stringify(REQ_TOAST)}`, 5000, `다시 눌렀을 때도 토스트 "${REQ_TOAST}"`);
+      await sleep(200);
+      eq(await samples(page), 1, '다시 누른 뒤 sample.json 부른 횟수(그대로여야 해요)');
+      eq(await doc(page, 'pics/return').then(d => d.by), undefined, 'pics/return(그대로)');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  await session('PC 1280×800 · 그리는 중에 다른 목록으로 · 앱 안 Claude 로 다시 그리기', {url: URL_, width: 1280, height: 800, initScripts: [seed(PICS_DOCS), MOCK, ANSWER]}, openPicsD1, [
+    [18, '그리는 중에 "최근 그린 그림"으로 바꾸면 새 목록 줄은 그대로(늦게 온 결과가 바꾸지 않음 · 버튼은 잠김) · db 에는 저장되고 끝나면 [다시 그리기] 가 다시 눌림', async page => {
+      await mock(page, {sampleDelay: 1200, samples: 0});
+      await page.click(`${rowSel('return')} .pic-redo`);
+      await page.waitFor(rowRun('return'), 3000, 'return 줄에 "그리는 중…"과 [멈추기]');
+      eq(await selectWhich(page, 'recent'), 'recent', '#pk-picsWhich 에서 고른 값');
+      await page.waitFor(listReady(['return', 'orbit']), 5000, '최근 그린 그림 목록(return, orbit)');
+      await page.waitFor(`(${PICS}).rows.every(r => r.pic)`, 5000, '새 목록 그림이 보이기');
+      await page.evaluate(`document.querySelectorAll('#pk-picsList .pic-row').forEach(r => { r.dataset.e2e = 'kept'; })`);
+      const listed = await page.evaluate(STATUSES);                // 새 목록을 읽은 때의 상태(그 뒤 늦게 온 결과가 바꾸지 않아야 한다)
+      eq(await page.evaluate(REDO_LOCKS), 'true,true', '그리는 중 새 목록의 [다시 그리기] disabled');
+      eq(await page.evaluate(rowRun('return')), false, '새 목록 줄에는 그리는 중 표시가 없어야 해요');
+      await page.waitFor(`window.__mock.docs['pics/return'].by === 'app'`, 5000, 'db 에 새 그림이 저장되기');
+      await page.waitFor(IDLE, 3000, '끝난 뒤 [다시 그리기]가 다시 눌리기');
+      await sleep(300);
+      eq(await page.evaluate(rowAlt('return')), PIC_RETURN.alt, '새 목록 return 줄 그림(바뀌지 않아야 해요)');
+      eq(await page.evaluate(`[...document.querySelectorAll('#pk-picsList .pic-row')].map(r => r.dataset.e2e).join()`), 'kept,kept', '새 목록 줄(다시 그려지지 않아야 해요)');
+      eq(await page.evaluate(STATUSES), listed, '새 목록 상태(바뀌지 않아야 해요)');
       eq(page.errors.join(' | '), '', '콘솔 오류');
     }],
   ]);

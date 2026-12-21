@@ -339,6 +339,11 @@
 #picker .pic-status[data-s="none"]{border-style:dashed;color:var(--ink-muted)}
 #picker .pic-memo{flex:1;min-width:0;min-height:44px;border:var(--b-thin);border-radius:9px;padding:6px 10px;font-size:14px;background:var(--input)}
 #picker .pic-redo{flex:none;min-height:44px;white-space:nowrap}
+/* 다시 그리는 동안(앱 안 Claude): 줄 안 "그리는 중…"+[멈추기] · 못 그렸을 때 까닭 한 줄(작은 글자) — 둘 다 hidden 이면 자리를 차지하지 않는다 */
+#picker .pic-run,#picker .pk-panepic-run{display:flex;align-items:center;gap:10px;margin-top:8px;font-family:var(--f-head);font-weight:700;font-size:14px}
+#picker .pic-run[hidden],#picker .pk-panepic-run[hidden],#picker .pic-fail[hidden],#picker .pk-panepic-fail[hidden]{display:none}
+#picker .pic-run .btn,#picker .pk-panepic-run .btn{min-height:44px;white-space:nowrap}
+#picker .pic-fail,#picker .pk-panepic-fail{margin-top:8px;font-size:12px;line-height:1.6;color:var(--ink-muted)}
 /* 창이 좁아지면(아이패드 화면 나누기·Slide Over — 예문 고르기를 연 뒤에도 320px 안팎까지 줄 수 있다): 1000px 이하는 메모 줄을 아래로 내려 글자 열을 300px 넘게,
    680px 이하는 한 열로 쌓는다 — 그림 칸은 가운데에 높이(128·96px)·2:1 그대로. 그림이 없는 줄은 그림 칸이 숨어 저절로 접힌다 */
 @media (max-width:1000px){

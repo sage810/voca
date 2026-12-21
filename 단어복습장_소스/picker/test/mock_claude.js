@@ -1,7 +1,8 @@
 /* 테스트용 가짜 window.claude — 브라우저 e2e 에서만 addInitScript 로 넣는다(게시물에는 들어가지 않음).
    db · user · assets · sample · downloads 를 메모리에 흉내 내고, 새로고침해도 이어지게 localStorage('__mockClaude')에 남긴다.
    테스트가 바꿀 수 있는 손잡이: __mock.maxBytes, __mock.failUploadAt(n번째 올리기 실패), __mock.sampleError('rate_limited' 등), __mock.sampleDelay(ms), __mock.lastSampleOpts(마지막 sample 옵션),
-   __mock.docDelay({'pics/return': 800} 처럼 문서 경로별 읽기 지연 ms),
+   __mock.docDelay({'pics/return': 800} 처럼 문서 경로별 읽기 지연 ms), __mock.noSample(true 면 use('sample') 이 null),
+   sample.json 은 opts.signal 을 따른다(이미 멈췄거나 기다리는 중에 멈추면 {code:'cancelled'} 로 거절),
    window.__mockSampleAnswer(prompt) -> 답(JSON 값). /_blob/<id> fetch 는 여기서 답하고 __mock.blobFetches 를 센다. */
 (() => {
   const KEY = '__mockClaude';
@@ -25,6 +26,12 @@
       st.docs[p] = clone(d); persist();
     },
     delete: async () => { delete st.docs[p]; persist(); },
+    // 진짜 db 처럼: 있는 문서에 필드만 합친다(없는 문서면 오류)
+    update: async d => {
+      if (!(p in st.docs)) throw {code: 'not_found', message: '문서가 없어요'};
+      if (Object.values(d).some(v => v === undefined)) throw {code: 'invalid_argument', message: 'undefined 값'};
+      st.docs[p] = Object.assign({}, st.docs[p], clone(d)); persist();
+    },
   });
   const docsIn = c => Object.keys(st.docs)
     .filter(p => p.startsWith(c + '/') && !p.slice(c.length + 1).includes('/'))
@@ -68,7 +75,12 @@
   const sample = Object.assign(async () => ({text: '', truncated: false}), {
     json: async (prompt, opts) => {
       st.samples++; st.lastSampleOpts = opts || null; persist();
-      if (st.sampleDelay) await new Promise(r => setTimeout(r, st.sampleDelay));
+      const sig = opts && opts.signal, cancelled = {code: 'cancelled', message: 'cancelled'};
+      if (sig && sig.aborted) throw cancelled;                                     // 이미 멈췄으면 바로 거절
+      if (st.sampleDelay) await new Promise((res, rej) => {                       // 기다리는 중에 멈추면 바로 거절
+        const t = setTimeout(res, st.sampleDelay);
+        if (sig) sig.addEventListener('abort', () => { clearTimeout(t); rej(cancelled); }, {once: true});
+      });
       if (st.sampleError) throw {code: st.sampleError, message: st.sampleError};
       return window.__mockSampleAnswer ? window.__mockSampleAnswer(String(prompt)) : {};
     },
@@ -77,5 +89,5 @@
   const downloads = {save: async ({filename, data}) => { st.downloads.push({filename, size: String(data).length, head: String(data).slice(0, 200)}); persist(); return {saved: true}; }};
 
   const spaces = {db, user, assets, sample, downloads};
-  window.claude = {use: async name => spaces[name] || null};
+  window.claude = {use: async name => name === 'sample' && st.noSample ? null : spaces[name] || null};   // noSample: sample 기능이 없는 곳(앱 안 Claude 없음)
 })();
