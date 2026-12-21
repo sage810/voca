@@ -343,6 +343,12 @@
 #picker .pic-run,#picker .pk-panepic-run{display:flex;align-items:center;gap:10px;margin-top:8px;font-family:var(--f-head);font-weight:700;font-size:14px}
 #picker .pic-run[hidden],#picker .pk-panepic-run[hidden],#picker .pic-fail[hidden],#picker .pk-panepic-fail[hidden]{display:none}
 #picker .pic-run .btn,#picker .pk-panepic-run .btn{min-height:44px;white-space:nowrap}
+/* 여러 장 그리기: [단어장 그림 채우기] 옆 진행 글(위 상자 한 줄) · DAY 저장 뒤 [그림 그리기] 칸(작업 화면 옆 칸 맨 위) */
+#picker .pics-head .pic-run{margin-top:0}
+#picker .day-pics{flex:none;display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--paper);border:var(--b-thin);border-radius:14px;box-shadow:var(--sh-sm)}
+#picker .day-pics[hidden]{display:none}
+#picker .day-pics .btn{margin-top:0;white-space:normal}
+#picker .day-pics .pic-run{margin-top:0;flex-wrap:wrap}
 #picker .pic-fail,#picker .pk-panepic-fail{margin-top:8px;font-size:12px;line-height:1.6;color:var(--ink-muted)}
 /* 창이 좁아지면(아이패드 화면 나누기·Slide Over — 예문 고르기를 연 뒤에도 320px 안팎까지 줄 수 있다): 1000px 이하는 메모 줄을 아래로 내려 글자 열을 300px 넘게,
    680px 이하는 한 열로 쌓는다 — 그림 칸은 가운데에 높이(128·96px)·2:1 그대로. 그림이 없는 줄은 그림 칸이 숨어 저절로 접힌다 */
