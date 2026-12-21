@@ -94,6 +94,28 @@ test('뜻 그림 묶음에 drawPictures 가 들어 있고 document 없이도 win
   assert.equal(typeof win.VocaPics.sceneProblems, 'function');
   assert.equal(win.VocaPics.PIC_DRAW_BATCH, 5);
 });
+// MD 내려받기: picker/export_md.js 의 buildMarkdown 이 window.VocaMd 로 앱 본문 <script> 안(뜻 그림 묶음 바로 뒤)에 들어간다
+test('단어복습장.html 에 VocaMd.buildMarkdown 이 들어 있고 떼어 돌려도 마크다운이 나온다', () => {
+  execFileSync(process.execPath, [path.join(SRC_DIR, 'build_app.js')], { stdio: 'pipe' });
+  const html = fs.readFileSync(path.join(ROOT, '단어복습장.html'), 'utf8');
+  assert.match(html, /window\.VocaMd\s*=\s*\{buildMarkdown/); assert.doesNotMatch(html, /__VOCAMD__/);
+  const js = html.match(/\(function\(\)\{\n\/\/ 예문고르기 "MD 파일 내려받기"[\s\S]*?\n\}\)\(\);/)[0];
+  const win = {}; new Function('window', 'module', "'use strict';\n" + js)(win, undefined);
+  assert.equal(typeof win.VocaMd.buildMarkdown, 'function');
+  assert.equal(win.VocaMd.buildMarkdown('세트', [{word: 'a', meaning: '뜻', example: '', translation: ''}]), ['# 세트', '', '## a', '', '**뜻** 뜻', ''].join('\n'));
+});
+test('템플릿에 MD 자리(/*__VOCAMD__*/)가 없으면 빌드가 이유를 알리며 멈춘다', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'voca-build-'));
+  try {
+    const src = path.join(tmp, path.basename(SRC_DIR));
+    fs.cpSync(SRC_DIR, src, { recursive: true, filter: p => { const rel = path.relative(SRC_DIR, p); return rel !== 'dist' && !rel.endsWith(path.sep + 'test'); } });
+    const tpl = path.join(src, 'app_template.html'), html = fs.readFileSync(tpl, 'utf8');
+    assert.ok(html.includes('/*__VOCAMD__*/'), '템플릿에 자리가 있어야 이 시험이 뜻이 있다');
+    fs.writeFileSync(tpl, html.replace('/*__VOCAMD__*/', ''));
+    assert.throws(() => execFileSync(process.execPath, [path.join(src, 'build_app.js')], { stdio: 'pipe' }),
+      e => String(e.stderr).includes('MD 자리(/*__VOCAMD__*/)를 찾지 못했어요'));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
 test('템플릿에 뜻 그림 자리(/*__PICS__*/)가 없으면 빌드가 이유를 알리며 멈춘다', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'voca-build-'));
   try {

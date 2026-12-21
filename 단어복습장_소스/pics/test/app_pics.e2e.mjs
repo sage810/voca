@@ -71,8 +71,8 @@ async function clickText(page, selector, text) {
   try { await page.click('[data-e2e-hit]'); }
   finally { await page.evaluate(`document.querySelectorAll('[data-e2e-hit]').forEach(e => e.removeAttribute('data-e2e-hit'))`); }
 }
-/* 첫 화면 → 폴더 → 단어장 → 단어 카드(순서대로). 끝나면 첫 카드(return) 앞면 */
-async function openCards(page) {
+/* 첫 화면 → 폴더 → 단어장 → 공부 방법 고르기 화면 */
+async function openMode(page) {
   await page.waitFor(`!!document.querySelector('#entryList .tnm')`, 15000, '첫 화면 폴더 트리');
   await clickText(page, '#entryList .tnm', FOLDER);
   // 폴더 화면은 트리를 먼저 그리고, 경로 줄(#crumb)·"이 폴더 전체 복습"(#btnStudyFolder)을 db 를 더 읽은 뒤에 보인다 — 그만큼 트리가 아래로 밀린다.
@@ -80,6 +80,10 @@ async function openCards(page) {
   await page.waitFor(`!!document.querySelector('#entryList .tdk .dn') && !document.getElementById('crumb').hidden && !document.getElementById('btnStudyFolder').hidden`, 5000, '폴더 화면(단어장 줄·경로 줄·전체 복습 버튼)');
   await clickText(page, '#entryList .tdk .dn', DECK);
   await page.waitFor(`!document.getElementById('view-mode').hidden`, 5000, '공부 방법 고르기 화면');
+}
+/* 공부 방법 고르기 → 단어 카드(순서대로). 끝나면 첫 카드(return) 앞면 */
+async function openCards(page) {
+  await openMode(page);
   await page.click('#view-mode [data-mode="card"]');
   await page.waitFor(DIALOG_OPEN, 5000, '카드 순서 창');
   await page.click('#dialogOk');                                             // 기본값 = 순서대로
@@ -475,6 +479,22 @@ await withServers(async start => {
       }
       ok(await page.evaluate(`document.getElementById('flashBody').classList.contains('front') && document.querySelector('#flashBody .fw').textContent === 'orbit'`), 'orbit 앞면으로 가지 못했어요');
       await page.waitFor(`performance.getEntriesByType('resource').some(e => e.name.endsWith('/_blob/test404'))`, 3000, 'orbit 앞면에서 자산 이미지(/_blob/test404)를 미리 받기');
+    }],
+  ]);
+
+  await session('PC 1280×800 · 가짜 claude · MD로 내려받기', {url: URL_, width: 1280, height: 800, initScripts: [seed(), MOCK]}, openMode, [
+    [22, 'MD로 내려받기: 고른 단어장이 .md 한 개로 — 제목 · 단어별 ## · 뜻 · 예문과 해석 · 둘째 예문(report)', async page => {
+      await page.click('#view-mode [data-mode="md"]');
+      await page.waitFor(`window.__mock.downloads.length === 1`, 3000, '내려받기 한 건');
+      const d = await page.evaluate(`window.__mock.downloads[0]`), title = await page.evaluate(`state.curSetName.split('::').map(x => x.trim()).filter(Boolean).join(' › ')`);
+      ok(d.filename.endsWith('.md'), '파일 이름이 .md 로 끝나야 해요: ' + d.filename);
+      ok(d.head.startsWith('# ' + title + '\n'), '앞 200자가 "# ' + title + '" 로 시작하지 않아요: ' + JSON.stringify(d.head.slice(0, 40)));
+      ok(d.head.includes('## ' + WORDS[0].word), '앞 200자에 "## ' + WORDS[0].word + '" 가 없어요');
+      eq(d.text.split('\n').filter(l => l.startsWith('## ')).join('|'), WORDS.map(w => '## ' + w.word).join('|'), '단어 제목들(저장된 순서)');
+      ok(d.text.includes('## return\n\n**뜻** [동사] 돌아오다, 돌아가다\n\n> Rei **returned** to the house before it got dark.\n>\n> 레이는 어두워지기 전에 집으로 돌아왔다.\n\n## report'), 'return 묶음이 달라요');
+      ok(d.text.includes('## report\n\n**뜻** [동사] 알리다 · [명사] 보고서\n\n> Nana will **report** the news to Rei.\n>\n> 나나가 레이에게 소식을 알릴 것이다.\n\n> Rei read the **report** twice.\n>\n> 레이는 그 보고서를 두 번 읽었다.\n\n## benefit'), 'report 묶음(둘째 예문 포함)이 달라요');
+      ok(!d.text.includes('<b>') && !d.text.includes('&amp;'), '표시 글자(<b> · 엔티티)가 그대로 남았어요');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
     }],
   ]);
 });

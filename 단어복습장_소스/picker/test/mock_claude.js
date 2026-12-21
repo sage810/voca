@@ -86,7 +86,8 @@
     },
     limits: async () => ({maxPromptBytes: 262144}),
   });
-  const downloads = {save: async ({filename, data}) => { st.downloads.push({filename, size: String(data).length, head: String(data).slice(0, 200)}); persist(); return {saved: true}; }};
+  // data 가 Blob 이면 글자로 읽어 남긴다(text = 전체, head = 앞 200자) — 앱이 만든 파일 내용을 시험에서 볼 수 있게
+  const downloads = {save: async ({filename, data}) => { const text = data && typeof data.text === 'function' ? await data.text() : String(data); st.downloads.push({filename, size: text.length, head: text.slice(0, 200), text}); persist(); return {saved: true}; }};
 
   const spaces = {db, user, assets, sample, downloads};
   window.claude = {use: async name => name === 'sample' && st.noSample ? null : spaces[name] || null};   // noSample: sample 기능이 없는 곳(앱 안 Claude 없음)

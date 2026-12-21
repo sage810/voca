@@ -297,6 +297,9 @@ select.msi-field{width:100%;min-height:46px}
           <button class="item" data-mode="pdf" style="--accent:var(--msi-accent-1)">
             <div class="ic">📄</div><div class="info"><div class="nm">PDF로 내려받기</div><div class="sub">뽑아서 쓰는 A4 표 · 빈칸 표 또는 빨간 뜻 표</div></div><span class="go">›</span>
           </button>
+          <button class="item" data-mode="md" style="--accent:var(--msi-accent-2)">
+            <div class="ic">📝</div><div class="info"><div class="nm">MD로 내려받기</div><div class="sub">단어 · 뜻 · 예문 · 해석을 마크다운 파일로</div></div><span class="go">›</span>
+          </button>
         </div>
       </section>
 
@@ -422,6 +425,7 @@ select.msi-field{width:100%;min-height:46px}
 <script>
 'use strict';
 /*__PICS__*/
+/*__VOCAMD__*/
 
 /* ============ 유틸 ============ */
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -1371,8 +1375,9 @@ function askPdfKind(){
       {value:'meaning', label:'뜻 표 (2·4열에 빨간 뜻, 저장된 순서)'}], value:'blank'},
     onOk:(_, picked) => savePdf(picked === 'meaning')});
 }
+const setFileName = () => String(state.curSetName || 'Voca').replace(/[\\/:*?"<>|›]+/g, ' ').replace(/\s+/g, ' ').trim();   // 내려받는 파일 이름에 쓸 단어장 이름
 async function savePdf(withMeaning){
-  const name = String(state.curSetName || 'Voca').replace(/[\\/:*?"<>|›]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const name = setFileName();
   let blob;
   try { blob = await writingPdf(state.curWords, withMeaning); }
   catch (e) {
@@ -1383,6 +1388,20 @@ async function savePdf(withMeaning){
     return;
   }
   if (await saveFile(`${name} 따라 쓰기${withMeaning ? ' (뜻)' : ''}.pdf`, blob) === 'failed') notice('저장하지 못했어요', 'PDF 파일을 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+}
+/* ----- MD 내려받기 (모드 선택의 "MD로 내려받기") -----
+   고른 단어를 저장된 순서대로 마크다운 한 파일로: 단어 · 뜻 · 예문 · 예문 해석(둘째 예문이 있으면 그 예문과 해석까지).
+   글 모양은 예문 고르기의 MD 내려받기와 같다 — buildMarkdown(picker/export_md.js)이 필드 HTML 을 받으므로 사용자 글은 esc 로 감싸 넘긴다. */
+const mdExample = (x, word) => (x.before || x.after) ? esc(x.before) + '<b>' + esc(x.blank || word) + '</b>' + esc(x.after) : '';   // x: 단어 또는 w.ex2
+async function saveMd(){
+  const rows = state.curWords.map(w => ({
+    word: esc(w.word),
+    meaning: (w.senses || []).map(s => s.pos ? `<span class="pos">${esc(s.pos)}</span> ${esc(s.text)}` : esc(s.text)).join('<br>'),
+    example: mdExample(w, w.word), translation: esc(w.translation || ''),
+    example2: w.ex2 ? mdExample(w.ex2, w.word) : '', translation2: w.ex2 ? esc(w.ex2.translation || '') : '',
+  }));
+  const md = VocaMd.buildMarkdown(state.curSetName || '', rows);
+  if (await saveFile(`${setFileName() || 'Voca'}.md`, new Blob([md], {type: 'text/markdown;charset=utf-8'})) === 'failed') notice('저장하지 못했어요', 'MD 파일을 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
 }
 function openDataMenu(){
   const body = $('actionsBody');
@@ -1920,6 +1939,7 @@ document.querySelectorAll('#view-mode .item').forEach(btn => {
     if (mode === 'table') startTable();
     else if (mode === 'card') askFlashOrder();
     else if (mode === 'pdf') askPdfKind();
+    else if (mode === 'md') saveMd();
     else startQuiz(mode);
   };
 });

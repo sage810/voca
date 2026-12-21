@@ -40,6 +40,12 @@ const picsBody = ['const PIC_CHARS = ' + readLf(PICS_DIR + 'chars.json').trim() 
   .map(s => s.replace(/\n+$/, '')).join('\n');
 if (!html.includes('/*__PICS__*/')) throw new Error('뜻 그림 자리(/*__PICS__*/)를 찾지 못했어요');
 html = html.replace('/*__PICS__*/', () => `(function(){\n${picsBody}\n})();`);
+// MD 내려받기: picker/export_md.js 의 buildMarkdown 을 window.VocaMd 로 앱 <script> 안(뜻 그림 묶음 바로 뒤, 자리 __VOCAMD__)에 넣는다 — 예문 고르기 MD 와 같은 글 모양.
+// 글자 그대로 들어가므로 </script 나 <!-- 를 쓰면 안 된다. 맨 끝의 module.exports 줄(시험용)은 뺀다.
+const mdBody = readLf(__dirname + '/picker/export_md.js').replace(/\nif \(typeof module[^\n]*\n?$/, '\n').trimEnd();
+if (mdBody.includes('</script') || mdBody.includes('<!--')) throw new Error('picker/export_md.js 에 </script 나 <!-- 가 있어 앱 <script> 안에 넣을 수 없어요');
+if (!html.includes('/*__VOCAMD__*/')) throw new Error('MD 자리(/*__VOCAMD__*/)를 찾지 못했어요');
+html = html.replace('/*__VOCAMD__*/', () => `(function(){\n${mdBody}\nwindow.VocaMd = {buildMarkdown};\n})();`);
 fs.writeFileSync(__dirname + '/../단어복습장.html', html);
 console.log('built', (html.length/1e6).toFixed(2) + 'MB', process.argv.includes('--latest') ? '(최신 공용 CSS)' : '(10-05 스냅샷)');
 
