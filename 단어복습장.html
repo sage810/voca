@@ -1272,15 +1272,17 @@ function picDrawSafeReason(reason, entry) {
 }
 
 /* 앱 안 Claude 로 뜻 그림을 그려 저장한다 (던지지 않는다). mode: 'redraw'(1장·complex·덮어씀) · 'fill'·'new'(5장까지) · 'one'(1장).
-   → {saved: [단어], exists: [단어], failed: [{word, code, reason}], error: null | 오류 코드}. 호출 오류는 error 만 채우고 저장·기록은 없다 */
+   → {saved: [단어], exists: [단어], failed: [{word, code, reason}], skipped: [단어], error: null | 오류 코드}.
+   redraw 가 아니면 이미 그림이 있는 단어(exists)와 지난 실패가 남은 단어(skipped)는 Claude 에게 보내지 않는다. 호출 오류는 error 만 채우고 저장·기록은 없다 */
 async function drawPictures({sample, store, chars, words, mode, memo = '', signal, parse} = {}) {
-  const result = {saved: [], exists: [], failed: [], error: null};
+  const result = {saved: [], exists: [], failed: [], skipped: [], error: null};
   if (picDrawBusy) return Object.assign(result, {error: 'busy'});
   picDrawBusy = true;
   try {
     if (!['redraw', 'fill', 'new', 'one'].includes(mode)) return Object.assign(result, {error: 'bad_mode'});
     const redraw = mode === 'redraw', limit = mode === 'fill' || mode === 'new' ? PIC_DRAW_BATCH : 1;
-    const picked = [], seen = new Set();
+    let picked = [];
+    const seen = new Set();
     for (const w of Array.isArray(words) ? words : []) {
       const key = w && picKey(w.word);
       if (!key || seen.has(key)) continue;
@@ -1297,6 +1299,16 @@ async function drawPictures({sample, store, chars, words, mode, memo = '', signa
       await store.request(picked[0], 'redraw', memo);
     } else {
       await store.queueMissing(picked, mode === 'one' ? 'new' : mode);
+      /* 이미 그림이 있는 단어는 exists, 지난번 실패(fail)가 남은 단어는 skipped 로 빼고 Claude 에게 보내지 않는다.
+         redraw 는 이 길을 타지 않는다(다시 그리기가 재시도 길이다). queueMissing 이 방금 새로 읽어 get 은 기억에서 온다 */
+      const rest = [];
+      for (const w of picked) {
+        if (await store.get(w.word)) { result.exists.push(w.word); continue; }
+        const q = await store.requestOf(w.word);
+        if (q && q.fail) result.skipped.push(w.word); else rest.push(w);
+      }
+      picked = rest;
+      if (!picked.length) return result;
     }
     if (!sample || typeof sample.json !== 'function') return Object.assign(result, {error: 'not_declared'});
 
@@ -1325,7 +1337,7 @@ async function drawPictures({sample, store, chars, words, mode, memo = '', signa
     for (let i = 0; i < read.length; i++) {
       const r = read[i], w = picked[i], entry = entries[i];
       if (r.ok) {
-        const out = await store.save(w.word, Object.assign({}, r.pic, {req: picDrawReqOf(entry), by: 'app'}), {overwrite: redraw});
+        const out = await store.save(w.word, Object.assign({word: entry.word}, r.pic, {req: picDrawReqOf(entry), by: 'app'}), {overwrite: redraw});
         if (out === 'saved') result.saved.push(entry.word);
         else if (out === 'exists') result.exists.push(entry.word);
         else result.failed.push({word: entry.word, code: 'save_failed', reason: '그림을 저장하지 못했어요'});   // 저장 실패는 picq 에 남기지 않는다
