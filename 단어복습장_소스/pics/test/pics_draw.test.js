@@ -203,6 +203,8 @@ test('buildDrawPrompt — 규칙에 캐릭터 자리·캐릭터는 골라 넣기
   const p = buildDrawPrompt([req('return')]);
   assert.ok(p.includes('<g data-char') && p.includes('꼭 넣지 않아도 돼요'), '캐릭터는 뜻을 살릴 때만');
   assert.ok(!p.includes('하나 이상 있어야'), '캐릭터 필수 규칙은 없다');
+  assert.ok(p.includes('외우기 쉽게 그리기') && p.includes('접미사') && p.includes('구동사'), '외우기 쉬운 그림(조각·구동사) 원칙');
+  assert.ok(p.indexOf('split (글자') < p.indexOf('motion.'), '조각으로 풀리면 split 이 motion 보다 먼저');
   for (const s of ['<foreignObject>', 'on…', 'href="http', '20,000']) assert.ok(p.includes(s), s);
 });
 
