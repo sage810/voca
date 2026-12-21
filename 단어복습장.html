@@ -2779,7 +2779,7 @@ async function saveToFolder(folder, deckName, words){
 }
 /* "저장했어요" 알림의 [그림 그리기]: 앱 안 Claude 로 이 단어의 뜻 그림 한 장을 그린다(sample.json 은 누른 한 번에 한 번만 부른다).
    sample 은 누를 때 받는다(없으면 null). 요청(picq)은 addSentWord 가 이미 넣어 두었다 — 못 그리면 그 요청이 세션에 남는다.
-   → {text: 알림에 덧붙일 글, retry: 버튼을 다시 눌러 볼 만한가} */
+   → {text: 알림에 덧붙일 글, retry: 버튼을 다시 눌러 볼 만한가} | {silent: true}(멈춤·다른 그리기 중 — 글은 그대로, 버튼만 되돌림) */
 const SENT_PIC_DONE = '그림을 그렸어요.';
 const SENT_PIC_NOTE = '그림을 그리지 못했어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.';
 const SENT_PIC_HIDE = new Set(['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed']);   // 이 화면에서 앱 안 Claude 를 못 쓰는 오류
@@ -2789,7 +2789,9 @@ async function drawSentPic(w){
   if (!sample) return {text: SENT_PIC_NOTE, retry: false};
   const res = await VocaPics.drawPictures({sample, store: picStore, chars: VocaPics.chars, words: [w], mode: 'one'});
   if (res.saved.length || res.exists.length) return {text: SENT_PIC_DONE, retry: false};
-  // 못 그렸다: 쓸 수 없는 곳이거나 단어 탓(fail 기록이 남음)이면 다시 눌러도 같다. 사용량 제한·저장 실패 같은 때만 다시 누르게 둔다
+  if (res.error === 'cancelled' || res.error === 'busy') return {silent: true};   // 조용히: 멈춘 것·다른 그리기가 하는 중은 알릴 일이 아니다
+  // 못 그렸다: 이 화면에서 못 쓰는 오류(SENT_PIC_HIDE)와 단어 탓(검사에 걸림·skip — fail 기록이 남아 다시 눌러도 건너뜀)은 버튼을 숨긴다.
+  // 그 밖의 오류 코드(사용량 제한·upstream_error 등, 한 단어 거절 refused 도 error 가 채워져 여기 든다)와 저장 실패는 다시 눌리게 둔다
   const retry = res.error ? !SENT_PIC_HIDE.has(res.error) : res.failed.some(f => f.code === 'save_failed');
   return {text: SENT_PIC_NOTE, retry};
 }
@@ -2799,6 +2801,7 @@ async function drawFromSavedDialog(btn, w, base){
   btn.disabled = true; btn.textContent = '그리는 중…';
   const r = await drawSentPic(w);
   if (seq !== dialogSeq || $('dialog').hidden) return;
+  if (r.silent){ btn.textContent = label; btn.disabled = false; return; }   // 글은 그대로 두고 버튼만 되돌린다
   $('dialogMsg').textContent = `${base} ${r.text}`;
   btn.textContent = label; btn.disabled = false; btn.hidden = !r.retry;
 }

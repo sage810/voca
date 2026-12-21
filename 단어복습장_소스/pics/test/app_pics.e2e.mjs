@@ -409,6 +409,52 @@ await withServers(async start => {
     }],
   ]);
 
+  /* 멈춤(cancelled)·다른 그리기 중(busy)은 조용히: 알림 글을 바꾸지 않고 버튼만 다시 누를 수 있게 돌려놓는다 */
+  const BTN_BACK = `(() => { const b = document.getElementById('dialogExtra2'); return !b.hidden && !b.disabled && b.textContent === '그림 그리기'; })()`;
+  const BASE_MSG = '"매일 조금씩!" 폴더의 "DAY 1"에 glimpse을(를) 넣었어요.';
+
+  await session('PC 1280×800 · #add= · 그리기가 멈춤(cancelled)', {url: addUrl(URL_, ADD), ...SENT_PC, initScripts: [seed({sampleError: 'cancelled', sampleDelay: 300}), MOCK, ANSWER]}, openAdd('glimpse'), [
+    [20, 'cancelled: 알림 글에 아무 글도 붙지 않고(결과·실패 안내 없음) 버튼이 다시 눌림 · sample.json 한 번 · 그림·실패 기록 없음 · 요청은 남음 · 오류가 풀린 뒤 다시 누르면 그려짐', async page => {
+      await page.waitFor(EXTRA2, 3000, '[그림 그리기] 버튼');
+      eq(await page.evaluate(DMSG), BASE_MSG, '누르기 전 알림 글');
+      await page.click('#dialogExtra2');
+      ok(await page.evaluate(`document.getElementById('dialogExtra2').disabled`), '그리는 동안 [그림 그리기]가 잠기지 않았어요');
+      await page.waitFor(BTN_BACK, 3000, '다시 눌리는 [그림 그리기]');
+      eq(await page.evaluate(DMSG), BASE_MSG, '멈춘 뒤 알림 글(바뀌면 안 돼요)');
+      eq(await mockNow(page, 'samples'), 1, 'sample.json 부른 횟수');
+      eq(await mockNow(page, `docs['pics/glimpse']`), undefined, 'pics/glimpse');
+      eq(await mockNow(page, `docs['picq/glimpse'].reason`), 'new', 'picq/glimpse.reason');
+      eq(await mockNow(page, `docs['picq/glimpse'].fail`), undefined, 'picq/glimpse.fail(멈춤은 기록하지 않는다)');
+      await page.evaluate(`window.__mock.sampleError = ''`);
+      await page.click('#dialogExtra2');
+      await page.waitFor(`${DMSG}.includes(${JSON.stringify(DRAWN)})`, 3000, '"그림을 그렸어요." 알림');
+      eq(await mockNow(page, 'samples'), 2, '다시 누른 뒤 sample.json 부른 횟수');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
+  await session('PC 1280×800 · #add= · 다른 그리기가 하는 중(busy)', {url: addUrl(URL_, ADD), ...SENT_PC, initScripts: [seed({sampleDelay: 800}), MOCK, ANSWER]}, openAdd('glimpse'), [
+    [21, 'busy(엔진이 다른 그리기를 하는 중): 알림 글에 아무 글도 붙지 않고 버튼이 다시 눌림 · sample.json 은 그 다른 그리기의 한 번뿐', async page => {
+      await page.waitFor(EXTRA2, 3000, '[그림 그리기] 버튼');
+      await page.evaluate(`(async () => {                                    // 다른 그리기(다른 단어)를 시작해 엔진을 0.8초 붙잡아 둔다
+        const sample = await window.claude.use('sample');
+        window.__other = VocaPics.drawPictures({sample, store: picStore, chars: VocaPics.chars, mode: 'one',
+          words: [{word: 'other', senses: [], before: '', blank: 'other', after: '', translation: ''}]});
+      })()`);
+      await page.waitFor(`window.__mock.samples === 1`, 3000, '다른 그리기의 sample.json');
+      await page.click('#dialogExtra2');
+      await page.waitFor(BTN_BACK, 3000, '다시 눌리는 [그림 그리기]');
+      eq(await page.evaluate(DMSG), BASE_MSG, 'busy 뒤 알림 글(바뀌면 안 돼요)');
+      eq(await mockNow(page, 'samples'), 1, '눌러도 sample.json 부른 횟수(다른 그리기의 한 번뿐)');
+      const other = await page.evaluate(`window.__other.then(r => r.saved.join())`);   // 다른 그리기는 끝까지 간다
+      eq(other, 'other', '다른 그리기의 결과');
+      await page.click('#dialogExtra2');                                      // 풀린 뒤에는 그려짐
+      await page.waitFor(`${DMSG}.includes(${JSON.stringify(DRAWN)})`, 3000, '"그림을 그렸어요." 알림');
+      eq(await mockNow(page, 'samples'), 2, '다시 누른 뒤 sample.json 부른 횟수');
+      eq(page.errors.join(' | '), '', '콘솔 오류');
+    }],
+  ]);
+
   await session('휴대폰 390×844 · 그림 칸 미리 열기(그림 읽기 0.3초)', {url: URL_, width: 390, height: 844, initScripts: [seed({docDelay: {'pics/return': 300}}), MOCK]}, openCards, [
     [13, '앞면에서 그림을 미리 읽어 두어 뒷면을 열 때 카드 글이 밀리지 않는다(return .fw 위치: 누른 순간 = 그림이 뜬 뒤) · 정지 그림(orbit)은 앞면에서 이미지도 미리 받는다', async page => {
       await picRead(page, 'return');                                       // 앞면이 시작한 그림 읽기(0.3초)가 끝날 때까지
