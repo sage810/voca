@@ -199,9 +199,10 @@ test('readDrawAnswer — 예시 장면은 답으로 와도 ok', () => {
   assert.ok(out.every(o => o.ok), JSON.stringify(out.filter(o => !o.ok)));
 });
 
-test('buildDrawPrompt — 규칙에 캐릭터 자리·금지 목록·길이 제한이 들어 있다 (R6a)', () => {
+test('buildDrawPrompt — 규칙에 캐릭터 자리·캐릭터는 골라 넣기·금지 목록·길이 제한이 들어 있다 (R6a)', () => {
   const p = buildDrawPrompt([req('return')]);
-  assert.ok(p.includes('<g data-char') && p.includes('하나 이상'), '캐릭터 자리 하나 이상');
+  assert.ok(p.includes('<g data-char') && p.includes('꼭 넣지 않아도 돼요'), '캐릭터는 뜻을 살릴 때만');
+  assert.ok(!p.includes('하나 이상 있어야'), '캐릭터 필수 규칙은 없다');
   for (const s of ['<foreignObject>', 'on…', 'href="http', '20,000']) assert.ok(p.includes(s), s);
 });
 
@@ -288,7 +289,7 @@ test('drawPictures — redraw 는 한 장만 쓴다', async () => {
 
 test('drawPictures — invalid·skip 은 failed 에 들고 picq.fail 이 남는다', async () => {
   const {db, store} = setup();
-  const answer = {pictures: [pic('alpha', {scene: '<g></g>'}), {word: 'beta', kind: 'skip', reason: '문법어라 그릴 수 없어요'}, pic('gamma')]};
+  const answer = {pictures: [pic('alpha', {scene: '<g data-char="cat_x" data-x="1" data-y="1" data-h="1"></g>'}), {word: 'beta', kind: 'skip', reason: '문법어라 그릴 수 없어요'}, pic('gamma')]};
   const out = await run({sample: fakeSample(answer), store, words: [req('alpha'), req('beta'), req('gamma')]});
   assert.deepEqual(out.saved, ['gamma']);
   assert.deepEqual(out.failed.map(f => [f.word, f.code]), [['alpha', 'invalid'], ['beta', 'skip']]);

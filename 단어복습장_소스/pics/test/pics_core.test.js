@@ -119,11 +119,9 @@ test('sceneProblems — 예시 장면은 문제 없음, 빈 장면·모르는 �
   assert.match(sceneProblems(CHARS, '<g data-char="rei" data-y="1" data-h="1"></g>')[0], /^rei 자리\(1번째\): data-x /);
   assert.deepEqual(sceneProblems(CHARS, SLOT_REI + '<set attributeName="fill" to="red"/>'), ['움직임은 CSS @keyframes 만 써요 — SMIL(<animate>·<set>)은 앱이 반복 횟수를 정할 수 없어요']);
 });
-test('sceneProblems — 캐릭터 자리가 없으면 알린다', () => {
-  const MSG = '캐릭터 자리가 없어요 — 레이나 나나를 <g data-char="rei" …></g> 로 넣어야 해요';
-  assert.ok(sceneProblems(CHARS, '<rect/>').includes(MSG));
-  assert.ok(!sceneProblems(CHARS, SLOT_REI + '<rect/>').includes(MSG));
-  assert.ok(!sceneProblems(CHARS, '').includes(MSG));                       // 빈 장면은 빈 장면 한 줄만
+test('sceneProblems — 캐릭터 자리가 없는 장면도 그려도 된다(2026-12-21 사용자 결정)', () => {
+  assert.deepEqual(sceneProblems(CHARS, '<rect x="10" y="10" width="50" height="50" fill="#f7a8c4"/>'), []);
+  assert.deepEqual(sceneProblems(CHARS, SLOT_REI + '<rect/>'), []);
 });
 test('sceneProblems — 쓸 수 없는 것(script · on… 속성 · foreignObject · 바깥 주소)', () => {
   const MSG = '장면에 쓸 수 없는 것이 있어요: <script>·on… 속성·<foreignObject>·바깥 주소';

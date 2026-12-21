@@ -147,14 +147,14 @@ const PIC_SMIL_PROBLEM = '움직임은 CSS @keyframes 만 써요 — SMIL(<anima
 const PIC_UNSAFE = /<script|<foreignObject|\son[a-z]+\s*=|href\s*=\s*["']?\s*https?:/i;
 const PIC_SCENE_MAX = 20000;
 
-/* 그릴 수 없는 까닭들(캐릭터가 빠지거나, 앱이 멈출 수 없거나, 화면에 끼우기 위험하거나, 너무 긴 장면). 비어 있으면 그려도 된다.
+/* 그릴 수 없는 까닭들(캐릭터 자리 값이 틀리거나, 앱이 멈출 수 없거나, 화면에 끼우기 위험하거나, 너무 긴 장면). 비어 있으면 그려도 된다.
+   캐릭터 자리가 없는 장면도 괜찮다 — 레이·나나는 뜻을 살릴 때만 넣는다(2026-12-21 사용자 결정).
    모르는 이름은 한 줄에 모아서, 값이 틀린 자리는 자리마다 한 줄, SMIL 은 한 줄.
    parse(글) → boolean 을 주면 SVG 문법도 본다(브라우저에서는 DOMParser). 안 주면 보지 않는다. 장면은 뿌리가 여럿일 수 있어 <svg> 로 감싸서 넘긴다 */
 function sceneProblems(chars, scene, {parse} = {}) {
   const text = typeof scene === 'string' ? scene : '';
   if (!text.trim()) return ['장면이 비어 있어요 — 그릴 것이 없어요'];
   const slots = picSlotsOf(text), problems = [];
-  if (!slots.length) problems.push('캐릭터 자리가 없어요 — 레이나 나나를 <g data-char="rei" …></g> 로 넣어야 해요');
   const names = new Set();
   const known = name => !!chars && Object.prototype.hasOwnProperty.call(chars, name);
   slots.forEach((s, i) => { if (!known(s.char)) names.add(s.char || `(${i + 1}번째 자리: data-char 값을 읽지 못함 — "rei" 처럼 따옴표로 감싸야 해요)`); });
