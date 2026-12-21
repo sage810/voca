@@ -38,7 +38,7 @@ function fakeDb() {
           if (hasUndefined(f)) throw new Error('undefined 값');
           db.docs[p] = {...db.docs[p], ...clone(f)};
         },
-        delete: async () => { delete db.docs[p]; },
+        delete: async () => { check('delete', p); delete db.docs[p]; },
       };
     },
     orderBy: (field, dir) => ({limit: n => ({get: async () => {
@@ -234,6 +234,24 @@ test('markFailed 는 요청 문서가 없으면 false — 문서를 만들지 �
   assert.equal(await s.markFailed('return', {code: 'skip', reason: '어려워요'}), false);
   assert.deepEqual(db.docs, {});
   assert.equal(await s.markFailed('', {code: 'skip', reason: ''}), false);
+});
+test('save 는 요청(picq)만 못 지워도 saved — 그림은 저장됐고 기억도 맞다, 경고 한 번', async () => {
+  const {db, s} = setup();
+  db.docs['picq/return'] = {word: 'return', reason: 'new'};
+  db.failIf = (op, p) => op === 'delete' && p === 'picq/return';
+  const warns = await warnings(async () => assert.equal(await s.save('return', PIC), 'saved'));
+  assert.equal(warns.length, 1); assert.match(warns[0][0], /^뜻 그림: /);
+  assert.deepEqual(db.docs['pics/return'], {...PIC, v: 1, at: '2026-12-17T00:00:00.000Z'});
+  assert.ok('picq/return' in db.docs);                                                                      // 남은 요청은 해롭지 않다
+  db.reads = 0; assert.equal((await s.get('return')).kind, 'motion'); assert.equal(db.reads, 0);
+});
+test('save 는 그림이 이미 있고 요청만 못 지워도 exists', async () => {
+  const {db, s} = setup();
+  db.docs['pics/return'] = {word: 'return', kind: 'compare', old: true}; db.docs['picq/return'] = {word: 'return', reason: 'new'};
+  db.failIf = (op, p) => op === 'delete' && p === 'picq/return';
+  const warns = await warnings(async () => assert.equal(await s.save('return', PIC), 'exists'));
+  assert.equal(warns.length, 1); assert.match(warns[0][0], /^뜻 그림: /);
+  assert.equal(db.docs['pics/return'].old, true);
 });
 test('save · markFailed — 빈 키나 db 없음은 db 를 건드리지 않고 false', async () => {
   const {db, s} = setup();

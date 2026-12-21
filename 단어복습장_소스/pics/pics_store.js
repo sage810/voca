@@ -27,6 +27,7 @@ function makePicStore(db, opts) {
     return p;
   }
   const reqAt = key => readDoc('picq', key);
+  const dropReq = async key => { try { await docAt('picq', key).delete(); } catch (e) { warn('그림 요청을 지우지 못했어요', e); } };   // 남은 요청은 해롭지 않다 — 저장 결과를 바꾸지 않는다
 
   return {
     /* 그림 문서(pics/<키>) 또는 null. 세션 동안 기억한다(없다는 답도) */
@@ -79,12 +80,12 @@ function makePicStore(db, opts) {
       try {
         if (!overwrite) {
           cache.delete(key);
-          if (await picAt(key)) { await docAt('picq', key).delete(); return 'exists'; }
+          if (await picAt(key)) { await dropReq(key); return 'exists'; }
         }
         const doc = {...pic, v: 1, at: now().toISOString()};
         await docAt('pics', key).set(doc);
-        cache.set(key, Promise.resolve(doc));                     // 쓴 뒤에는 요청 지우기가 실패해도 기억은 맞게
-        await docAt('picq', key).delete();
+        cache.set(key, Promise.resolve(doc));
+        await dropReq(key);
         return 'saved';
       } catch (e) { warn('그림을 저장하지 못했어요', e); return false; }
     },
