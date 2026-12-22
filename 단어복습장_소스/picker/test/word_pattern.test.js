@@ -12,11 +12,12 @@ test('-ing / ~ing 자리표시', () => {
   assert.ok(!hit('make a point of -ing', 'You make a point of it.'));
 });
 
-test('대문자 A 는 1~4단어 빈칸, 5단어 이상은 안 걸림', () => {
+test('대문자 A 는 1~6단어 빈칸, 7단어 이상은 안 걸림', () => {
   assert.ok(hit('make A a regular habit', 'You should make exercise a regular habit.'));
   assert.ok(hit('make A a regular habit', "You've made getting us lost a regular habit, Doctor."));
+  assert.ok(hit('make A a regular habit', 'Harry made sending food packages to Sirius a regular habit.'));
   assert.ok(!hit('make A a regular habit', 'make a regular habit'));
-  assert.ok(!hit('make A a regular habit', 'make it clear that this is a regular habit'));
+  assert.ok(!hit('make A a regular habit', 'make sure you all know that this is a regular habit'));
 });
 
 test("sb · sth · one's · oneself", () => {

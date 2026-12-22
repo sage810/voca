@@ -7,10 +7,10 @@ const directEsc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>
 const directFlat = s => String(s == null ? '' : s).replace(/[\t\r\n]+/g, ' ').trim();
 
 // 한 줄을 [단어, 뜻] 으로. Tab 이 있으면 Tab(나머지 칸은 버림), 없으면 첫 나눔표 -, –, — (앞이나 뒤 한쪽이라도 띄어 쓴 것.
-// well-known · e-mail 처럼 양쪽이 글자인 단어 속 하이픈은 나누지 않는다).
+// well-known · e-mail 처럼 양쪽이 글자인 단어 속 하이픈과 make a point of -ing 의 자리표시 -ing 는 나누지 않는다).
 function directSplit(line) {
   if (line.includes('\t')) { const c = line.split('\t'); return [c[0].trim(), (c[1] || '').trim()]; }
-  const m = /\s+[-–—]\s*|\s*[-–—]\s+/.exec(line);
+  const m = /\s+[-–—](?!ing\b)\s*|\s*[-–—]\s+/.exec(line);
   if (!m) return [line.trim(), ''];
   return [line.slice(0, m.index).trim(), line.slice(m.index + m[0].length).trim()];
 }

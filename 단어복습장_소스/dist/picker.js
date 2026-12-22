@@ -683,10 +683,10 @@ const directEsc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>
 const directFlat = s => String(s == null ? '' : s).replace(/[\t\r\n]+/g, ' ').trim();
 
 // 한 줄을 [단어, 뜻] 으로. Tab 이 있으면 Tab(나머지 칸은 버림), 없으면 첫 나눔표 -, –, — (앞이나 뒤 한쪽이라도 띄어 쓴 것.
-// well-known · e-mail 처럼 양쪽이 글자인 단어 속 하이픈은 나누지 않는다).
+// well-known · e-mail 처럼 양쪽이 글자인 단어 속 하이픈과 make a point of -ing 의 자리표시 -ing 는 나누지 않는다).
 function directSplit(line) {
   if (line.includes('\t')) { const c = line.split('\t'); return [c[0].trim(), (c[1] || '').trim()]; }
-  const m = /\s+[-–—]\s*|\s*[-–—]\s+/.exec(line);
+  const m = /\s+[-–—](?!ing\b)\s*|\s*[-–—]\s+/.exec(line);
   if (!m) return [line.trim(), ''];
   return [line.slice(0, m.index).trim(), line.slice(m.index + m[0].length).trim()];
 }
@@ -818,7 +818,7 @@ if (typeof module !== 'undefined') module.exports = {mdLines, mdTitle, buildMark
 
 /* ---- word_pattern.js ---- */
 /* ============ 단어 → 검색 패턴 (순수 함수) ============
-   단어 속 자리표시는 빈칸으로 읽는다: A·B·C·sb·sth·someone·somebody·something → 아무 말 1~4 단어,
+   단어 속 자리표시는 빈칸으로 읽는다: A·B·C·sb·sth·someone·somebody·something → 아무 말 1~6 단어,
    one's → 소유격, oneself → 재귀대명사, -ing·~ing → ~ing 로 끝나는 낱말(앞에 not·never 가 와도 됨). 소문자 a 는 관사 그대로. */
 const deaccent = s => { let o=""; for (const c of s){ const d=c.normalize("NFD").replace(/[̀-ͯ]/g,""); o += d.length===1 ? d : c; } return o; };
 
@@ -850,7 +850,7 @@ function formsOf(w){
 /* 자리표시 낱말 → 정규식 조각 (자리표시가 아니면 null). 대문자 판정 때문에 소문자로 바꾸기 전 낱말을 받는다 */
 const SLOT_ANY = /^(?:[ABC]|sb|sth|someone|somebody|something)$/;
 function slotOf(tok){
-  if (SLOT_ANY.test(tok)) return "(?:[\\w'’-]+\\s+){0,3}?[\\w'’-]+";
+  if (SLOT_ANY.test(tok)) return "(?:[\\w'’-]+\\s+){0,5}?[\\w'’-]+";
   const t = tok.toLowerCase().replace(/’/g, "'");
   if (t === "one's") return "(?:my|your|his|her|its|our|their|one['’]s|[\\w-]+['’]s)";
   if (t === "oneself") return "(?:myself|yourself|himself|herself|itself|ourselves|yourselves|themselves|oneself)";
