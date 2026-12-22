@@ -23,6 +23,7 @@
    Do instead: `예문고르기.html` 만 고친다. 사본도 바꿀지는 사용자에게 묻는다.
 8. **[2026-12-17] Playwright MCP 가 "Browser is already in use"(다른 세션이 잡고 있음)**
    Do instead: npx 캐시의 playwright(`~/AppData/Local/npm-cache/_npx/*/node_modules/playwright`)를 절대 경로로 require 하고 `chromium.launch({channel: 'msedge'})` 로 스크립트를 돌린다(캐시된 chromium 판이 안 맞아 Edge 를 씀).
+   [2026-12-22] 캐시가 비었으면 scratchpad 에 `npm i playwright-core@1.49.1` → `channel: 'chrome'`(Edge 159 는 바로 닫힘). Bash 샌드박스 안에서는 브라우저가 안 떠서 `dangerouslyDisableSandbox` 로 돌린다. 예문 고르기 후보는 `#pk-wordPane` 이 아니라 오른쪽 상자에 있고, "대본 문장" 상자는 접혀 있어 눌러 펼쳐야 `.cand` 가 보인다.
 
 ## Shell & Command Reliability
 1. **[2026-12-13] HTML 이 커서(예문고르기 110KB, 단어복습장 2MB) 통째로 읽으면 느리고, Grep 결과도 긴 줄은 생략됨**
@@ -33,6 +34,8 @@
    Do instead: 한글이 든 스크립트는 Write 로 scratchpad 에 `.js` 파일을 만들고 `node 파일` 로 실행한다. 테스트는 `node --test "단어복습장_소스/picker/test/"*.test.js`(폴더만 주면 Node 24 에서 실패).
 4. **[2026-12-15] 빌드하면 `git status` 에 두 빌드 결과가 M 으로 뜨지만 줄끝(LF↔CRLF)만 다른 경우가 많음**
    Do instead: `git diff --stat` 이 비어 있으면 내용은 같은 것 — 커밋하지 말고 `git checkout -- 단어복습장.html 단어복습장_소스/dist/picker.js` 로 되돌린다.
+5. **[2026-12-22] Bash heredoc(`cat <<'EOF'`)으로 JS 를 쓰면 `\\` 가 `\` 로 줄어 정규식이 깨짐**
+   Do instead: 정규식·이스케이프가 든 코드는 Write/Edit 로 쓴다. 검색어 코드(`picker/word_pattern.js`)는 `예문고르기.html` 에 같은 묶음이 있으니 고친 뒤 표시 사이를 바꿔 넣는다(`test/word_pattern.test.js` 가 둘이 같은지 본다).
 
 ## Domain Behavior Guardrails
 1. **[2026-12-13] 대본·문장 DB·토익 예문·단어 덱은 저작물 — 공개 저장소에 올리지 않는다**
