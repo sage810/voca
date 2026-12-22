@@ -35,3 +35,14 @@ test('자리표시 없는 단어는 지금과 같다', () => {
   assert.ok(!hit('take a break', 'Let us take my break.'));
   assert.equal(patternOf('  '), null);
 });
+
+test('예문고르기.html 에 넣은 검색어 코드가 word_pattern.js 와 같고, 생성 프롬프트에 자리표시 지시가 있다', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const lf = s => s.replace(/\r\n/g, '\n');
+  const html = lf(fs.readFileSync(path.join(__dirname, '..', '..', '..', '예문고르기.html'), 'utf8'));
+  const m = /\/\* ---- word_pattern\.js 시작[^\n]*\n([\s\S]*?)\n\/\* ---- word_pattern\.js 끝 ---- \*\//.exec(html);
+  assert.ok(m, '예문고르기.html 에 word_pattern.js 시작/끝 표시가 없음');
+  const src = lf(fs.readFileSync(path.join(__dirname, '..', 'word_pattern.js'), 'utf8')).replace(/\nif \(typeof module[^\n]*\n?$/, '\n').trimEnd();
+  assert.equal(m[1], src);
+  assert.ok(html.includes("- 단어 속 A, B, sb, sth, one's, oneself, -ing 같은 자리표시는 알맞은 말로 채워 쓴다."));
+});
