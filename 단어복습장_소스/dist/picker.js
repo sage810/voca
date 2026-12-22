@@ -847,10 +847,15 @@ function formsOf(w){
   (IRREG[w]||[]).forEach(x=>f.add(x));
   return [...f];
 }
-/* 자리표시 낱말 → 정규식 조각 (자리표시가 아니면 null). 대문자 판정 때문에 소문자로 바꾸기 전 낱말을 받는다 */
-const SLOT_ANY = /^(?:[ABC]|sb|sth|someone|somebody|something)$/;
-function slotOf(tok){
-  if (SLOT_ANY.test(tok)) return "(?:[\\w'’-]+\\s+){0,5}?[\\w'’-]+";
+/* 자리표시 낱말 → 정규식 조각 (자리표시가 아니면 null). 대문자 판정 때문에 소문자로 바꾸기 전 낱말(toks)을 받는다.
+   A·B·C 는 세 낱말 이상이고 대문자로만 쓴 단어가 아닐 때, 맨 앞이면 다른 A·B·C 도 있을 때만 (A lot of · Plan B · TAKE A BREAK 는 글자 그대로).
+   someone·somebody·something 은 맨 앞이 아닐 때만 (someone · something of a 는 글자 그대로) */
+const LETTER = /^[ABC]$/;
+function slotOf(tok, n, toks){
+  const any = "(?:[\\w'’-]+\\s+){0,5}?[\\w'’-]+";
+  if (tok === "sb" || tok === "sth") return any;
+  if (LETTER.test(tok) && toks.length >= 3 && /[a-z]/.test(toks.join(" ")) && (n > 0 || toks.slice(1).some(x => LETTER.test(x)))) return any;
+  if (n > 0 && /^(?:someone|somebody|something)$/.test(tok)) return any;
   const t = tok.toLowerCase().replace(/’/g, "'");
   if (t === "one's") return "(?:my|your|his|her|its|our|their|one['’]s|[\\w-]+['’]s)";
   if (t === "oneself") return "(?:myself|yourself|himself|herself|itself|ourselves|yourselves|themselves|oneself)";
@@ -861,7 +866,7 @@ function patternOf(word){
   const toks = deaccent(word).replace(/\([^)]*\)/g," ").replace(/[~∼]ing\b/gi,"-ing").replace(/[~∼]/g," ").trim().split(/\s+/).filter(Boolean);
   if (!toks.length) return null;
   const parts = toks.map((t, n) => {
-    const slot = slotOf(t);
+    const slot = slotOf(t, n, toks);
     if (slot) return slot;
     const w = t.toLowerCase();
     return n === 0 ? "(?:" + formsOf(w).sort((a,b)=>b.length-a.length).map(reEsc).join("|") + ")" : reEsc(w);   // 첫 낱말은 활용형까지

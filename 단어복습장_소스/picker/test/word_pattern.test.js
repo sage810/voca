@@ -30,6 +30,23 @@ test('자리표시가 맨 앞', () => {
   assert.ok(hit('A as well as B', 'cats as well as dogs'));
 });
 
+test('글자 그대로의 A·B·C (A lot of · Plan B · 대문자로만 쓴 단어)는 자리표시가 아니다', () => {
+  const same = (w, lower) => assert.equal(patternOf(w).source, patternOf(lower).source, w);
+  same('A lot of', 'a lot of');
+  same('Plan B', 'plan b');
+  same('vitamin C', 'vitamin c');
+  same('TAKE A BREAK', 'take a break');
+  assert.ok(hit('A or B', 'tea or coffee'));
+});
+
+test('someone·somebody·something 은 맨 앞이면 글자 그대로', () => {
+  assert.ok(!hit('someone', 'Mr Dursley was the director of a firm.'));
+  assert.ok(hit('someone', 'Someone is here.'));
+  assert.ok(!hit('something of a', 'Dursley was the director of a firm.'));
+  assert.ok(hit('have something to do with', 'It had nothing to do with you.'));
+  assert.ok(hit('remind someone of something', 'You remind me of my father.'));
+});
+
 test('자리표시 없는 단어는 지금과 같다', () => {
   assert.ok(hit('abandon', 'They abandoned the ship.'));
   assert.ok(hit('take a break', 'Let us take a break.'));
