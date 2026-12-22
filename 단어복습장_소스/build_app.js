@@ -36,7 +36,7 @@ console.log('built', (html.length/1e6).toFixed(2) + 'MB', process.argv.includes(
 /* 예문 고르기(PC) — picker/ 의 파일들을 한 파일로 묶어 dist/picker.js 로. 단어복습장은 넓은 화면에서 들어갈 때 이 파일을 불러온다.
    게시할 때 files: {"picker.js": "단어복습장_소스/dist/picker.js"} 로 함께 올린다. */
 const P = __dirname + '/picker/';
-const PICKER_FILES = ['apkg.js', 'save_day.js', 'dbstore.js', 'ai.js', 'direct_input.js', 'export_md.js', 'picker_app.js'];
+const PICKER_FILES = ['apkg.js', 'save_day.js', 'dbstore.js', 'ai.js', 'direct_input.js', 'export_md.js', 'word_pattern.js', 'picker_app.js'];
 const readLf = f => fs.readFileSync(f, 'utf8').replace(/\r\n?/g, '\n');   // git 이 CRLF 로 꺼낸 PC 에서도 결과가 같게
 const pickerCss = fs.existsSync(P + 'picker.css') ? readLf(P + 'picker.css') : '';
 const pickerParts = PICKER_FILES.filter(f => fs.existsSync(P + f)).map(f => `/* ---- ${f} ---- */\n` + readLf(P + f));
