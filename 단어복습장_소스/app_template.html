@@ -533,7 +533,7 @@ function parseMarkdownDeck(text){
   const exOf = (html, word) => { const e = parseExample(String(html || '').replace(/<br\s*\/?>/gi, ' ')); return {before: e.before, blank: e.blank || word, after: e.after}; };
   return VocaMd.parseMarkdown(text).rows.filter(r => r.senses.length).map(r => {
     const translation = plain(r.translation);
-    const w = Object.assign({word: r.word, senses: r.senses}, exOf(r.example, r.word), {translation, marked: makeHighlighted(translation, r.senses), source: ''});
+    const w = Object.assign({word: r.word, senses: r.senses}, exOf(r.example, r.word), {translation, marked: makeHighlighted(translation, r.senses), source: plain(r.source)});
     if (r.example2){
       const t2 = plain(r.translation2);
       w.ex2 = Object.assign(exOf(r.example2, r.word), {translation: t2, marked: makeHighlighted(t2, r.senses)});
@@ -1082,7 +1082,7 @@ function treeDeckRow(d, accent, depth){
   bindLongPress(row,
     () => openItemActions({name: d.name, ask: () => deleteText('deck', d.id, d.name),
       rename: name => Store.renameDeck(d.id, name), remove: () => Store.deleteDeck(d.id)}),
-    () => startSet([d], d.name));
+    () => startSet([d], d.name, d.folderId));
   return row;
 }
 
@@ -1283,9 +1283,12 @@ function buildTtf(tables){
   return out;
 }
 function meaningText(w){ return (w.senses || []).map(s => String(s.text || '').trim()).filter(Boolean).join(' / '); }
-async function writingPdf(words, withMeaning){
+/* title: 쪽마다 맨 위에 적는 출처(예: 노랭이 - 빈출단어 - DAY01). 비면 제목 줄 없이 표만 */
+async function writingPdf(words, withMeaning, title){
   const F = await loadPdfFont();
-  const W = 595, H = 842, M = 36, ROW = 28, COLW = (W - M * 2) / 4, ROWS = Math.floor((H - M * 2) / ROW);
+  title = String(title || '').replace(/\s+/g, ' ').trim();
+  const TITLE = 16, TITLE_H = title ? 28 : 0;            // 제목 글자 크기(pt)와 제목 줄이 차지하는 높이
+  const W = 595, H = 842, M = 36, ROW = 28, COLW = (W - M * 2) / 4, ROWS = Math.floor((H - M * 2 - TITLE_H) / ROW);
   const items = words.map(w => ({word: String(w.word || '').replace(/\s+/g, ' ').trim(), meaning: meaningText(w)})).filter(it => it.word);
   const list = withMeaning ? items : shuffle(items);    // 빈칸 표는 내려받을 때마다 섞고, 뜻 표는 저장된 순서 그대로
   const glyphOf = ch => F.gid(ch.codePointAt(0)) || F.gid(63);   // 글꼴에 없는 글자는 ?
@@ -1322,14 +1325,23 @@ async function writingPdf(words, withMeaning){
     }
     return {size: min, lines};
   };
-  /* 1) 자리 잡기: 쪽마다 표 선과 글자(위치·크기·색) */
+  /* 제목: 한 줄에 들어가게 10pt 까지 줄이고, 그래도 길면 끝을 … 로 */
+  let titleSize = TITLE, titleText = title;
+  while (titleSize > 10 && width(titleText, titleSize) > W - M * 2) titleSize -= 0.5;
+  if (width(titleText, titleSize) > W - M * 2){
+    const ch = Array.from(titleText);
+    while (ch.length > 1 && width(ch.join('') + '…', titleSize) > W - M * 2) ch.pop();
+    titleText = ch.join('') + '…';
+  }
+  /* 1) 자리 잡기: 쪽마다 (제목과) 표 선과 글자(위치·크기·색) */
   const pages = [];
   for (let at = 0; at < list.length; at += ROWS * 2){
-    const part = list.slice(at, at + ROWS * 2), rows = Math.ceil(part.length / 2), top = H - M, bottom = top - rows * ROW;
+    const part = list.slice(at, at + ROWS * 2), rows = Math.ceil(part.length / 2), top = H - M - TITLE_H, bottom = top - rows * ROW;
     let lines = '0.6 w 0.3 G\n';
     for (let r = 0; r <= rows; r++) lines += `${M} ${top - r * ROW} m ${W - M} ${top - r * ROW} l S\n`;
     for (let c = 0; c <= 4; c++) lines += `${M + c * COLW} ${top} m ${M + c * COLW} ${bottom} l S\n`;
     const texts = [];
+    if (title) texts.push({t: titleText, red: false, size: titleSize, x: M, y: H - M - titleSize * 0.85});
     const put = (text, col, row, f, red) => {
       const lh = f.size * 1.2, mid = top - row * ROW - ROW / 2;
       f.lines.forEach((t, k) => texts.push({t, red, size: f.size, x: M + col * COLW + 6, y: mid + ((f.lines.length - 1) / 2 - k) * lh - f.size * 0.33}));
@@ -1396,10 +1408,16 @@ function askPdfKind(){
     onOk:(_, picked) => savePdf(picked === 'meaning')});
 }
 const setFileName = () => String(state.curSetName || 'Voca').replace(/[\\/:*?"<>|›]+/g, ' ').replace(/\s+/g, ' ').trim();   // 내려받는 파일 이름에 쓸 단어장 이름
+/* 윗 폴더들 + 단어장 이름을 " - " 로: 노랭이 - 빈출단어 - DAY01 (폴더 전체면 노랭이 - 빈출단어 전체) */
+async function setTitle(){
+  const parent = state.curSetParentId ? (await Store.allFolders()).find(f => f.id === state.curSetParentId) : null;
+  const path = parent ? await Store.pathOf(parent) : [];
+  return [...path.map(f => f.name), state.curSetName || ''].map(s => String(s).trim()).filter(Boolean).join(' - ');
+}
 async function savePdf(withMeaning){
   const name = setFileName();
   let blob;
-  try { blob = await writingPdf(state.curWords, withMeaning); }
+  try { blob = await writingPdf(state.curWords, withMeaning, await setTitle()); }
   catch (e) {
     console.error('PDF 만들기 실패', e);
     notice('만들지 못했어요', typeof DecompressionStream !== 'function'
@@ -1410,7 +1428,7 @@ async function savePdf(withMeaning){
   if (await saveFile(`${name} 따라 쓰기${withMeaning ? ' (뜻)' : ''}.pdf`, blob) === 'failed') notice('저장하지 못했어요', 'PDF 파일을 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
 }
 /* ----- MD 내려받기 (모드 선택의 "MD로 내려받기") -----
-   고른 단어를 저장된 순서대로 마크다운 한 파일로: 단어 · 뜻 · 예문 · 예문 해석(둘째 예문이 있으면 그 예문과 해석까지).
+   고른 단어를 저장된 순서대로 마크다운 한 파일로: 단어 · 뜻 · 예문 · 예문 해석(둘째 예문이 있으면 그 예문과 해석까지) · 출처.
    글 모양은 예문 고르기의 MD 내려받기와 같다 — buildMarkdown(picker/export_md.js)이 필드 HTML 을 받으므로 사용자 글은 esc 로 감싸 넘긴다. */
 const mdExample = (x, word) => (x.before || x.after) ? esc(x.before) + '<b>' + esc(x.blank || word) + '</b>' + esc(x.after) : '';   // x: 단어 또는 w.ex2
 async function saveMd(){
@@ -1419,6 +1437,7 @@ async function saveMd(){
     meaning: (w.senses || []).map(s => s.pos ? `<span class="pos">${esc(s.pos)}</span> ${esc(s.text)}` : esc(s.text)).join('<br>'),
     example: mdExample(w, w.word), translation: esc(w.translation || ''),
     example2: w.ex2 ? mdExample(w.ex2, w.word) : '', translation2: w.ex2 ? esc(w.ex2.translation || '') : '',
+    source: esc(w.source || ''),
   }));
   const md = VocaMd.buildMarkdown(state.curSetName || '', rows);
   if (await saveFile(`${setFileName() || 'Voca'}.md`, new Blob([md], {type: 'text/markdown;charset=utf-8'})) === 'failed') notice('저장하지 못했어요', 'MD 파일을 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
@@ -1482,7 +1501,7 @@ window.addEventListener('unhandledrejection', e => {
 });
 $('btnStudyFolder').onclick = async () => {
   const decks = await Store.decksUnder(state.curFolder.id);
-  startSet(decks, state.curFolder.name + ' 전체');
+  startSet(decks, state.curFolder.name + ' 전체', state.curFolder.parentId);
 };
 
 /* ----- 이름 입력 대화상자 ----- */
@@ -1965,12 +1984,14 @@ async function deleteWords(ws){
 }
 
 /* ============ 모드 선택 ============ */
-function startSet(decks, name){
+/* parentId: 이 묶음이 들어 있는 폴더(단어장 하나면 그 폴더, 폴더 전체면 그 폴더의 윗 폴더) — PDF 맨 위 "노랭이 - 빈출단어 - DAY01" 에 쓴다 */
+function startSet(decks, name, parentId){
   loadStars();
   state.curWords = decks.reduce((a,d) => a.concat(d.words), []);
   state.wordDeck = new Map();                               // 단어 → 들어 있는 단어장 id (단어 삭제용)
   decks.forEach(d => d.words.forEach(w => state.wordDeck.set(w, d.id)));
   state.curSetName = name;
+  state.curSetParentId = parentId || null;
   openModeSelect();
 }
 function openModeSelect(){

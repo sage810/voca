@@ -5,7 +5,7 @@ const { mdLines, mdTitle, buildMarkdown, parseMarkdown } = require('../export_md
 
 test('parseMarkdown: buildMarkdown 을 거꾸로 — 덱 이름 · 품사별 뜻 · 예문 HTML(<b>) · 해석, 예문 없는 단어는 빈 칸', () => {
   const md = buildMarkdown('노랭이::03.800점::DAY01', [
-    {word: 'apprentice', meaning: '<span class="pos pos-noun">명사</span>견습생, 도제', example: 'I am his <b>apprentice</b>.', translation: "'내가 그의 견습생이다.'"},
+    {word: 'apprentice', meaning: '<span class="pos pos-noun">명사</span>견습생, 도제', example: 'I am his <b>apprentice</b>.', translation: "'내가 그의 견습생이다.'", source: '해리포터 1권'},
     {word: 'cease', meaning: '<span class="pos pos-verb">동사</span>그치다<br><span class="pos pos-noun">명사</span>중지 (계획·제의)', example: '', translation: ''},
     {word: 'make A a regular habit', meaning: 'A 하는 습관을 들이다', example: "You can't <b>make drinking</b> alone <b>a regular habit</b>.", translation: '습관으로 만들면 안 돼.'},
     {word: 'a*b', meaning: '별', example: '- Where? <b>a*b</b> &amp; &lt;i&gt; 1. x', translation: '# 해석 &amp; 끝'},
@@ -13,10 +13,10 @@ test('parseMarkdown: buildMarkdown 을 거꾸로 — 덱 이름 · 품사별 뜻
   const r = parseMarkdown(md);
   assert.equal(r.deck, '노랭이::03.800점::DAY01');
   assert.deepEqual(r.rows, [
-    {word: 'apprentice', senses: [{pos: '명사', text: '견습생, 도제'}], example: 'I am his <b>apprentice</b>.', translation: "'내가 그의 견습생이다.'", example2: '', translation2: ''},
-    {word: 'cease', senses: [{pos: '동사', text: '그치다'}, {pos: '명사', text: '중지 (계획·제의)'}], example: '', translation: '', example2: '', translation2: ''},
-    {word: 'make A a regular habit', senses: [{pos: '', text: 'A 하는 습관을 들이다'}], example: "You can't <b>make drinking</b> alone <b>a regular habit</b>.", translation: '습관으로 만들면 안 돼.', example2: '', translation2: ''},
-    {word: 'a*b', senses: [{pos: '', text: '별'}], example: '- Where? <b>a*b</b> &amp; &lt;i&gt; 1. x', translation: '# 해석 &amp; 끝', example2: '', translation2: ''},
+    {word: 'apprentice', senses: [{pos: '명사', text: '견습생, 도제'}], example: 'I am his <b>apprentice</b>.', translation: "'내가 그의 견습생이다.'", example2: '', translation2: '', source: '해리포터 1권'},
+    {word: 'cease', senses: [{pos: '동사', text: '그치다'}, {pos: '명사', text: '중지 (계획·제의)'}], example: '', translation: '', example2: '', translation2: '', source: ''},
+    {word: 'make A a regular habit', senses: [{pos: '', text: 'A 하는 습관을 들이다'}], example: "You can't <b>make drinking</b> alone <b>a regular habit</b>.", translation: '습관으로 만들면 안 돼.', example2: '', translation2: '', source: ''},
+    {word: 'a*b', senses: [{pos: '', text: '별'}], example: '- Where? <b>a*b</b> &amp; &lt;i&gt; 1. x', translation: '# 해석 &amp; 끝', example2: '', translation2: '', source: ''},
   ]);
 });
 
@@ -26,8 +26,18 @@ test('parseMarkdown: 둘째 인용 블록은 둘째 예문(example2 · translati
   assert.deepEqual([r.example, r.translation, r.example2, r.translation2], ['I <b>lie</b> down.', '나는 눕는다.', 'I <b>lay</b> it.', '나는 그것을 놓았다.']);
 });
 
+test('buildMarkdown: 출처는 예문 아래 **출처** 줄(둘째 예문이 있으면 그 뒤), 출처가 없으면 줄 없음', () => {
+  assert.equal(buildMarkdown('', [{word: 'a', meaning: '뜻', example: 'An <b>a</b>.', translation: '하나.', source: '가디언즈 오브 갤럭시'}]),
+    ['## a', '', '**뜻** 뜻', '', '> An **a**.', '>', '> 하나.', '', '**출처** 가디언즈 오브 갤럭시', ''].join('\n'));
+  const md = buildMarkdown('', [{word: 'lie', meaning: '눕다', example: 'I <b>lie</b>.', translation: '', example2: 'I <b>lay</b> it.', translation2: '', source: '해리포터 1권 · AI 생성'}]);
+  assert.ok(md.endsWith('> I **lay** it.\n\n**출처** 해리포터 1권 · AI 생성\n'));
+  assert.equal(parseMarkdown(md).rows[0].source, '해리포터 1권 · AI 생성');
+  assert.equal(parseMarkdown(md).rows[0].example2, 'I <b>lay</b> it.');
+  assert.ok(!buildMarkdown('', [{word: 'b', meaning: '뜻', example: 'A <b>b</b>.', translation: '', source: ''}]).includes('출처'));
+});
+
 test('parseMarkdown: 해석 없는 예문 · 제목 없는 글 · 마크다운이 아닌 글', () => {
-  assert.deepEqual(parseMarkdown('## x\n\n**뜻** 엑스\n\n> An **x**.\n'), {deck: '', rows: [{word: 'x', senses: [{pos: '', text: '엑스'}], example: 'An <b>x</b>.', translation: '', example2: '', translation2: ''}]});
+  assert.deepEqual(parseMarkdown('## x\n\n**뜻** 엑스\n\n> An **x**.\n'), {deck: '', rows: [{word: 'x', senses: [{pos: '', text: '엑스'}], example: 'An <b>x</b>.', translation: '', example2: '', translation2: '', source: ''}]});
   assert.deepEqual(parseMarkdown('apple\t사과\n'), {deck: '', rows: []});
 });
 

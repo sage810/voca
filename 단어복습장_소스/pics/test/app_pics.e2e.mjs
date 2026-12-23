@@ -483,7 +483,7 @@ await withServers(async start => {
   ]);
 
   await session('PC 1280×800 · 가짜 claude · MD로 내려받기', {url: URL_, width: 1280, height: 800, initScripts: [seed(), MOCK]}, openMode, [
-    [22, 'MD로 내려받기: 고른 단어장이 .md 한 개로 — 제목 · 단어별 ## · 뜻 · 예문과 해석 · 둘째 예문(report)', async page => {
+    [22, 'MD로 내려받기: 고른 단어장이 .md 한 개로 — 제목 · 단어별 ## · 뜻 · 예문과 해석 · 둘째 예문(report) · 출처', async page => {
       await page.click('#view-mode [data-mode="md"]');
       await page.waitFor(`window.__mock.downloads.length === 1`, 3000, '내려받기 한 건');
       const d = await page.evaluate(`window.__mock.downloads[0]`), title = await page.evaluate(`state.curSetName.split('::').map(x => x.trim()).filter(Boolean).join(' › ')`);
@@ -491,8 +491,8 @@ await withServers(async start => {
       ok(d.head.startsWith('# ' + title + '\n'), '앞 200자가 "# ' + title + '" 로 시작하지 않아요: ' + JSON.stringify(d.head.slice(0, 40)));
       ok(d.head.includes('## ' + WORDS[0].word), '앞 200자에 "## ' + WORDS[0].word + '" 가 없어요');
       eq(d.text.split('\n').filter(l => l.startsWith('## ')).join('|'), WORDS.map(w => '## ' + w.word).join('|'), '단어 제목들(저장된 순서)');
-      ok(d.text.includes('## return\n\n**뜻** [동사] 돌아오다, 돌아가다\n\n> Rei **returned** to the house before it got dark.\n>\n> 레이는 어두워지기 전에 집으로 돌아왔다.\n\n## report'), 'return 묶음이 달라요');
-      ok(d.text.includes('## report\n\n**뜻** [동사] 알리다 · [명사] 보고서\n\n> Nana will **report** the news to Rei.\n>\n> 나나가 레이에게 소식을 알릴 것이다.\n\n> Rei read the **report** twice.\n>\n> 레이는 그 보고서를 두 번 읽었다.\n\n## benefit'), 'report 묶음(둘째 예문 포함)이 달라요');
+      ok(d.text.includes('## return\n\n**뜻** [동사] 돌아오다, 돌아가다\n\n> Rei **returned** to the house before it got dark.\n>\n> 레이는 어두워지기 전에 집으로 돌아왔다.\n\n**출처** 시험 예문\n\n## report'), 'return 묶음이 달라요');
+      ok(d.text.includes('## report\n\n**뜻** [동사] 알리다 · [명사] 보고서\n\n> Nana will **report** the news to Rei.\n>\n> 나나가 레이에게 소식을 알릴 것이다.\n\n> Rei read the **report** twice.\n>\n> 레이는 그 보고서를 두 번 읽었다.\n\n**출처** 시험 예문\n\n## benefit'), 'report 묶음(둘째 예문 포함)이 달라요');
       ok(!d.text.includes('<b>') && !d.text.includes('&amp;'), '표시 글자(<b> · 엔티티)가 그대로 남았어요');
       eq(page.errors.join(' | '), '', '콘솔 오류');
     }],

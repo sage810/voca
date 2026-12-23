@@ -413,13 +413,13 @@ function contextBlock(i, n){
 }
 /* ============ 파일 읽기·저장 ============ */
 function deckFromName(name){ return name.replace(/\.(txt|tsv|csv|md)$/i,"").replace(/__/g,"::"); }
-/* "MD 파일 내려받기"로 만든 .md: 예문이 있는 단어는 그대로 둠(kept), 없는(안 고른·건너뛴) 단어는 새로 고른다. MD 에 없는 발음·출처는 빈 칸 */
+/* "MD 파일 내려받기"로 만든 .md: 예문이 있는 단어는 그대로 둠(kept), 없는(안 고른·건너뛴) 단어는 새로 고른다. MD 에 없는 발음은 빈 칸 */
 function parseMdFile(name, text){
   const md = parseMarkdown(text);
   const words = md.rows.map(r => {
-    const c = {"단어": esc(r.word), "발음": "", "예문": r.example, "예문해석": r.translation, "출처": "",
+    const c = {"단어": esc(r.word), "발음": "", "예문": r.example, "예문해석": r.translation, "출처": r.source,
       "뜻": r.senses.map(s => s.pos ? `<span class="pos ${POS_CLASS[s.pos] || ""}">${esc(s.pos)}</span>${esc(s.text)}` : esc(s.text)).join("<br>")};
-    return {word: r.word, meaning: meaningText(c["뜻"]), cols: c, existing: {ex: c["예문"], tr: c["예문해석"], src: ""}};
+    return {word: r.word, meaning: meaningText(c["뜻"]), cols: c, existing: {ex: c["예문"], tr: c["예문해석"], src: c["출처"]}};
   });
   return {name, words, mdDeck: md.deck};
 }
@@ -1820,7 +1820,7 @@ async function exportMdFile(){
   const noTr = state.filter(s => s.status === "picked" && !(s.translation||"").trim()).length;
   if (noTr && (await askChoice({title: `해석이 없는 예문이 ${noTr}개 있어요`, message: '이대로 내려받을까요?', buttons: [['no', '취소'], ['ok', '내려받기', 'primary']]})) !== 'ok') return;
   const deck = exportDeck();
-  const rows = file.words.map((w, k) => { const r = exportRow(k).row; return {word: r["단어"], meaning: r["뜻"], example: r["예문"], translation: r["예문해석"]}; });
+  const rows = file.words.map((w, k) => { const r = exportRow(k).row; return {word: r["단어"], meaning: r["뜻"], example: r["예문"], translation: r["예문해석"], source: r["출처"]}; });
   if (!downloadsApi){ toast("이 화면에서는 파일을 내려받을 수 없어요."); return; }
   const name = exportFileName(deck, ".md");
   try { await downloadsApi.save({filename: name, data: buildMarkdown(deck, rows)}); }
