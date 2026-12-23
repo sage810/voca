@@ -411,10 +411,10 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
     <div class="inner">
     <span class="tag">단어장</span>
     <h2>단어장 txt 파일을 올려주세요</h2>
-    <p>Anki 덱 패키지(.apkg)나 내보낸 txt 파일을 끌어다 놓거나 직접 선택하세요.</p>
+    <p>Anki 덱 패키지(.apkg)나 내보낸 txt·md 파일을 끌어다 놓거나 직접 선택하세요.</p>
     <button class="btn primary" id="btnPick">파일 선택</button>
     <button class="btn" id="btnManual">직접 단어 추가하기</button>
-    <input type="file" id="fileInput" accept=".apkg,.txt,.tsv,.csv" hidden>
+    <input type="file" id="fileInput" accept=".apkg,.txt,.tsv,.csv,.md" hidden>
     </div>
   </div>
   <div class="dbstate" id="dbState"></div>
@@ -835,7 +835,8 @@ function colorOf(ser){ if (SERIES_COLOR[ser]) return SERIES_COLOR[ser]; const k=
 /* ---- word_pattern.js 시작 (단어복습장_소스/picker/word_pattern.js 와 같은 코드 — 테스트가 둘이 같은지 본다) ---- */
 /* ============ 단어 → 검색 패턴 (순수 함수) ============
    단어 속 자리표시는 빈칸으로 읽는다: A·B·C·sb·sth·someone·somebody·something → 아무 말 1~6 단어,
-   one's → 소유격, oneself → 재귀대명사, -ing·~ing → ~ing 로 끝나는 낱말(앞에 not·never 가 와도 됨). 소문자 a 는 관사 그대로. */
+   one's → 소유격, oneself → 재귀대명사, -ing·~ing → ~ing 로 끝나는 낱말(앞에 not·never 가 와도 됨),
+   맨 끝의 to do → to + 아무 낱말 하나. 소문자 a 는 관사 그대로. */
 const deaccent = s => { let o=""; for (const c of s){ const d=c.normalize("NFD").replace(/[̀-ͯ]/g,""); o += d.length===1 ? d : c; } return o; };
 
 /* 자주 쓰는 불규칙 동사 */
@@ -854,8 +855,12 @@ shake:["shook","shaken"],steal:["stole","stolen"],strike:["struck"],weep:["wept"
 
 function reEsc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
 function cleanWord(word){ return deaccent(word).toLowerCase().replace(/\([^)]*\)/g," ").replace(/[~∼]/g," ").replace(/\s+/g," ").trim(); }
+/* be 는 규칙 활용(bed·beer 같은 엉뚱한 꼴)을 만들지 않고 이것만: I'm · he's · they're · wasn't 같은 줄임꼴까지 */
+const BE_FORMS = ["be","am","is","are","was","were","been","being","'m","'s","'re","’m","’s","’re",
+"isn't","aren't","wasn't","weren't","isn’t","aren’t","wasn’t","weren’t"];
 function formsOf(w){
-  const f = new Set([w, w+"s", w+"es", w+"d", w+"ed", w+"ing", w+"er"]);
+  if (w === "be") return BE_FORMS.slice();
+  const f =new Set([w, w+"s", w+"es", w+"d", w+"ed", w+"ing", w+"er"]);
   if (w.endsWith("e")) { const b=w.slice(0,-1); f.add(b+"ed"); f.add(b+"ing"); }
   if (/[^aeiou]y$/.test(w)) { const b=w.slice(0,-1); f.add(b+"ies"); f.add(b+"ied"); }
   if (/[^aeiou][aeiou][bdgklmnprt]$/.test(w)) { const l=w.slice(-1); f.add(w+l+"ed"); f.add(w+l+"ing"); }
@@ -876,6 +881,7 @@ function slotOf(tok, n, toks){
   if (t === "one's") return "(?:my|your|his|her|its|our|their|one['’]s|[\\w-]+['’]s)";
   if (t === "oneself") return "(?:myself|yourself|himself|herself|itself|ourselves|yourselves|themselves|oneself)";
   if (t === "-ing") return "(?:(?:not|never)\\s+)?[a-z]+ing";    // make a point of never interfering
+  if (t === "do" && n > 0 && n === toks.length - 1 && toks[n-1].toLowerCase() === "to") return "[a-z][\\w'’-]*";   // have permission to do → to keep · to approach
   return null;
 }
 function patternOf(word){
@@ -1255,7 +1261,7 @@ ${list.join("\n")}
 작품 목록의 작품에 나오는 인물·사건·장면으로, 이 단어가 쓰인 영어 예문을 정확히 5개 써라. 되도록 서로 다른 작품에서 하나씩 쓴다.
 - work 에는 작품 목록의 한국어 이름을 글자 그대로 적는다 (원제나 괄호는 빼고).
 - 단어(또는 그 활용형)는 단어장 뜻(나열된 뜻 중 하나)과 같은 의미로 쓴다. 다른 의미로 쓰면 안 된다. sense 에는 쓰인 뜻을 적는다.
-- 단어 속 A, B, sb, sth, one's, oneself, -ing 같은 자리표시는 알맞은 말로 채워 쓴다.
+- 단어 속 A, B, sb, sth, one's, oneself, -ing, to do 같은 자리표시는 알맞은 말로 채워 쓴다.
 - 그 작품에 실제로 나오는 인물·사건·장면만 쓴다. 지어낸 사건이나, 인물 이름만 바꿔 넣은 일반 문장은 안 된다.
 - 예문은 한 문장, 12~22 단어로 쓴다.
 - translation 은 자연스러운 한국어 해석이다. 이 단어는 단어장 뜻을 살려 옮긴다.
@@ -1304,7 +1310,17 @@ async function runAll(){
 }
 
 /* ============ 파일 읽기·저장 ============ */
-function deckFromName(name){ return name.replace(/\.(txt|tsv|csv)$/i,"").replace(/__/g,"::"); }
+function deckFromName(name){ return name.replace(/\.(txt|tsv|csv|md)$/i,"").replace(/__/g,"::"); }
+/* "MD 파일 내려받기"로 만든 .md: 예문이 있는 단어는 그대로 둠(kept), 없는(안 고른·건너뛴) 단어는 새로 고른다. MD 에 없는 발음·출처는 빈 칸 */
+function parseMdFile(name, text){
+  const md = parseMarkdown(text);
+  const words = md.rows.map(r => {
+    const c = {"단어": esc(r.word), "발음": "", "예문": r.example, "예문해석": r.translation, "출처": "",
+      "뜻": r.senses.map(s => s.pos ? `<span class="pos ${POS_CLASS[s.pos] || ""}">${esc(s.pos)}</span>${esc(s.text)}` : esc(s.text)).join("<br>")};
+    return {word: r.word, meaning: meaningText(c["뜻"]), cols: c, existing: {ex: c["예문"], tr: c["예문해석"], src: ""}};
+  });
+  return {name, words, mdDeck: md.deck};
+}
 function parseFile(name, text){
   const words = [];
   for (const line of text.replace(/^\ufeff/,"").split(/\r?\n/)){
@@ -1334,10 +1350,10 @@ function openFile(f){
   if (/\.(apkg|colpkg)$/i.test(f.name)) return openPackage(f);
   const reader = new FileReader();
   reader.onload = () => {
-    const parsed = parseFile(f.name, reader.result);
+    const parsed = /\.md$/i.test(f.name) ? parseMdFile(f.name, reader.result) : parseFile(f.name, reader.result);
     if (!parsed.words.length){ toast("단어를 찾지 못했어요. 단어가 줄마다 적힌 파일이거나 Anki 단어장 파일인지 확인하세요."); return; }
     pkg = null;
-    startWork(parsed, deckFromName(f.name), DEFAULT_NOTETYPE);
+    startWork(parsed, parsed.mdDeck || deckFromName(f.name), DEFAULT_NOTETYPE);
   };
   reader.readAsText(f, "utf-8");
 }
@@ -2070,6 +2086,49 @@ function buildMarkdown(title, rows) {
     if (quote.length) out.push(...quote, '');
   });
   return out.join('\n');
+}
+
+// ---- 거꾸로: buildMarkdown 이 만든 글 → {deck, rows: [{word, senses: [{pos, text}], example, translation}]}
+// deck 은 Anki 이름(› → ::), 예문·해석은 필드 HTML(굵게 → <b>, 여러 줄 → <br>)
+const mdEscHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// \X 이스케이프를 풀고 ** 굵게 경계로 나눈 조각들 [{t, bold}]
+function mdPieces(s) {
+  const parts = [];
+  let cur = '', bold = false;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '\\' && i + 1 < s.length) { cur += s[++i]; continue; }
+    if (s[i] === '*' && s[i + 1] === '*') { parts.push({t: cur, bold}); cur = ''; bold = !bold; i++; continue; }
+    cur += s[i];
+  }
+  parts.push({t: cur, bold});
+  return parts;
+}
+const mdPlain = s => mdPieces(s).map(p => p.t).join('').trim();
+const mdHtml = s => mdPieces(s).map(p => !p.t ? '' : p.bold ? `<b>${mdEscHtml(p.t)}</b>` : mdEscHtml(p.t)).join('').trim();
+
+function parseMarkdown(text) {
+  let deck = '', cur = null;
+  const rows = [];
+  const finish = () => {
+    if (!cur || !cur.word || cur.word === '(단어 없음)') return;
+    const q = cur.quote, gap = q.indexOf('');               // 빈 > 줄 앞은 예문, 뒤는 해석
+    const ex = (gap < 0 ? q : q.slice(0, gap)).filter(Boolean), tr = gap < 0 ? [] : q.slice(gap + 1).filter(Boolean);
+    rows.push({word: cur.word, senses: cur.senses, example: ex.map(mdHtml).join('<br>'), translation: tr.map(mdHtml).join('<br>')});
+  };
+  for (const raw of String(text == null ? '' : text).replace(/^﻿/, '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!cur && !deck && line.startsWith('# ')) { deck = mdPlain(line.slice(2)).split('›').map(x => x.trim()).filter(Boolean).join('::'); continue; }
+    if (line.startsWith('## ')) { finish(); cur = {word: mdPlain(line.slice(3)), senses: [], quote: []}; continue; }
+    if (!cur) continue;
+    if (line.startsWith('**뜻**')) {
+      cur.senses = line.slice(6).split(' · ').map(s => {
+        const m = /^\[([^\]]+)\]\s*(.*)$/.exec(s.trim());
+        return {pos: m ? mdPlain(m[1]) : '', text: mdPlain(m ? m[2] : s)};
+      }).filter(s => s.text);
+    } else if (line === '>' || line.startsWith('> ')) cur.quote.push(line.slice(2).trim());
+  }
+  finish();
+  return {deck, rows};
 }
 /* ---- export_md.js 끝 ---- */
 /* MD 파일 내려받기: 단어 · 뜻 · 예문 · 예문해석을 단어별로 묶음 */

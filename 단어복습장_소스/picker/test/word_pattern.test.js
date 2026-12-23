@@ -54,6 +54,23 @@ test('자리표시 없는 단어는 지금과 같다', () => {
   assert.equal(patternOf('  '), null);
 });
 
+test('be 로 시작하면 am·is·are·was·were·been·being 과 줄임꼴로 찾는다', () => {
+  ['He was absent from school.', 'She is absent from work today.', "I'm absent from the meeting.", "I’m absent from the meeting.",
+   "They're absent from class.", "He wasn't absent from a single lesson.", 'You have been absent from training.',
+   'Being absent from home is hard.', 'Try to be absent from it.'].forEach(s => assert.ok(hit('be absent from', s), s));
+  assert.ok(!hit('be absent from', 'Lay it on the bed absent from view.'));
+  assert.ok(hit('be in charge of', 'Who is in charge of this ship?'));
+});
+
+test('맨 끝의 to do 는 to + 아무 낱말, 중간의 to do 는 글자 그대로', () => {
+  assert.ok(hit('have permission to do', 'He had permission to keep asking questions.'));
+  assert.ok(hit('have permission to do', 'If I might have permission to approach?'));
+  assert.ok(hit('have permission to do', 'You have permission to do it.'));
+  assert.ok(!hit('have permission to do', 'You have permission.'));
+  assert.ok(!hit('have something to do with', 'It had nothing to say with you.'));
+  assert.ok(!hit('make do', 'make it'));
+});
+
 test('예문고르기.html 에 넣은 검색어 코드가 word_pattern.js 와 같고, 생성 프롬프트에 자리표시 지시가 있다', () => {
   const fs = require('node:fs'), path = require('node:path');
   const lf = s => s.replace(/\r\n/g, '\n');
@@ -62,5 +79,5 @@ test('예문고르기.html 에 넣은 검색어 코드가 word_pattern.js 와 �
   assert.ok(m, '예문고르기.html 에 word_pattern.js 시작/끝 표시가 없음');
   const src = lf(fs.readFileSync(path.join(__dirname, '..', 'word_pattern.js'), 'utf8')).replace(/\nif \(typeof module[^\n]*\n?$/, '\n').trimEnd();
   assert.equal(m[1], src);
-  assert.ok(html.includes("- 단어 속 A, B, sb, sth, one's, oneself, -ing 같은 자리표시는 알맞은 말로 채워 쓴다."));
+  assert.ok(html.includes("- 단어 속 A, B, sb, sth, one's, oneself, -ing, to do 같은 자리표시는 알맞은 말로 채워 쓴다."));
 });

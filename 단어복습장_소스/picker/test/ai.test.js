@@ -145,5 +145,5 @@ test('cleanMeanings: 이름이 안 맞으면 자리로, 못 찾은 단어·엉�
 
 test('genPrompt: 단어 속 자리표시(A · -ing 등)는 알맞은 말로 채우라고 한다', () => {
   const p = genPrompt({word: 'make A a regular habit', meaning: 'A하는 습관을 들이다', works: [{name: '닥터 후'}]});
-  assert.ok(p.includes("- 단어 속 A, B, sb, sth, one's, oneself, -ing 같은 자리표시는 알맞은 말로 채워 쓴다."));
+  assert.ok(p.includes("- 단어 속 A, B, sb, sth, one's, oneself, -ing, to do 같은 자리표시는 알맞은 말로 채워 쓴다."));
 });

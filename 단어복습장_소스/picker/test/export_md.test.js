@@ -1,7 +1,29 @@
 // 예문고르기 MD 내려받기: 단어 · 뜻 · 예문 · 예문 해석을 단어별로 묶은 마크다운
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mdLines, mdTitle, buildMarkdown } = require('../export_md.js');
+const { mdLines, mdTitle, buildMarkdown, parseMarkdown } = require('../export_md.js');
+
+test('parseMarkdown: buildMarkdown 을 거꾸로 — 덱 이름 · 품사별 뜻 · 예문 HTML(<b>) · 해석, 예문 없는 단어는 빈 칸', () => {
+  const md = buildMarkdown('노랭이::03.800점::DAY01', [
+    {word: 'apprentice', meaning: '<span class="pos pos-noun">명사</span>견습생, 도제', example: 'I am his <b>apprentice</b>.', translation: "'내가 그의 견습생이다.'"},
+    {word: 'cease', meaning: '<span class="pos pos-verb">동사</span>그치다<br><span class="pos pos-noun">명사</span>중지 (계획·제의)', example: '', translation: ''},
+    {word: 'make A a regular habit', meaning: 'A 하는 습관을 들이다', example: "You can't <b>make drinking</b> alone <b>a regular habit</b>.", translation: '습관으로 만들면 안 돼.'},
+    {word: 'a*b', meaning: '별', example: '- Where? <b>a*b</b> &amp; &lt;i&gt; 1. x', translation: '# 해석 &amp; 끝'},
+  ]);
+  const r = parseMarkdown(md);
+  assert.equal(r.deck, '노랭이::03.800점::DAY01');
+  assert.deepEqual(r.rows, [
+    {word: 'apprentice', senses: [{pos: '명사', text: '견습생, 도제'}], example: 'I am his <b>apprentice</b>.', translation: "'내가 그의 견습생이다.'"},
+    {word: 'cease', senses: [{pos: '동사', text: '그치다'}, {pos: '명사', text: '중지 (계획·제의)'}], example: '', translation: ''},
+    {word: 'make A a regular habit', senses: [{pos: '', text: 'A 하는 습관을 들이다'}], example: "You can't <b>make drinking</b> alone <b>a regular habit</b>.", translation: '습관으로 만들면 안 돼.'},
+    {word: 'a*b', senses: [{pos: '', text: '별'}], example: '- Where? <b>a*b</b> &amp; &lt;i&gt; 1. x', translation: '# 해석 &amp; 끝'},
+  ]);
+});
+
+test('parseMarkdown: 해석 없는 예문 · 제목 없는 글 · 마크다운이 아닌 글', () => {
+  assert.deepEqual(parseMarkdown('## x\n\n**뜻** 엑스\n\n> An **x**.\n'), {deck: '', rows: [{word: 'x', senses: [{pos: '', text: '엑스'}], example: 'An <b>x</b>.', translation: ''}]});
+  assert.deepEqual(parseMarkdown('apple\t사과\n'), {deck: '', rows: []});
+});
 
 test('buildMarkdown: 제목 + 단어별 묶음(뜻 · 예문 · 해석), 예문 없는 단어는 단어·뜻만', () => {
   const md = buildMarkdown('노랭이::DAY 03', [

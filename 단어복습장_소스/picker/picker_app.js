@@ -41,9 +41,9 @@ const MARKUP = `
     <div class="win"><i></i><i></i><i></i>WORDLIST.TXT</div>
     <div class="inner">
       <h2>단어장 파일을 올려 주세요</h2>
-      <p>Anki 덱 패키지(.apkg)나 내보낸 txt 파일을 끌어다 놓거나 직접 선택하세요.</p>
+      <p>Anki 덱 패키지(.apkg)나 내보낸 txt·md 파일을 끌어다 놓거나 직접 선택하세요.</p>
       <button class="btn primary" id="pk-btnPick">파일 선택</button>
-      <input type="file" id="pk-fileInput" accept=".apkg,.txt,.tsv,.csv" hidden>
+      <input type="file" id="pk-fileInput" accept=".apkg,.txt,.tsv,.csv,.md" hidden>
     </div>
   </div>
   <div class="drop direct" id="pk-direct">
@@ -381,7 +381,17 @@ function contextBlock(i, n){
     ...c.after.map(t => `  뒤: ${t}`)].join("\n");
 }
 /* ============ 파일 읽기·저장 ============ */
-function deckFromName(name){ return name.replace(/\.(txt|tsv|csv)$/i,"").replace(/__/g,"::"); }
+function deckFromName(name){ return name.replace(/\.(txt|tsv|csv|md)$/i,"").replace(/__/g,"::"); }
+/* "MD 파일 내려받기"로 만든 .md: 예문이 있는 단어는 그대로 둠(kept), 없는(안 고른·건너뛴) 단어는 새로 고른다. MD 에 없는 발음·출처는 빈 칸 */
+function parseMdFile(name, text){
+  const md = parseMarkdown(text);
+  const words = md.rows.map(r => {
+    const c = {"단어": esc(r.word), "발음": "", "예문": r.example, "예문해석": r.translation, "출처": "",
+      "뜻": r.senses.map(s => s.pos ? `<span class="pos ${POS_CLASS[s.pos] || ""}">${esc(s.pos)}</span>${esc(s.text)}` : esc(s.text)).join("<br>")};
+    return {word: r.word, meaning: meaningText(c["뜻"]), cols: c, existing: {ex: c["예문"], tr: c["예문해석"], src: ""}};
+  });
+  return {name, words, mdDeck: md.deck};
+}
 function parseFile(name, text){
   const words = [];
   for (const line of text.replace(/^\ufeff/,"").split(/\r?\n/)){
@@ -410,10 +420,11 @@ function openFile(f){
   if (/\.(apkg|colpkg)$/i.test(f.name)) return openPackage(f);
   const reader = new FileReader();
   reader.onload = () => {
-    const parsed = parseFile(f.name, reader.result);
+    const parsed = /\.md$/i.test(f.name) ? parseMdFile(f.name, reader.result) : parseFile(f.name, reader.result);
     if (!parsed.words.length){ toast("단어를 찾지 못했어요. 단어가 줄마다 적힌 파일이거나 Anki 단어장 파일인지 확인하세요."); return; }
     pkg = null;
-    startWork(Object.assign(parsed, {sourceName: f.name, deckName: deckFromName(f.name)}), deckFromName(f.name), DEFAULT_NOTETYPE);
+    const deck = parsed.mdDeck || deckFromName(f.name);
+    startWork(Object.assign(parsed, {sourceName: f.name, deckName: deck}), deck, DEFAULT_NOTETYPE);
   };
   reader.readAsText(f, "utf-8");
 }

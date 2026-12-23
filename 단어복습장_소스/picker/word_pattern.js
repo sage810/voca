@@ -1,6 +1,7 @@
 /* ============ 단어 → 검색 패턴 (순수 함수) ============
    단어 속 자리표시는 빈칸으로 읽는다: A·B·C·sb·sth·someone·somebody·something → 아무 말 1~6 단어,
-   one's → 소유격, oneself → 재귀대명사, -ing·~ing → ~ing 로 끝나는 낱말(앞에 not·never 가 와도 됨). 소문자 a 는 관사 그대로. */
+   one's → 소유격, oneself → 재귀대명사, -ing·~ing → ~ing 로 끝나는 낱말(앞에 not·never 가 와도 됨),
+   맨 끝의 to do → to + 아무 낱말 하나. 소문자 a 는 관사 그대로. */
 const deaccent = s => { let o=""; for (const c of s){ const d=c.normalize("NFD").replace(/[̀-ͯ]/g,""); o += d.length===1 ? d : c; } return o; };
 
 /* 자주 쓰는 불규칙 동사 */
@@ -19,8 +20,12 @@ shake:["shook","shaken"],steal:["stole","stolen"],strike:["struck"],weep:["wept"
 
 function reEsc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
 function cleanWord(word){ return deaccent(word).toLowerCase().replace(/\([^)]*\)/g," ").replace(/[~∼]/g," ").replace(/\s+/g," ").trim(); }
+/* be 는 규칙 활용(bed·beer 같은 엉뚱한 꼴)을 만들지 않고 이것만: I'm · he's · they're · wasn't 같은 줄임꼴까지 */
+const BE_FORMS = ["be","am","is","are","was","were","been","being","'m","'s","'re","’m","’s","’re",
+"isn't","aren't","wasn't","weren't","isn’t","aren’t","wasn’t","weren’t"];
 function formsOf(w){
-  const f = new Set([w, w+"s", w+"es", w+"d", w+"ed", w+"ing", w+"er"]);
+  if (w === "be") return BE_FORMS.slice();
+  const f =new Set([w, w+"s", w+"es", w+"d", w+"ed", w+"ing", w+"er"]);
   if (w.endsWith("e")) { const b=w.slice(0,-1); f.add(b+"ed"); f.add(b+"ing"); }
   if (/[^aeiou]y$/.test(w)) { const b=w.slice(0,-1); f.add(b+"ies"); f.add(b+"ied"); }
   if (/[^aeiou][aeiou][bdgklmnprt]$/.test(w)) { const l=w.slice(-1); f.add(w+l+"ed"); f.add(w+l+"ing"); }
@@ -41,6 +46,7 @@ function slotOf(tok, n, toks){
   if (t === "one's") return "(?:my|your|his|her|its|our|their|one['’]s|[\\w-]+['’]s)";
   if (t === "oneself") return "(?:myself|yourself|himself|herself|itself|ourselves|yourselves|themselves|oneself)";
   if (t === "-ing") return "(?:(?:not|never)\\s+)?[a-z]+ing";    // make a point of never interfering
+  if (t === "do" && n > 0 && n === toks.length - 1 && toks[n-1].toLowerCase() === "to") return "[a-z][\\w'’-]*";   // have permission to do → to keep · to approach
   return null;
 }
 function patternOf(word){
