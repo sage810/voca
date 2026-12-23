@@ -2050,14 +2050,14 @@ function mdLines(html) {
     out += bold.split('\n').map(x => { const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(x); return m[1] + (m[2] ? `**${m[2]}**` : '') + m[3]; }).join('\n');
     bold = '';
   };
-  for (const m of src.matchAll(/<(\/?)([a-z][a-z0-9]*)([^>]*)>|<!--[\s\S]*?-->|([^<]+|<)/gi)) {
+  for (const m of src.matchAll(/<(\/?)([a-z][a-z0-9]*)([^>]*)>|<!-{2}[\s\S]*?-{2}>|([^<]+|<)/gi)) {
     if (m[4] != null) {
       const t = mdEscapeText(mdUnescapeHtml(m[4]));
       if (spans.includes(true)) { if (t.trim()) put(`[${t.trim()}] `); }
       else put(t);
       continue;
     }
-    if (!m[2]) continue;                              // <!-- 주석 -->
+    if (!m[2]) continue;                              // HTML 주석
     const close = m[1] === '/', tag = m[2].toLowerCase();
     if (tag === 'b' || tag === 'strong') {
       if (!close) boldDepth++;
@@ -2072,7 +2072,12 @@ function mdLines(html) {
 // Anki 덱 이름 → 제목: 하위 덱 :: 는 ›
 const mdTitle = deck => String(deck == null ? '' : deck).split('::').map(x => x.trim()).filter(Boolean).join(' › ');
 
-// rows: [{word, meaning, example, translation}] (필드 HTML) → 마크다운 글
+// rows: [{word, meaning, example, translation, example2?, translation2?}] (필드 HTML) → 마크다운 글. 둘째 예문이 있으면 둘째 인용 블록이 하나 더 붙는다
+// 예문 + 해석 → '> ' 인용 줄 목록 (해석이 있으면 사이에 빈 인용 줄)
+const mdQuote = (example, translation) => {
+  const ex = mdLines(example).map(mdEscapeLineStart), tr = mdLines(translation).map(mdEscapeLineStart);
+  return [...ex, ...(ex.length && tr.length ? [''] : []), ...tr].map(x => x ? '> ' + x : '>');
+};
 function buildMarkdown(title, rows) {
   const out = [];
   const t = mdTitle(title);
@@ -2081,9 +2086,7 @@ function buildMarkdown(title, rows) {
     out.push('## ' + (mdLines(r.word).join(' ') || '(단어 없음)'), '');
     const meaning = mdLines(r.meaning).join(' · ');
     if (meaning) out.push('**뜻** ' + meaning, '');
-    const ex = mdLines(r.example).map(mdEscapeLineStart), tr = mdLines(r.translation).map(mdEscapeLineStart);
-    const quote = [...ex, ...(ex.length && tr.length ? [''] : []), ...tr].map(x => x ? '> ' + x : '>');
-    if (quote.length) out.push(...quote, '');
+    for (const quote of [mdQuote(r.example, r.translation), mdQuote(r.example2, r.translation2)]) if (quote.length) out.push(...quote, '');
   });
   return out.join('\n');
 }
@@ -2106,26 +2109,36 @@ function mdPieces(s) {
 const mdPlain = s => mdPieces(s).map(p => p.t).join('').trim();
 const mdHtml = s => mdPieces(s).map(p => !p.t ? '' : p.bold ? `<b>${mdEscHtml(p.t)}</b>` : mdEscHtml(p.t)).join('').trim();
 
+// 인용 블록 하나(줄 목록) → 예문·해석: 빈 > 줄 앞은 예문, 뒤는 해석
+const mdQuoteFields = q => {
+  const gap = q ? q.indexOf('') : -1, ex = !q ? [] : gap < 0 ? q : q.slice(0, gap), tr = gap < 0 ? [] : q.slice(gap + 1);
+  return {example: ex.filter(Boolean).map(mdHtml).join('<br>'), translation: tr.filter(Boolean).map(mdHtml).join('<br>')};
+};
+// 둘째 인용 블록(둘째 예문)은 example2 · translation2 로
 function parseMarkdown(text) {
-  let deck = '', cur = null;
+  let deck = '', cur = null, open = false;
   const rows = [];
   const finish = () => {
     if (!cur || !cur.word || cur.word === '(단어 없음)') return;
-    const q = cur.quote, gap = q.indexOf('');               // 빈 > 줄 앞은 예문, 뒤는 해석
-    const ex = (gap < 0 ? q : q.slice(0, gap)).filter(Boolean), tr = gap < 0 ? [] : q.slice(gap + 1).filter(Boolean);
-    rows.push({word: cur.word, senses: cur.senses, example: ex.map(mdHtml).join('<br>'), translation: tr.map(mdHtml).join('<br>')});
+    const a = mdQuoteFields(cur.quotes[0]), b = mdQuoteFields(cur.quotes[1]);
+    rows.push({word: cur.word, senses: cur.senses, example: a.example, translation: a.translation, example2: b.example, translation2: b.translation});
   };
   for (const raw of String(text == null ? '' : text).replace(/^﻿/, '').split(/\r?\n/)) {
     const line = raw.trim();
+    const quote = line === '>' || line.startsWith('> ');
+    if (!quote) open = false;                                // 인용 밖의 줄(빈 줄 등)이 오면 블록이 끝난다
     if (!cur && !deck && line.startsWith('# ')) { deck = mdPlain(line.slice(2)).split('›').map(x => x.trim()).filter(Boolean).join('::'); continue; }
-    if (line.startsWith('## ')) { finish(); cur = {word: mdPlain(line.slice(3)), senses: [], quote: []}; continue; }
+    if (line.startsWith('## ')) { finish(); cur = {word: mdPlain(line.slice(3)), senses: [], quotes: []}; continue; }
     if (!cur) continue;
     if (line.startsWith('**뜻**')) {
       cur.senses = line.slice(6).split(' · ').map(s => {
         const m = /^\[([^\]]+)\]\s*(.*)$/.exec(s.trim());
         return {pos: m ? mdPlain(m[1]) : '', text: mdPlain(m ? m[2] : s)};
       }).filter(s => s.text);
-    } else if (line === '>' || line.startsWith('> ')) cur.quote.push(line.slice(2).trim());
+    } else if (quote) {
+      if (!open) { cur.quotes.push([]); open = true; }
+      cur.quotes[cur.quotes.length - 1].push(line.slice(2).trim());
+    }
   }
   finish();
   return {deck, rows};

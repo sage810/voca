@@ -13,6 +13,7 @@
    Do instead: `단어복습장_소스/app_template.html`·`picker/` 를 고치고 `node 단어복습장_소스/build_app.js` 로 다시 만든다(기본은 10-05 디자인 스냅샷, `--latest` 는 요청받았을 때만). 게시 전에 게시본과 빌드 결과를 diff 해서 게시본에만 있는 내용이 없는지 본다.
 3. **[2026-12-15] "아이패드 아티팩트에 반영" = 단어복습장 아티팩트 재게시. 다른 PC 에서 이미 게시했을 수 있음**
    Do instead: slug `c0477cc0-5005-418b-9996-ce88043f564e` 를 `list_files` → 빌드 후 비교. `picker.js` 는 sha256 이 같으면 이미 반영. `index.html` 은 게시 서버가 감싼 줄(1행 `<!doctype…><body>`, 끝 `</body></html>`) 때문에 sha 가 늘 달라서 `read_file paths` 로 받아 `diff --strip-trailing-cr` 로 본다. 다르면 `publish_files`(index.html←`단어복습장.html`, picker.js←`단어복습장_소스/dist/picker.js`). 기능 선언(assets·db·downloads·sample·user)은 그대로 이어진다.
+   [2026-12-23] 게시본이 main 에 안 합친 `worktree-word-pictures` 브랜치(뜻 그림)에서 나온 적 있음 — 게시본에만 있는 기능이 보이면 `git branch -a`·`git worktree list` 로 그 브랜치를 찾아 main 에 합친 뒤 게시한다(그냥 덮으면 그 기능이 아이패드에서 사라짐).
 4. **[2026-12-13] 화면 확인 없이 "됐다"고 하지 않는다**
    Do instead: `node feedback-dev.mjs` → `http://127.0.0.1:5199/<파일>.html` 로 열어 확인하고, 못 했으면 "확인 못 함"이라 말한다.
 5. **[2026-12-17] 단어복습장 안 예문 고르기를 끝까지 확인하려면 가짜 `window.claude` 가 필요 — 그냥 열면 `picker.js` 404, DB·AI·내려받기도 안 됨**
@@ -24,6 +25,10 @@
 8. **[2026-12-17] Playwright MCP 가 "Browser is already in use"(다른 세션이 잡고 있음)**
    Do instead: npx 캐시의 playwright(`~/AppData/Local/npm-cache/_npx/*/node_modules/playwright`)를 절대 경로로 require 하고 `chromium.launch({channel: 'msedge'})` 로 스크립트를 돌린다(캐시된 chromium 판이 안 맞아 Edge 를 씀).
    [2026-12-22] 캐시가 비었으면 scratchpad 에 `npm i playwright-core@1.49.1` → `channel: 'chrome'`(Edge 159 는 바로 닫힘). Bash 샌드박스 안에서는 브라우저가 안 떠서 `dangerouslyDisableSandbox` 로 돌린다. 예문 고르기 후보는 `#pk-wordPane` 이 아니라 오른쪽 상자에 있고, "대본 문장" 상자는 접혀 있어 눌러 펼쳐야 `.cand` 가 보인다.
+9. **[2026-12-19] 이 PC 에는 Playwright 가 없어 위 5·8번 방식으로는 브라우저 확인을 못 함**
+   Do instead: 의존성 없는 `단어복습장_소스/pics/cdp.mjs`(헤드리스 Edge — `serve`·`openPage({initScripts})`: 클릭·키·스크린샷·콘솔 오류)로 확인한다. 가짜 `window.claude` 를 `initScripts` 로 넣는 예: `pics/test/app_pics.e2e.mjs`·`picker_pics.e2e.mjs`(사진 폴더를 인자로 주면 휴대폰·PC 사진을 남김).
+10. **[2026-12-19] 움직이는 그림(SVG `<img>` 속 CSS 애니메이션)을 헤드리스 가상 시간으로 찍으면 멈춘 채로 나옴 — 가상 시간은 SVG 이미지 안 애니메이션에 적용되지 않음**
+   Do instead: 실제 시간으로 기다렸다가 찍는다(`단어복습장_소스/pics/check_scene.mjs` — 그림이 뜬 때부터 0.7·1.4·2.1·3.5초에 사진).
 
 ## Shell & Command Reliability
 1. **[2026-12-13] HTML 이 커서(예문고르기 110KB, 단어복습장 2MB) 통째로 읽으면 느리고, Grep 결과도 긴 줄은 생략됨**

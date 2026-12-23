@@ -1,6 +1,6 @@
 /* ============ 예문 고르기 — 단어복습장 안의 PC·태블릿 작업 화면 ============
    단어복습장이 넓은 화면의 + 메뉴에서 이 파일을 불러와 VocaPicker.open(host) 를 부른다.
-   host = {Store, parseAnkiExport, use(name) -> Promise<namespace|null>, onClose() -> Promise}
+   host = {Store, parseAnkiExport, use(name) -> Promise<namespace|null>, getPicStore() -> 뜻 그림 저장소|null, onClose() -> Promise}
    열려 있는 동안 단어복습장 창(.app-root)은 숨기고 이 화면이 페이지 스크롤을 쓴다.
    화면·동작은 로컬 예문고르기.html(2026-11-12)에서 옮겨 왔다. 바뀐 점: 대본 DB 는 아티팩트 저장소에서,
    AI 는 Upstage 대신 Claude(sample), 내려받기는 downloads 기능, 묻는 창은 confirm() 대신 화면 안 창. */
@@ -57,6 +57,17 @@ const MARKUP = `
     </div>
   </div>
   <div class="dbstate" id="pk-dbState" role="status"></div>
+  <div class="drop" id="pk-picsEntry">
+    <div class="win"><i></i><i></i><i></i>PICTURES</div>
+    <div class="inner">
+      <div class="pics-intro">
+        <h2>뜻 그림 보기</h2>
+        <p>Claude가 그린 뜻 그림을 모아 봐요. 마음에 안 드는 그림은 다시 그려 달라고 하고, 단어장에서 그림이 없는 단어는 한 번에 요청해요.</p>
+        <p class="pics-note" id="pk-picsNote" hidden>claude.ai 에 로그인한 단어복습장에서 열어야 그림을 볼 수 있어요.</p>
+      </div>
+      <button class="btn" id="pk-picsOpen">그림 보기</button>
+    </div>
+  </div>
   <div class="drop deckpick" id="pk-deckPick" hidden>
     <div class="win"><i></i><i></i><i></i><span id="pk-deckPickName">DECK.APKG</span></div>
     <div class="dp-body">
@@ -68,8 +79,28 @@ const MARKUP = `
   </div>
 </section>
 
+<section class="picsview" id="pk-picsView" hidden aria-labelledby="pk-picsHead">
+  <div class="drop pics-head">
+    <div class="win"><i></i><i></i><i></i>PICTURES</div>
+    <div class="inner">
+      <h2 id="pk-picsHead">뜻 그림 보기</h2>
+      <select id="pk-picsWhich" aria-label="볼 그림"><option value="recent">최근 그린 그림</option></select>
+      <button class="btn primary" id="pk-picsFill" disabled>단어장 그림 채우기</button>
+      <span class="pic-run" id="pk-picsFillRun" role="status" hidden><span></span><button class="btn" id="pk-picsFillStop">멈추기</button></span>
+      <span class="grow"></span>
+      <button class="btn" id="pk-picsBack">처음 화면으로</button>
+    </div>
+  </div>
+  <p class="pics-state" id="pk-picsState" role="status"></p>
+  <ul class="pics-list" id="pk-picsList" aria-labelledby="pk-picsHead" aria-busy="false"></ul>
+</section>
+
 <div class="work" id="pk-work" hidden>
   <aside class="side">
+    <div class="day-pics" id="pk-dayPics" hidden>
+      <button class="btn primary wide sm" id="pk-dayPicsGo"></button>
+      <div class="pic-run" id="pk-dayPicsRun" role="status" hidden><span></span><button class="btn" id="pk-dayPicsStop">멈추기</button></div>
+    </div>
     <details class="fold" data-fold="deck" open>
       <summary>덱 설정</summary>
       <div class="fold-body">
@@ -430,7 +461,7 @@ function openFile(f){
 }
 
 function startWork(parsed, deckName, notetypeName){
-  file = parsed;
+  file = parsed; resetDayPics();                         // 새 작업 화면에 앞 DAY 의 [그림 그리기] 가 남지 않게
   genBusy.clear();                                       // 앞 단어장에서 짓던 요청의 "짓는 중" 표시가 넘어오지 않게
   showWork();
   $("btnNew").textContent = file.direct ? "처음 화면으로" : "다른 파일 열기";   // 직접 입력은 파일을 연 게 아니라서
@@ -516,8 +547,8 @@ function deckTreeData(){
   return root;
 }
 function showDeckPicker(){
-  file = null; ++scanToken;
-  $("work").hidden = true; $("start").hidden = false;
+  file = null; ++scanToken; resetDayPics();
+  $("work").hidden = true; $("picsView").hidden = true; $("start").hidden = false;
   ["progress","btnNew","btnExport","btnExportMd"].forEach(id => $(id).hidden = true);
   $("fileName").textContent = pkg.name;
   $("drop").hidden = true; $("deckPick").hidden = false; $("dbState").textContent = "";
@@ -568,7 +599,7 @@ function openDeck(path){
   startWork({name: `${pkg.name} › ${path}`, sourceName: pkg.name, words, apkg:{notetype: nt.name, fields: nt.fields, deck: path}}, path, nt.name);
 }
 function showWork(){
-  $("start").hidden = true; $("work").hidden = false; $("deckPick").hidden = true; $("drop").hidden = false;
+  $("start").hidden = true; $("picsView").hidden = true; $("work").hidden = false; $("deckPick").hidden = true; $("drop").hidden = false;
   ["progress","btnNew","btnExport","btnExportMd"].forEach(id => $(id).hidden = false);
   $("fileName").textContent = file.name;
 }
@@ -787,6 +818,9 @@ function paneHtml(){
   let h = `<div class="win"><i></i><i></i><i></i><span class="pos-n">${cur+1} / ${file.words.length}</span></div><div class="body">`;
   h += receiptHtml();
   h += `<div class="word-text${len > 14 ? " xlong" : len > 11 ? " long" : ""}"></div><div class="meaning">${meaningHtml(cur)}</div>`;
+  h += `<div class="pk-panepic" id="pk-panePic" hidden><div class="pk-panepic-img"></div>
+    <div class="pk-panepic-row"><input id="pk-panePicMemo" placeholder="바라는 점 (예: 비교로)" aria-label="다시 그릴 때 바라는 점" autocomplete="off"><button class="btn" id="pk-panePicRedraw">다시 그리기</button></div>
+    <div class="pk-panepic-run" role="status" hidden><span>그리는 중…</span><button class="btn" id="pk-panePicStop">멈추기</button></div><div class="pk-panepic-fail" role="status" hidden></div></div>`;   // 뜻 그림 미리보기 — 그림이 있을 때만 연다(showPanePic)
   if (s.status==="picked"){
     h += `<div class="chosen">${s.sentHtml}<span class="src">${esc(s.label)}</span>
       <span class="trlab">예문 해석 ${s.translating?'<span class="spin">◌</span>':(aiReady() && s.idx!==undefined ?'<button class="mini retr" id="pk-reTr">다시 해석</button>':"")}</span>
@@ -868,7 +902,9 @@ function renderPanel(){
   const same = renderedCur === cur;
   const view = captureView(same);
   const pane = $("wordPane"), panel = $("panel");
+  const keepPic = same ? $("panePic") : null;       // 같은 단어를 다시 그릴 때(AI 답 도착 등)는 뜻 그림 칸을 그대로 옮겨 단다 — 그림이 다시 그려지지 않고 쓰던 메모도 남게
   pane.innerHTML = paneHtml();
+  if (keepPic) $("panePic").replaceWith(keepPic);
   pane.querySelector(".word-text").textContent = w.word;
   panel.innerHTML = candsHtml();
   renderedCur = cur;
@@ -896,11 +932,402 @@ function renderPanel(){
   if ($("fillOne")) $("fillOne").onclick = () => fillMeanings(true);
   if ($("undo")) $("undo").onclick = undoLast;
   if ($("rGo")) $("rGo").onclick = () => { if (lastAction) go(lastAction.k - cur); };
+  $("panePicRedraw").onclick = () => redrawPanePic(cur);
+  $("panePicStop").onclick = stopDrawing;
+  syncDrawUi();                                      // 그리는 중이면 새로 만든 칸의 버튼도 잠그고 "그리는 중…"을 보인다
   const sb = $("srcBox");
   if (sb) sb.addEventListener("toggle", () => { p.srcOpen = sb.open; numberCands(); });
 
   restoreView(view);
+  if (!keepPic) showPanePic();
   setTimeout(() => autoAI(cur), 0);
+}
+
+/* ---- 뜻 그림: 지금 단어에 그림이 있으면 뜻 아래에 작은 미리보기(그림 칸 96px, 움직이지 않는 장면) + 메모 · [다시 그리기] ----
+   그림·요청은 단어복습장의 뜻 그림 저장소(host.getPicStore — 이 기기 저장이면 null 이라 미리보기 없이), 그리기는 VocaPics.renderPicture */
+const picStoreOf = () => (host && host.getPicStore && host.getPicStore()) || null;
+/* picker 단어 k → 단어복습장 단어 모양(Word): DAY 저장과 같은 길(Anki txt 한 줄 → parseAnkiExport).
+   뜻이 아직 없는 단어는 parseAnkiExport 가 빼므로 단어만 든 모양으로 */
+function pickerWordOf(k){
+  return host.parseAnkiExport(buildExportText({indices: [k], silent: true}).text)[0] || {word: file.words[k].word, senses: []};
+}
+let panePicToken = 0;                                  // 미리보기 차례표 — 그림을 읽는 사이 다른 단어로 넘어갔으면 늦게 온 그림은 버린다
+async function showPanePic(){
+  const token = ++panePicToken, box = $("panePic"), ps = picStoreOf();
+  if (!box || !ps) return;
+  const pic = await ps.get(file.words[cur].word);      // 던지지 않는다(못 읽으면 null)
+  if (token !== panePicToken || !pic) return;
+  const at = box.querySelector(".pk-panepic-img");
+  if (!VocaPics.renderPicture(at, pic, {times: 0})) return;   // 그릴 수 없는 문서(장면·자산 없음, 모르는 캐릭터)면 숨긴 채
+  box.hidden = false;
+  at.querySelector("img.pic-img").addEventListener("error", () => { if (at.hidden) box.hidden = true; });   // 끝내 못 불러와 그림 칸이 닫히면(renderPicture) 미리보기도 닫는다
+}
+async function redrawPanePic(k){
+  const ps = picStoreOf(), memo = $("panePicMemo");
+  if (!ps || !memo || picDrawing) return;
+  const word = file.words[k].word, token = panePicToken;
+  setPaneFail("");
+  const out = await redrawWord(pickerWordOf(k), memo.value, await ps.get(word), {pane: true});
+  if (!out) return;
+  const m = $("panePicMemo");                          // 그리는 사이 다른 단어로 넘어갔으면 칸이 새로 만들어졌을 수 있다
+  if (token !== panePicToken || !m || !file || $("work").hidden) return;   // 넘어갔거나 작업 화면을 나갔다면(차례표가 달라짐) 지금 단어의 미리보기를 건드리지 않는다
+  if (out.done) m.value = "";
+  if (out.fail) setPaneFail(out.fail);
+  if (out.saved) showPanePic();                        // 새 그림을 읽어 미리보기를 바꾼다
+}
+function setPaneFail(reason){
+  const el = document.querySelector("#pk-panePic .pk-panepic-fail");
+  if (el){ el.textContent = reason ? picFailText(reason) : ""; el.hidden = !reason; }
+}
+
+/* ---- 다시 그리기 = 앱 안 Claude 로 바로 그린다 (그림 보기 줄 · 작업 화면 미리보기가 같이 쓴다) ----
+   sample.json 은 누른 버튼 한 번에 한 번만 부르고(drawPictures), 그리는 동안은 다른 [다시 그리기]를 잠근다. 한 번에 하나의 최종 잠금은 drawPictures 의 busy 다.
+   앱 안 Claude 가 없거나 거절하면(aiReady 거짓) 예전처럼 요청만 쓰고 세션 안내를 보인다 */
+const PIC_REDO_NOTE = '그림을 다시 그려 달라고 적어 두었어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.';
+const PIC_HIDE_CODES = new Set(["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"]);   // 이 화면에서 그리기를 끄는 오류
+const PIC_ERRORS = {
+  rate_limited: "지금은 그림을 그릴 수 없어요(사용량 제한). 잠시 뒤 다시 눌러 주세요.",
+  session_expired: "claude.ai 로그인이 풀렸어요. 다시 로그인한 뒤 눌러 주세요.",
+};
+const picErrorText = code => PIC_ERRORS[code] || "그림을 그리지 못했어요. 잠시 뒤 다시 눌러 주세요.";
+const picFailText = reason => `그리지 못했어요 — ${String(reason).replace(/[.\s]+$/, "")}. [다시 그리기]로 다시 해 보세요.`;
+/* 지금 그리는 중이면 {ctl, key, row(그림 보기 줄이면 그 줄, 아니면 null), pane, bulk, text}. 버튼 잠금·[멈추기]에 쓴다.
+   bulk = 'fill'([단어장 그림 채우기]) | 'day'(DAY 저장 뒤 [그림 그리기]) — 여러 장을 한 번에 그리는 길이고 text 가 "그림 5장 그리는 중…". 아니면 한 장을 다시 그리는 길 */
+let picDrawing = null;
+let dayPics = null;                                    // 방금 저장한 DAY 의 {words(단어복습장 단어 모양), left(그림도 fail 도 없는 단어)} — [그림 그리기] 대상. 저장하면 새로 바뀐다
+let dayBusy = false;                                   // [그림 그리기] 가 그리고 난 뒤 새로 읽는 사이 — 낡은 개수로 다시 눌리지 않게
+function stopDrawing(){ if (picDrawing) picDrawing.ctl.abort(); }
+/* 그리는 중 화면: [다시 그리기]·[단어장 그림 채우기]·[그림 그리기] 는 모두 잠그고, "그리는 중…"+[멈추기] 는 그리기를 시작한 곳(줄 · 미리보기 · 채우기 · DAY 버튼)에만 보인다 */
+function syncDrawUi(){
+  const busy = !!picDrawing, bulkText = k => busy && picDrawing.bulk === k ? picDrawing.text : "";
+  document.querySelectorAll("#pk-picsList .pic-redo, #pk-panePicRedraw").forEach(b => { b.disabled = busy; });
+  $("dayPicsGo").disabled = busy || dayBusy;
+  picsRows.forEach(r => { const run = r.li && r.li.querySelector(".pic-run"); if (run) run.hidden = !(busy && picDrawing.row === r); });
+  const pr = document.querySelector("#pk-panePic .pk-panepic-run");
+  if (pr) pr.hidden = !(busy && picDrawing.pane && file && file.words[cur] && VocaPics.picKey(file.words[cur].word) === picDrawing.key);
+  [["picsFillRun", "fill"], ["dayPicsRun", "day"]].forEach(([id, k]) => { const el = $(id), t = bulkText(k); el.hidden = !t; el.firstElementChild.textContent = t; });
+  syncPicsFill();
+}
+/* 한 단어를 다시 그린다. w = 단어복습장 단어 모양 · pic = 지금 그림 문서(없으면 null) · where = {row} | {pane: true}.
+   → null(아무 일 없음: 잠김·정지 그림 물음에서 취소) | {done, saved, fail, cancelled}
+     done = 요청·그림이 쓰였다(메모를 비워도 된다) · saved = 새 그림이 저장됐다 · fail = 줄에 적을 단어 탓 실패 까닭 · cancelled = [멈추기] */
+async function redrawWord(w, memo, pic, where){
+  const ps = picStoreOf();
+  if (!ps || picDrawing) return null;
+  if (!aiReady()){
+    const done = await ps.request(w, "redraw", memo);
+    toast(done ? PIC_REDO_NOTE : "요청하지 못했어요. 다시 눌러 주세요.");
+    return {done};
+  }
+  if (VocaPics.assetUrl(pic)){                         // 정지 그림(자산만) → 코드 그림으로 바꿀지 먼저 묻는다
+    const v = await askChoice({title: "지금 그림은 정지 그림이에요. 코드 그림으로 바꿀까요?", buttons: [["no", "취소"], ["go", "바꾸기", "primary"]]});
+    if (v !== "go" || picDrawing) return null;
+  }
+  const ctl = new AbortController(), key = VocaPics.picKey(w.word);
+  picDrawing = {ctl, key, row: where.row || null, pane: !!where.pane};
+  syncDrawUi();
+  let res;
+  try { res = await VocaPics.drawPictures({sample, store: ps, chars: VocaPics.chars, words: [w], mode: "redraw", memo, signal: ctl.signal}); }
+  finally { picDrawing = null; syncDrawUi(); }
+  const wordFail = res.failed.find(f => f.code !== "save_failed");
+  if (res.error === "busy") return null;               // 다른 곳이 그리는 중 — 요청도 쓰이지 않았다(한 번에 하나)
+  if (res.error === "cancelled") return {cancelled: true};
+  if (res.error && PIC_HIDE_CODES.has(res.error)){     // 이 화면에서는 그리기를 끈다(다른 AI 기능도 같이 숨음) — 요청은 이미 쓰였다
+    aiDenied = res.error; toast(PIC_REDO_NOTE); return {done: true};
+  }
+  if (wordFail) return {fail: wordFail.reason};        // 단어 탓 실패(검사에 걸림·그리기 어렵다고 함·한 단어 거절) — 요청에 fail 이 남았다
+  if (res.error){ toast(picErrorText(res.error)); return {error: res.error}; }
+  if (res.failed.length){ toast("그림을 저장하지 못했어요. 다시 눌러 주세요."); return {error: "save_failed"}; }
+  toast("다시 그렸어요.");
+  return {done: true, saved: res.saved.length > 0};
+}
+
+/* ---- 여러 장 그리기: [단어장 그림 채우기] · DAY 저장 뒤 [그림 그리기] 가 같이 쓴다 (한 번에 PIC_DRAW_BATCH = 5장, sample.json 한 번) ---- */
+/* 그림도 fail(지난 실패 기록)도 없는 단어만 남긴다(같은 단어키는 하나) — 엔진은 거르기 전에 앞 5개를 고르므로, 보내기 전에 여기서 걸러 5장을 다 채운다.
+   fail 이 있는 단어는 그 줄의 [다시 그리기]로만 다시 그린다. items = [{w: 단어, pic, req}] (그림 보기 줄도 이 모양) */
+const drawableOf = items => {
+  const seen = new Set();
+  return items.filter(x => { const k = VocaPics.picKey(x.w.word); if (seen.has(k) || x.pic || (x.req && x.req.fail)) return false; seen.add(k); return true; });
+};
+const pickBatch = items => items.slice(0, VocaPics.PIC_DRAW_BATCH);
+/* 묶음(2장 이상)이 통째로 거절·잘림·빈 답이면 어느 단어 탓인지 모른다 → 그 단어키를 의심 목록에 넣고, 다음 누름부터는 의심 단어를 한 장씩 보낸다.
+   한 장 호출은 저장하거나 fail 을 남기므로(drawPictures) 막던 단어가 빠지고 채우기가 앞으로 간다. 채우기·DAY 가 같이 쓰는, 이 화면이 열려 있는 동안의 목록이다 */
+const PIC_BATCH_FAIL = new Set(["refused", "invalid_json", "empty_completion"]);
+const PIC_BATCH_NOTE = "한꺼번에 그리지 못했어요. 다음부터 한 장씩 그려요. 다시 눌러 주세요.";
+const picSuspects = new Set();
+/* 보낼 단어를 고른다: 후보(그림도 fail 도 없는 단어, 누른 때 새로 구함) 중 의심 단어가 있으면 그 첫 단어 하나, 없으면 앞 5개. wordOf = 후보 → 단어 */
+const pickDraw = (items, wordOf) => {
+  const sus = items.find(x => picSuspects.has(VocaPics.picKey(wordOf(x).word)));
+  return sus ? [sus] : pickBatch(items);
+};
+/* 호출 결과로 의심 목록을 고친다: 묶음 실패면 보낸 단어를 넣고, 그림이 생겼거나 fail 이 남은 단어는 뺀다 */
+function noteSuspects(words, res){
+  if (words.length >= 2 && PIC_BATCH_FAIL.has(res.error)){
+    words.forEach(w => picSuspects.add(VocaPics.picKey(w.word)));
+    res.batchFail = true;
+    return;
+  }
+  [...res.saved, ...res.exists, ...res.skipped, ...res.failed.filter(f => f.code !== "save_failed").map(f => f.word)].forEach(w => picSuspects.delete(VocaPics.picKey(w)));
+}
+/* words 를 한 번에 그린다 → null(잠김·앱 안 Claude 없음) | drawPictures 결과(묶음이 통째로 실패했으면 batchFail). bulk = 'fill' | 'day' */
+async function drawBatch(words, mode, bulk){
+  const ps = picStoreOf();
+  if (!ps || picDrawing || !aiReady() || !words.length) return null;
+  const ctl = new AbortController();
+  picDrawing = {ctl, key: null, row: null, pane: false, bulk, text: `그림 ${words.length}장 그리는 중…`};
+  syncDrawUi();
+  try {
+    const res = await VocaPics.drawPictures({sample, store: ps, chars: VocaPics.chars, words, mode, signal: ctl.signal});
+    noteSuspects(words, res);
+    return res;
+  }
+  finally { picDrawing = null; syncDrawUi(); }
+}
+/* 결과를 알린다 → 'busy'(아무 일 없음) | 'cancel'(조용히) | 'hide'(이 화면에서 그리기를 껐다 — 알림은 부른 쪽이) | 'error' | 'done' */
+function batchOutcome(res){
+  if (res.error === "busy") return "busy";
+  if (res.error === "cancelled") return "cancel";
+  if (res.error && PIC_HIDE_CODES.has(res.error)){ aiDenied = res.error; return "hide"; }
+  if (res.error && !res.failed.length){ toast(res.batchFail ? PIC_BATCH_NOTE : picErrorText(res.error)); return "error"; }   // 한 단어 호출의 거절은 failed 에 들어 있어 아래에서 "못 그렸어요"로 알린다
+  const n = res.saved.length, k = res.failed.length;
+  toast(n || k ? `그림 ${n}장을 그렸어요${k ? ` · ${k}장은 못 그렸어요` : ""}` : "새로 그릴 그림이 없어요.");
+  return "done";
+}
+
+/* ---- DAY 저장 뒤 [그림 그리기]: 방금 저장한 DAY 의 단어 중 그림도 fail 도 없는 단어를 5장씩 그린다 (작업 화면 옆 칸에 남는다) ---- */
+function syncDayPics(){
+  const n = dayPics && dayPics.left ? dayPics.left.length : 0;
+  $("dayPics").hidden = !(aiReady() && n > 0);
+  $("dayPicsGo").textContent = `그림 없는 단어 ${n}개 — 그림 그리기`;
+  syncDrawUi();
+}
+/* 단어마다 그림·요청을 새로 읽어 남은 단어를 센다(그림 문서가 다른 곳에서 생겼을 수도 있다) */
+async function refreshDayPics(){
+  const d = dayPics, ps = picStoreOf();
+  if (!d || !ps) return;
+  const state = new Map();
+  await eachLimit(d.words, async w => {
+    ps.forget(w.word);
+    const pic = await ps.get(w.word);
+    state.set(w, {w, pic, req: pic ? null : await ps.requestOf(w.word)});
+  });
+  if (dayPics !== d) return;                           // 그사이 다른 DAY 를 저장했거나 작업 화면을 나갔다
+  d.left = drawableOf(d.words.map(w => state.get(w)).filter(Boolean)).map(x => x.w);
+  syncDayPics();
+}
+/* 그 DAY 가 끝났다(처음 화면·덱 고르기·DB 올리기로 나감, 새 작업 시작): 대상을 비우고 칸을 숨긴다. 그리는 중이면 drawDay 가 dayPics !== d 로 알아채고 손을 뗀다 */
+function resetDayPics(){ dayPics = null; syncDayPics(); }
+function setDayPics(words){
+  if (!aiReady() || !picStoreOf()) return;
+  dayPics = {words, left: null};
+  refreshDayPics();
+}
+async function drawDay(){
+  const d = dayPics;
+  if (!d || !d.left || !d.left.length || picDrawing || dayBusy || !aiReady()) return;
+  dayBusy = true; syncDrawUi();
+  try {
+    const res = await drawBatch(pickDraw(d.left, w => w), "new", "day");
+    if (!res) return;
+    const kind = batchOutcome(res);
+    if (kind === "hide"){ toast(DAY_PICS_NOTE); }
+    if (kind === "busy" || dayPics !== d) return;
+    await refreshDayPics();                            // 그림·요청이 달라졌다(취소·오류여도 요청은 쓰였다) — 새로 읽어 개수를 맞춘다
+    if (kind === "done" && file && !$("work").hidden) showPanePic();   // 지금 단어의 그림이 새로 생겼을 수 있다
+  } finally { dayBusy = false; syncDayPics(); }
+}
+const DAY_PICS_NOTE = '그림 요청을 넣어 두었어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.';
+
+/* ---- 그림 보기 (첫 화면 [그림 보기] — 작업 세션 없이) ----
+   Claude 가 그린 뜻 그림을 "최근 그린 그림"(그림 문서 at 최신 순) 또는 단어장별로 모아 본다. 줄마다 그림(멈춘 장면 · 칸 높이 고정) · 단어 · 뜻 · 상태 ·
+   메모 + [다시 그리기]. 단어장이면 [단어장 그림 채우기] = 그림도 요청도 없는 단어만 한 번에 요청(queueMissing — 다시 그리기 메모는 덮어쓰지 않음).
+   저장소 메서드에는 늘 그 줄의 단어(word)를 넘긴다 — recent() 의 key(문서 id)는 picKey 가 멱등이 아니라 쓰지 않는다(판단 R10) */
+const PICS_RECENT = 40;          // "최근 그린 그림" 개수(판단 R8)
+const PICS_READS = 6;            // 한 번에 읽는 단어 수 — 단어마다 get → requestOf 차례로라 동시에 오가는 읽기도 6개까지
+const PIC_STATUS_KIND = {"그림 있음": "have", "그림 없음": "none", "그림 대기 중": "wait", "다시 그리기 요청됨": "redo"};   // 상태 글자 → 색(.pic-status[data-s])
+let picsToken = 0, picsRows = [], picsLoading = false, picsFilling = false;   // 목록 차례표(늦게 온 목록은 버림) · 지금 목록의 줄 · 읽는 중 · 채우는 중
+
+/* 입구: 그림 저장소가 없으면(이 기기 저장) 버튼을 끄고 안내를 보인다 */
+function renderPicsEntry(){
+  const has = !!picStoreOf();
+  $("picsOpen").disabled = !has;
+  $("picsNote").hidden = has;
+}
+async function openPicsView(){
+  if (!picStoreOf()) return;
+  $("start").hidden = true; $("picsView").hidden = false;
+  window.scrollTo({top: 0});
+  await fillPicsWhich();
+  if (!$("picsView").hidden) loadPicsList();         // 그사이 [처음 화면으로]를 눌렀으면 읽지 않는다
+}
+function closePicsView(){
+  ++picsToken;
+  $("picsView").hidden = true; $("start").hidden = false;
+  window.scrollTo({top: 0});
+}
+/* 고르는 칸: 최근 그린 그림 + 단어장마다 "폴더 › … › 단어장"(값 = 단어장 id). 앞서 고른 단어장이 아직 있으면 그대로 */
+async function fillPicsWhich(){
+  const sel = $("picsWhich"), prev = sel.value, S = host.Store;
+  let opts = [];
+  try {
+    const [folders, decks] = await Promise.all([S.allFolders(), S.allDecks()]);
+    opts = await Promise.all(decks.map(async d => {
+      const f = folders.find(x => x.id === d.folderId);
+      return [String(d.id), [...(f ? await S.pathOf(f) : []).map(x => x.name), d.name].join(" › ")];
+    }));
+  } catch(e){}
+  opts.sort((a, b) => a[1].localeCompare(b[1], "ko", {numeric: true}));
+  sel.innerHTML = `<option value="recent">최근 그린 그림</option>` + opts.map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join("");
+  sel.value = opts.some(o => o[0] === prev) ? prev : "recent";
+}
+/* 지금 단어장에서 아직 그릴 단어(그림도 fail 도 없는 단어) — 줄에 읽어 둔 그림·요청 기준 */
+const picsLeft = () => drawableOf(picsRows.filter(r => r.w));
+/* [단어장 그림 채우기]: 앱 안 Claude 가 있으면 글자에 남은 개수를 붙이고 0 이면 끈다(없으면 예전처럼 요청만 쓰므로 글자·켜짐 그대로). 그리는 중에는 잠근다 */
+const syncPicsFill = () => {
+  const b = $("picsFill"), deck = $("picsWhich").value !== "recent", count = aiReady() && deck && !picsLoading, left = count ? picsLeft().length : 0;
+  b.textContent = count ? `단어장 그림 채우기 — 남은 ${left}개` : "단어장 그림 채우기";
+  b.disabled = picsLoading || picsFilling || !!picDrawing || !deck || (count && !left);
+};
+/* items 마다 fn 을 부르되 한 번에 PICS_READS 개까지만 — 단어장이 커도 db 읽기를 한꺼번에 쏟지 않게 */
+async function eachLimit(items, fn){
+  let next = 0;
+  const worker = async () => { while (next < items.length) await fn(items[next++]); };
+  await Promise.all(Array.from({length: Math.min(PICS_READS, items.length)}, worker));
+}
+async function findDeck(id){
+  try { return (await host.Store.allDecks()).find(d => String(d.id) === id) || null; } catch(e){ return null; }
+}
+/* 고른 목록을 읽어 그린다. 줄의 그림·요청을 다 읽은 뒤 한 번에 그린다(읽는 동안 줄이 밀리지 않게) */
+async function loadPicsList(){
+  const token = ++picsToken, ps = picStoreOf(), which = $("picsWhich").value, list = $("picsList"), state = $("picsState");
+  picsRows = []; list.innerHTML = ""; list.setAttribute("aria-busy", "true");
+  picsLoading = true; syncPicsFill();
+  state.textContent = "그림을 읽는 중…";
+  let rows = [], deck = null, recentFailed = false;
+  if (ps && which === "recent"){
+    const got = await ps.recent(PICS_RECENT);              // null = 읽지 못함(db 오류) — 빈 목록([])은 아직 그린 그림이 없다는 뜻
+    recentFailed = got === null;
+    rows = (got || []).filter(p => typeof p.word === "string" && p.word.trim()).map(p => {
+      const req = p.req && typeof p.req === "object" ? p.req : null;   // 그 그림을 그린 요청(처음 요청 그대로) — 뜻 · 다시 요청할 모양
+      return {word: p.word, w: null, pic: p, req: null, h: req && req.example2 ? 96 : 128, senses: req && Array.isArray(req.senses) ? req.senses.filter(s => s && typeof s === "object") : [], sense: p.sense};
+    });
+  } else if (ps && (deck = await findDeck(which))){
+    rows = (deck.words || []).filter(w => w && w.word).map(w => ({word: w.word, w, pic: null, req: null, h: VocaPics.pictureHeight(w), senses: w.senses || []}));
+  }
+  if (token !== picsToken) return;
+  rows.forEach(r => { r.key = VocaPics.picKey(r.word); ps.forget(r.word); });   // 판단 R12: 오래 열어 둔 페이지가 기억해 둔 낡은 답(없다는 답 포함) 대신 새로 읽는다
+  let done = 0;
+  await eachLimit(rows, async r => {
+    if (token !== picsToken) return;
+    if (r.w) r.pic = await ps.get(r.word);                 // 최근 줄은 그림 문서를 이미 받았다
+    r.req = await ps.requestOf(r.word);
+    if (token === picsToken) state.textContent = `그림을 읽는 중… ${++done} / ${rows.length}`;
+  });
+  if (token !== picsToken) return;
+  picsRows = rows;
+  list.innerHTML = rows.map(picRowHtml).join("");
+  rows.forEach((r, i) => {
+    r.li = list.children[i];
+    if (r.pic) VocaPics.renderPicture(r.li.querySelector(".pic-at"), r.pic, {times: 0});   // 그릴 수 없는 문서·끝내 못 불러온 그림이면 칸만 숨고 줄(글자·버튼)은 그대로
+    r.li.querySelector(".pic-redo").onclick = () => redrawPicRow(r);
+    r.li.querySelector(".pic-stop").onclick = stopDrawing;
+  });
+  syncDrawUi();                                          // 그리는 중에 목록을 새로 열었으면 새 줄의 버튼도 잠근다(그리는 줄은 이 목록에 없다)
+  state.textContent = !ps ? "" : which === "recent" ? (rows.length ? `최근에 그린 순서로 ${rows.length}개` : recentFailed ? "최근 그림을 읽지 못했어요. 잠시 뒤 다시 열어 주세요." : "아직 그린 그림이 없어요.")
+    : !deck ? "단어장을 찾지 못했어요." : rows.length ? `단어 ${rows.length}개 · 그린 그림 ${rows.filter(r => r.pic).length}개` : "이 단어장에는 단어가 없어요.";
+  list.setAttribute("aria-busy", "false");
+  picsLoading = false; syncPicsFill();
+}
+/* 그림 보기 한 줄: 그림 칸(높이 고정 — renderPicture 가 칸을 바로 열므로) · 단어 · 뜻 · 상태 · 메모 · [다시 그리기] */
+function picRowHtml(r){
+  const status = VocaPics.statusOf(r.pic, r.req), fail = r.req && r.req.fail && r.req.fail.reason;   // 지난 실패(picq.fail)가 남은 줄은 처음부터 그 까닭을 보인다
+  const mean =r.senses.length ? r.senses.map(s => `<span class="ml">${s.pos ? `<span class="pos ${POS_CLASS[s.pos] || ""}">${esc(s.pos)}</span>` : ""}${esc(s.text || "")}</span>`).join("") : esc(r.sense || "");
+  return `<li class="pic-row" data-key="${esc(r.key)}"><div class="pic-at" style="height:${r.h}px" hidden></div>
+    <div class="pic-text"><div class="pic-word">${esc(r.word)}</div><div class="pic-mean">${mean}</div><span class="pic-status" data-s="${PIC_STATUS_KIND[status]}">${esc(status)}</span>
+      <div class="pic-fail" role="status"${fail ? "" : " hidden"}>${fail ? esc(picFailText(fail)) : ""}</div>
+      <div class="pic-run" role="status" hidden><span>그리는 중…</span><button class="btn pic-stop">멈추기</button></div></div>
+    <div class="pic-ask"><input class="pic-memo" placeholder="바라는 점 (예: 비교로)" aria-label="${esc(r.word)} 그림을 다시 그릴 때 바라는 점" autocomplete="off"><button class="btn pic-redo">다시 그리기</button></div></li>`;
+}
+function setPicStatus(r){
+  const el = r.li && r.li.querySelector(".pic-status"), s = VocaPics.statusOf(r.pic, r.req);
+  if (el){ el.textContent = s; el.dataset.s = PIC_STATUS_KIND[s]; }
+}
+/* 줄의 [다시 그리기]: 단어장 줄은 그 단어, 최근 줄은 그림 문서의 req(+ 줄의 단어)로 요청한다. req 가 없으면 단어장들에서 같은 단어키의 단어로 */
+async function redrawPicRow(r){
+  const ps = picStoreOf(), memo = r.li.querySelector(".pic-memo"), btn = r.li.querySelector(".pic-redo");
+  if (!ps || picDrawing) return;
+  btn.disabled = true;                                     // 요청을 쓰는 사이 두 번 눌리지 않게(그리는 동안은 syncDrawUi 가 잠근다)
+  const req = r.pic && r.pic.req && typeof r.pic.req === "object" ? r.pic.req : null;
+  const w = r.w || (req ? {...req, word: r.word} : await deckWordOf(r.word));
+  const rows = () => picsRows.includes(r) ? picsRows.filter(x => x.key === r.key) : [];   // 그리는 사이 다른 목록으로 바뀌었으면 이 줄들은 이미 없다 — 건드리지 않는다(같은 단어가 두 줄이면 둘 다)
+  rows().forEach(x => setPicFail(x, ""));
+  const out = await redrawWord(w, memo.value, r.pic, {row: r});
+  syncDrawUi();
+  if (!out) return;
+  if (out.done) memo.value = "";
+  if (!rows().length) return;
+  if (out.fail) rows().forEach(x => setPicFail(x, out.fail));
+  if (out.cancelled || out.error || out.saved || out.fail) await refreshPicRows(rows());   // 그림·요청이 달라졌을 수 있다 — 새로 읽어 그림·상태를 맞춘다
+  else rows().forEach(x => { x.req = {reason: "redraw"}; setPicStatus(x); });             // 요청만 쓴 길(앱 안 Claude 없음·거절): 상태 글자만
+}
+function setPicFail(r, reason){
+  const el = r.li && r.li.querySelector(".pic-fail");
+  if (el){ el.textContent = reason ? picFailText(reason) : ""; el.hidden = !reason; }
+}
+/* 그린 뒤: 줄의 그림·요청을 db 에서 새로 읽어 그림 칸과 상태를 맞춘다(목록 전체를 다시 그리지 않는다). 단어 탓 실패 글은 지금 줄에 적은 것을 그대로 둔다 */
+async function refreshPicRows(rows){
+  const ps = picStoreOf();
+  for (const r of rows){
+    ps.forget(r.word);
+    r.pic = await ps.get(r.word);
+    r.req = await ps.requestOf(r.word);
+    if (!r.li || !r.li.isConnected) continue;
+    const at = r.li.querySelector(".pic-at");
+    if (r.pic) VocaPics.renderPicture(at, r.pic, {times: 0}); else at.hidden = true;
+    setPicStatus(r);
+  }
+}
+async function deckWordOf(word){
+  const key = VocaPics.picKey(word);
+  let decks = [];
+  try { decks = await host.Store.allDecks(); } catch(e){}
+  for (const d of decks) for (const w of d.words || []) if (w && VocaPics.picKey(w.word) === key) return w;
+  return {word, senses: []};
+}
+/* [단어장 그림 채우기]: 앱 안 Claude 가 있으면 그릴 수 있는 단어(그림도 fail 도 없는 단어) 앞 5개를 바로 그린다(drawFill).
+   없거나 거절되면 예전처럼 그림도 요청도 없는 단어를 요청으로만 넣는다(queueFill) */
+async function fillPics(){
+  const ps = picStoreOf(), which = $("picsWhich").value, token = picsToken;
+  if (!ps || which === "recent" || picsFilling || picDrawing) return;
+  picsFilling = true; syncPicsFill();
+  try { if (aiReady()) await drawFill(ps, which, token); else await queueFill(ps, which, token, 0); }
+  finally { picsFilling = false; syncPicsFill(); }
+}
+async function drawFill(ps, which, token){
+  const rows = pickDraw(picsLeft(), r => r.w);                                         // 줄(앞 5개 · 묶음이 실패한 적 있으면 의심 단어 한 장) — 단어장 순서
+  if (!rows.length) return;
+  const asked = rows.filter(r => !r.req).length;                                       // 요청이 아직 없던 줄 수(엔진이 이 호출에서 새로 쓰는 요청)
+  const res = await drawBatch(rows.map(r => r.w), "fill", "fill");
+  if (!res) return;
+  const kind = batchOutcome(res);
+  if (kind === "busy") return;
+  if (kind === "hide"){ await queueFill(ps, which, token, asked); return; }            // 거절됐다: 이 화면은 요청만 쓴다 — 엔진이 이미 쓴 요청 + 나머지
+  if (token !== picsToken) return;                                                      // 그사이 다른 목록으로 바뀌었다 — 저장은 됐고 새 목록 줄은 건드리지 않는다
+  await refreshPicRows(rows);                                                           // 그림·요청이 달라졌다(취소·오류여도 요청은 쓰였다)
+  res.failed.filter(f => f.code !== "save_failed").forEach(f => rows.filter(r => r.key === VocaPics.picKey(f.word)).forEach(r => setPicFail(r, f.reason)));
+}
+/* 요청만 넣는다: 고른 단어장에서 그림도 요청도 없는 단어를 요청으로 넣는다. 그 뒤 요청이 생겼을 수 있는 줄(그림도 요청도 없던 줄)만 요청을 새로 읽어 상태를 바꾼다.
+   extra = 이미 이 누름에서 새로 쓴 요청 수(알림에 더한다) */
+async function queueFill(ps, which, token, extra){
+  const deck = await findDeck(which);
+  if (!deck) return;
+  const words = deck.words || [];
+  words.forEach(w => ps.forget(w && w.word));           // 판단 R12: 낡은 "그림 없음" 기억으로 이미 그림 있는 단어에 요청이 생기지 않게
+  const n = await ps.queueMissing(words, "fill") + extra;
+  toast(n ? `그림 요청 ${n}개를 넣었어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.` : "새로 넣을 그림 요청이 없어요(모두 그림이 있거나 이미 요청돼 있어요).");
+  const empty = token === picsToken ? picsRows.filter(r => !r.pic && !r.req) : [];
+  await eachLimit(empty, async r => { r.req = await ps.requestOf(r.word); });
+  if (token === picsToken) empty.forEach(setPicStatus);
 }
 
 function pick(i){
@@ -1158,7 +1585,8 @@ function initDB(r){
   toeicStatus();
 }
 function showDbUpload(){
-  $("start").hidden = false; $("work").hidden = true;
+  resetDayPics();                                      // 작업 화면을 나간다 — 그 DAY 의 [그림 그리기] 도 같이 거둔다
+  $("start").hidden = false; $("work").hidden = true; $("picsView").hidden = true;
   $("dbUp").hidden = false; $("drop").hidden = true; $("deckPick").hidden = true;
   $("dbCancel").hidden = !DB; $("dbProg").textContent = ""; $("dbState").textContent = "";
   ["progress","btnNew","btnExport","btnExportMd"].forEach(id => $(id).hidden = true);
@@ -1359,6 +1787,9 @@ async function saveDay(dayKey, quiet){
   if (made || !quiet) toast(made ? `단어복습장에 '${name}' 단어장을 만들었어요 · 예문 ${ex.withEx}개`
     : grew ? `단어복습장의 '${name}' 단어장에 이어 붙였어요 · 모두 ${words.length}개`
     : `단어복습장의 '${name}' 단어장을 고쳤어요 · 예문 ${ex.withEx}개`);
+  const ps = picStoreOf();
+  if (ps) ps.queueMissing(words, "new").catch(() => {});   // 그림이 없는 단어는 그려 달라고 조용히 넣어 둔다(그림·요청이 이미 있으면 건너뜀). 못 넣어도 저장은 끝난 것
+  if (ps && file) setDayPics(words);                       // 앱 안 Claude 가 있으면 작업 화면에 [그림 그리기] 를 남긴다(저장만으로는 부르지 않는다). 없으면 아무것도 안 함
   if (direct){        // 이 세션의 저장이 끝났다: 임시 글을 정리한다(그 사이 새로 시작한 세션이면 그대로 둔다)
     direct.saved = true;                         // 다시 열면 이 끝난 작업 화면 대신 첫 화면부터(open)
     const d = readDraft();
@@ -1398,7 +1829,7 @@ async function exportMdFile(){
 }
 
 /* ============ 이벤트 ============ */
-function backToStart(){ ++scanToken; file = null; pkg = null; $("work").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; $("dbUp").hidden = true; ["progress","btnNew","btnExport","btnExportMd"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; renderDirectStatus(); }
+function backToStart(){ ++scanToken; file = null; pkg = null; resetDayPics(); $("work").hidden = true; $("picsView").hidden = true; $("start").hidden = false; $("drop").hidden = false; $("deckPick").hidden = true; $("dbUp").hidden = true; ["progress","btnNew","btnExport","btnExportMd"].forEach(id=>$(id).hidden=true); $("fileName").textContent=""; renderDirectStatus(); }
 function bindEvents(){
   try { const v = localStorage.getItem(KEY_STORE + ":auto"); if (v !== null) $("aiAuto").checked = v === "1"; } catch(e){}
   $("aiAuto").onchange = e => { try{ localStorage.setItem(KEY_STORE + ":auto", e.target.checked ? "1" : "0"); }catch(_){} if (file) renderPanel(); };
@@ -1431,6 +1862,13 @@ function bindEvents(){
   $("btnNew").onclick = backToStart;
   $("btnOtherFile").onclick = backToStart;
   $("btnDeckAgain").onclick = () => { if (pkg) showDeckPicker(); };
+  $("picsOpen").onclick = openPicsView;
+  $("picsBack").onclick = closePicsView;
+  $("picsWhich").onchange = () => loadPicsList();
+  $("picsFill").onclick = fillPics;
+  $("picsFillStop").onclick = stopDrawing;
+  $("dayPicsGo").onclick = drawDay;
+  $("dayPicsStop").onclick = stopDrawing;
   $("btnClose").onclick = close;
   $("gClose").onclick = () => $("guide").close();
   $("deck").oninput = () => { if (file && !file.apkg && !file.direct) file.deckName = $("deck").value.trim() || file.deckName; save(); };
@@ -1485,10 +1923,12 @@ async function open(h){
     const user = await use('user');
     uid = user ? String(await user.id()) : null;
   }
+  renderPicsEntry();
   if (!DB){ await loadAndStart(); return; }       // 처음 열 때: showDeckDrop 이 첫 화면을 그리며 다시 읽는다
   /* 다시 열 때(DB 가 이미 있음): 저장이 끝난 직접 입력 세션이면 첫 화면으로. showDeckDrop 이 불리지 않으므로 첫 화면이면 여기서 다시 읽는다 */
   if (file && file.direct && file.direct.saved) backToStart();
   if (!$("start").hidden && !$("drop").hidden) reloadDirectStatus();
+  if (!$("picsView").hidden) openPicsView();      // 그림 보기를 연 채로 닫았다가 다시 열면: 그사이 생긴 단어장·그림·요청이 보이게 새로 읽는다
 }
 async function close(){
   if (!root) return;

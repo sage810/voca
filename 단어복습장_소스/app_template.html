@@ -210,6 +210,9 @@ select.msi-field{width:100%;min-height:46px}
 .flash .ftr mark.hlword{background:var(--msi-pink);color:var(--msi-ink);border-radius:5px;padding:1px 6px;font-weight:700}
 .flash.done{cursor:default;align-items:center;text-align:center}
 .flash.done .fw{font-size:30px}
+/* 뒷면 뜻 그림 칸(영어 단어 위 가운데). 높이는 칸에 인라인(128px · 예문이 둘이면 96px), 보이기·가운데 맞춤은 그림 묶음의 .pic-box 가 한다 —
+   여기서 display 를 주면 hidden 을 이기므로 주지 않는다. 그림을 꾹 눌러도(아이폰) 이미지 메뉴가 뜨지 않게 */
+.flash .fpic{-webkit-touch-callout:none}
 .cardnav{display:flex;gap:12px;margin-top:16px}
 .cardnav .msi-btn{flex:1;min-height:54px}
 /* 북마크: 누르면 "북마크 단어" 단어장에 넣고(칸이 노랗게), 다시 누르면 뺀다 (단어 카드 위, 가리고 외우기 표·결과 목록의 줄마다) */
@@ -293,6 +296,9 @@ select.msi-field{width:100%;min-height:46px}
           </button>
           <button class="item" data-mode="pdf" style="--accent:var(--msi-accent-1)">
             <div class="ic">📄</div><div class="info"><div class="nm">PDF로 내려받기</div><div class="sub">뽑아서 쓰는 A4 표 · 빈칸 표 또는 빨간 뜻 표</div></div><span class="go">›</span>
+          </button>
+          <button class="item" data-mode="md" style="--accent:var(--msi-accent-2)">
+            <div class="ic">📝</div><div class="info"><div class="nm">MD로 내려받기</div><div class="sub">단어 · 뜻 · 예문 · 해석을 마크다운 파일로</div></div><span class="go">›</span>
           </button>
         </div>
       </section>
@@ -383,6 +389,7 @@ select.msi-field{width:100%;min-height:46px}
     <div class="db">
       <p id="dialogMsg" hidden></p>
       <button class="linkbtn" id="dialogExtra" hidden></button>
+      <button class="linkbtn" id="dialogExtra2" hidden></button>
       <label class="msi-label" id="dialogSelectWrap" hidden><span id="dialogSelectLabel"></span><select class="msi-field" id="dialogSelect"></select></label>
       <input type="text" class="msi-field" id="dialogInput" autocomplete="off">
       <div class="row">
@@ -417,6 +424,8 @@ select.msi-field{width:100%;min-height:46px}
 
 <script>
 'use strict';
+/*__PICS__*/
+/*__VOCAMD__*/
 
 /* ============ 유틸 ============ */
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -517,51 +526,20 @@ function parseAnkiExport(text){
   }
   return words;
 }
-/* ============ 예문고르기 "MD 파일 내려받기" .md 파싱 ============
-   ## 단어 / **뜻** [품사] 뜻 · [품사] 뜻 / > 예문(**굵게** = 빈칸) / > / > 해석 — picker/export_md.js 의 buildMarkdown 을 거꾸로 읽는다 */
-function mdPieces(s){                                     // \X 이스케이프를 풀고 ** 굵게 경계로 나눈 조각들 [{t, bold}]
-  const parts = []; let cur = '', bold = false;
-  for (let i = 0; i < s.length; i++){
-    if (s[i] === '\\' && i + 1 < s.length){ cur += s[++i]; continue; }
-    if (s[i] === '*' && s[i+1] === '*'){ parts.push({t: cur, bold}); cur = ''; bold = !bold; i++; continue; }
-    cur += s[i];
-  }
-  parts.push({t: cur, bold});
-  return parts;
-}
-const mdText = s => mdPieces(s).map(p => p.t).join('').trim();
+/* ============ MD 파일(예문고르기·단어복습장의 "MD 파일 내려받기") → 단어 ============
+   글 읽기는 VocaMd.parseMarkdown(picker/export_md.js, 빌드가 넣음) — 예문·해석이 필드 HTML 로 오니 Anki txt 와 같은 parseExample 로 나눈다 */
 function parseMarkdownDeck(text){
-  const words = [];
-  let cur = null;
-  const finish = () => {
-    if (!cur || !cur.word || cur.word === '(단어 없음)' || !cur.senses.length) return;
-    const q = cur.quote, gap = q.indexOf('');               // 빈 > 줄 앞은 예문, 뒤는 해석
-    const exLines = gap < 0 ? q : q.slice(0, gap), trLines = gap < 0 ? [] : q.slice(gap + 1).filter(Boolean);
-    const parts = mdPieces(exLines.join(' ')), join = ps => ps.map(p => p.t).join('');
-    const k = parts.findIndex(p => p.bold && p.t.trim());  // 첫 굵게가 빈칸
-    const translation = trLines.map(mdText).join(' ').trim();
-    words.push({
-      word: cur.word, senses: cur.senses,
-      before: k < 0 ? join(parts).trim() : join(parts.slice(0, k)),
-      blank: k < 0 ? cur.word : parts[k].t.trim(),
-      after: k < 0 ? '' : join(parts.slice(k + 1)),
-      translation, marked: makeHighlighted(translation, cur.senses),
-      source: ''
-    });
-  };
-  for (const raw of String(text).split(/\r?\n/)){
-    const line = raw.trim();
-    if (line.startsWith('## ')){ finish(); cur = {word: mdText(line.slice(3)), senses: [], quote: []}; continue; }
-    if (!cur) continue;
-    if (line.startsWith('**뜻**')){
-      cur.senses = line.slice(6).split(' · ').map(s => {
-        const m = s.trim().match(/^\[([^\]]+)\]\s*(.*)$/);
-        return {pos: m ? mdText(m[1]) : '', text: mdText(m ? m[2] : s)};
-      }).filter(s => s.text);
-    } else if (line === '>' || line.startsWith('> ')) cur.quote.push(line.slice(2).trim());
-  }
-  finish();
-  return words;
+  const plain = h => unescapeHtml(stripTags(String(h || '').replace(/<br\s*\/?>/gi, ' '))).trim();
+  const exOf = (html, word) => { const e = parseExample(String(html || '').replace(/<br\s*\/?>/gi, ' ')); return {before: e.before, blank: e.blank || word, after: e.after}; };
+  return VocaMd.parseMarkdown(text).rows.filter(r => r.senses.length).map(r => {
+    const translation = plain(r.translation);
+    const w = Object.assign({word: r.word, senses: r.senses}, exOf(r.example, r.word), {translation, marked: makeHighlighted(translation, r.senses), source: ''});
+    if (r.example2){
+      const t2 = plain(r.translation2);
+      w.ex2 = Object.assign(exOf(r.example2, r.word), {translation: t2, marked: makeHighlighted(t2, r.senses)});
+    }
+    return w;
+  });
 }
 /* 오늘 날짜 단어장 이름 (예문고르기 직접 입력과 같은 꼴: 26.12.23.) */
 function todayDeckName(){
@@ -860,6 +838,8 @@ $('storeBadge').onclick = () => openDialog({
 
 /* 서버 저장을 쓸 수 있으면 켠다(로그인한 claude.ai 화면). 못 쓰면 이 기기 저장 그대로 */
 let migratedInfo = null;
+/* 뜻 그림 저장소(서버 저장일 때만 — 이 기기 저장이면 null 이라 그림 없이 간다) · 카드 그림 차례표(카드를 그릴 때마다 늘어, 늦게 온 그림을 버린다) */
+let picStore = null, flashPicToken = 0;
 async function initStorage(){
   const fallback = () => { storageFallback = true; trackOffline(); };
   try {
@@ -871,6 +851,7 @@ async function initStorage(){
     const cloud = makeCloudBackend(dbApi, String(uid));
     await cloud.load();
     backend = cloud;
+    picStore = VocaPics.makePicStore(dbApi);
     storageFallback = false;
     try { offlineSynced = await syncOffline(); } catch (e) { console.warn('이 기기에서 만든 것을 서버로 옮기지 못했어요(다음에 다시 시도)', e); }
     try {                                                    // 이 기기에 있던 데이터를 서버로 한 번 옮긴다(이 기기 데이터는 지우지 않음)
@@ -1414,8 +1395,9 @@ function askPdfKind(){
       {value:'meaning', label:'뜻 표 (2·4열에 빨간 뜻, 저장된 순서)'}], value:'blank'},
     onOk:(_, picked) => savePdf(picked === 'meaning')});
 }
+const setFileName = () => String(state.curSetName || 'Voca').replace(/[\\/:*?"<>|›]+/g, ' ').replace(/\s+/g, ' ').trim();   // 내려받는 파일 이름에 쓸 단어장 이름
 async function savePdf(withMeaning){
-  const name = String(state.curSetName || 'Voca').replace(/[\\/:*?"<>|›]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const name = setFileName();
   let blob;
   try { blob = await writingPdf(state.curWords, withMeaning); }
   catch (e) {
@@ -1426,6 +1408,20 @@ async function savePdf(withMeaning){
     return;
   }
   if (await saveFile(`${name} 따라 쓰기${withMeaning ? ' (뜻)' : ''}.pdf`, blob) === 'failed') notice('저장하지 못했어요', 'PDF 파일을 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+}
+/* ----- MD 내려받기 (모드 선택의 "MD로 내려받기") -----
+   고른 단어를 저장된 순서대로 마크다운 한 파일로: 단어 · 뜻 · 예문 · 예문 해석(둘째 예문이 있으면 그 예문과 해석까지).
+   글 모양은 예문 고르기의 MD 내려받기와 같다 — buildMarkdown(picker/export_md.js)이 필드 HTML 을 받으므로 사용자 글은 esc 로 감싸 넘긴다. */
+const mdExample = (x, word) => (x.before || x.after) ? esc(x.before) + '<b>' + esc(x.blank || word) + '</b>' + esc(x.after) : '';   // x: 단어 또는 w.ex2
+async function saveMd(){
+  const rows = state.curWords.map(w => ({
+    word: esc(w.word),
+    meaning: (w.senses || []).map(s => s.pos ? `<span class="pos">${esc(s.pos)}</span> ${esc(s.text)}` : esc(s.text)).join('<br>'),
+    example: mdExample(w, w.word), translation: esc(w.translation || ''),
+    example2: w.ex2 ? mdExample(w.ex2, w.word) : '', translation2: w.ex2 ? esc(w.ex2.translation || '') : '',
+  }));
+  const md = VocaMd.buildMarkdown(state.curSetName || '', rows);
+  if (await saveFile(`${setFileName() || 'Voca'}.md`, new Blob([md], {type: 'text/markdown;charset=utf-8'})) === 'failed') notice('저장하지 못했어요', 'MD 파일을 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
 }
 function openDataMenu(){
   const body = $('actionsBody');
@@ -1490,8 +1486,9 @@ $('btnStudyFolder').onclick = async () => {
 };
 
 /* ----- 이름 입력 대화상자 ----- */
-let dialogOk = null, dialogCancelFn = null, dialogRequireSelect = false;
+let dialogOk = null, dialogCancelFn = null, dialogRequireSelect = false, dialogSeq = 0;   // dialogSeq: 창을 열 때마다 +1 — 늦게 끝난 일이 지금 창이 그 창인지 가린다
 function openDialog(o){
+  dialogSeq++;
   $('dialogTitle').textContent = o.title;
   $('dialogMsg').textContent = o.message || '';
   $('dialogMsg').hidden = !o.message;
@@ -1519,6 +1516,11 @@ function openDialog(o){
   extra.hidden = !o.extra;
   extra.disabled = false;
   if (o.extra){ extra.textContent = o.extra.label; extra.onclick = () => o.extra.fn(extra); }
+  const extra2 = $('dialogExtra2');                          // 두 번째 덧붙임 버튼(o.extra2 = {label, fn}) — 주지 않은 알림에서는 늘 숨긴다
+  extra2.hidden = !o.extra2;
+  extra2.disabled = false;
+  extra2.onclick = null;
+  if (o.extra2){ extra2.textContent = o.extra2.label; extra2.onclick = () => o.extra2.fn(extra2); }
   $('dialogCancel').hidden = !!o.noInput && !o.confirm;      // 안내만 하는 대화상자는 확인 버튼 하나, 삭제 확인은 취소도 보임
   dialogOk = o.onOk;
   dialogCancelFn = o.onCancel || null;
@@ -1674,6 +1676,7 @@ async function openPicker(){
   window.VocaPicker.open({
     Store, parseAnkiExport,
     use: name => (window.claude && window.claude.use) ? window.claude.use(name) : Promise.resolve(null),
+    getPicStore: () => picStore,                            // 뜻 그림 저장소(이 기기 저장이면 null)
     onClose: () => refreshView(),
   });
 }
@@ -1801,11 +1804,44 @@ async function saveToFolder(folder, deckName, words){
   expandPath(folder.id);
   await openBrowse(folder);
 }
+/* "저장했어요" 알림의 [그림 그리기]: 앱 안 Claude 로 이 단어의 뜻 그림 한 장을 그린다(sample.json 은 누른 한 번에 한 번만 부른다).
+   sample 은 누를 때 받는다(없으면 null). 요청(picq)은 addSentWord 가 이미 넣어 두었다 — 못 그리면 그 요청이 세션에 남는다.
+   → {text: 알림에 덧붙일 글, retry: 버튼을 다시 눌러 볼 만한가} | {silent: true}(멈춤·다른 그리기 중 — 글은 그대로, 버튼만 되돌림) */
+const SENT_PIC_DONE = '그림을 그렸어요.';
+const SENT_PIC_NOTE = '그림을 그리지 못했어요. 세션에서 Claude 에게 "그림 그려줘"라고 말해 주세요.';
+const SENT_PIC_HIDE = new Set(['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed']);   // 이 화면에서 앱 안 Claude 를 못 쓰는 오류
+async function drawSentPic(w){
+  let sample = null;
+  try { sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) {}
+  if (!sample) return {text: SENT_PIC_NOTE, retry: false};
+  const res = await VocaPics.drawPictures({sample, store: picStore, chars: VocaPics.chars, words: [w], mode: 'one'});
+  if (res.saved.length || res.exists.length) return {text: SENT_PIC_DONE, retry: false};
+  if (res.error === 'cancelled' || res.error === 'busy') return {silent: true};   // 조용히: 멈춘 것·다른 그리기가 하는 중은 알릴 일이 아니다
+  // 못 그렸다: 이 화면에서 못 쓰는 오류(SENT_PIC_HIDE)와 단어 탓(검사에 걸림·skip — fail 기록이 남아 다시 눌러도 건너뜀)은 버튼을 숨긴다.
+  // 그 밖의 오류 코드(사용량 제한·upstream_error 등, 한 단어 거절 refused 도 error 가 채워져 여기 든다)와 저장 실패는 다시 눌리게 둔다
+  const retry = res.error ? !SENT_PIC_HIDE.has(res.error) : res.failed.some(f => f.code === 'save_failed');
+  return {text: SENT_PIC_NOTE, retry};
+}
+/* [그림 그리기]를 눌렀다: 그리는 동안 버튼을 잠그고, 끝나면 알림 글 끝에 결과를 붙인다. 그리는 사이 알림이 닫히거나 다른 창으로 바뀌었으면 그림만 저장하고 창은 건드리지 않는다 */
+async function drawFromSavedDialog(btn, w, base){
+  const seq = dialogSeq, label = btn.textContent;
+  btn.disabled = true; btn.textContent = '그리는 중…';
+  const r = await drawSentPic(w);
+  if (seq !== dialogSeq || $('dialog').hidden) return;
+  if (r.silent){ btn.textContent = label; btn.disabled = false; return; }   // 글은 그대로 두고 버튼만 되돌린다
+  $('dialogMsg').textContent = `${base} ${r.text}`;
+  btn.textContent = label; btn.disabled = false; btn.hidden = !r.retry;
+}
 /* '고르면 바로 보내기'로 온 단어 하나: 처음에만 폴더를 묻고, 그 뒤로는 기억한 폴더에 바로 넣는다. 알림의 '폴더 바꾸기'로 옮길 수 있다 */
 async function addSentWord(a){
   const put = async folder => {
     await saveToFolder(folder, a.deck, [a.word]);
-    openDialog({title: '저장했어요', message: `"${folder.name}" 폴더의 "${a.deck}"에 ${a.word.word}을(를) 넣었어요.`, noInput: true, okLabel: '확인',
+    if (picStore) picStore.queueMissing([a.word], 'new').catch(() => {});   // 그림이 없는 단어는 그림 요청에 조용히 넣는다(이미 요청이 있으면 그대로)
+    // 그림 저장소가 있고 앱 안 Claude 를 쓸 수 있는 화면에서, 그림이 아직 없는 단어에만 [그림 그리기]를 둔다(그림을 읽은 뒤 알림을 연다 — 읽기는 던지지 않는다)
+    const canDraw = !!(picStore && window.claude && window.claude.use && !(await picStore.get(a.word.word)));
+    const base = `"${folder.name}" 폴더의 "${a.deck}"에 ${a.word.word}을(를) 넣었어요.`;
+    openDialog({title: '저장했어요', message: base, noInput: true, okLabel: '확인',
+      extra2: canDraw ? {label: '그림 그리기', fn: btn => drawFromSavedDialog(btn, a.word, base)} : undefined,
       extra: {label: '폴더 바꾸기', fn: () => askSendFolder({title: `${a.word.word}을(를) 어디에 넣을까요?`, suggested: a.folder, onPick: async to => {
         if (to.id !== folder.id){                           // 방금 넣은 곳에서는 뺀다(비게 된 단어장은 지움)
           const deck = (await Store.decksOf(folder.id)).find(d => d.name === a.deck);
@@ -1947,6 +1983,7 @@ document.querySelectorAll('#view-mode .item').forEach(btn => {
     if (mode === 'table') startTable();
     else if (mode === 'card') askFlashOrder();
     else if (mode === 'pdf') askPdfKind();
+    else if (mode === 'md') saveMd();
     else startQuiz(mode);
   };
 });
@@ -2156,33 +2193,57 @@ function renderFlash(){
   $('cardTools').hidden = done;
   if (!done) paintStar($('btnStar'), isStarred(f.order[f.idx]));
   if (done){
+    ++flashPicToken;                                         // 읽고 있던 뒷면 그림은 버린다
     box.className = 'flash done';
     box.innerHTML = `<div class="fw">모두 봤어요!</div><div class="ftr">${n}단어를 한 바퀴 돌았어요</div>`;
     return;
   }
   const w = f.order[f.idx];
   if (!f.shown[f.idx]){
+    ++flashPicToken;
     box.className = 'flash front';
     box.innerHTML = `<div class="fw">${esc(w.word)}</div>`;
     fitFlashWord();
+    warmFlashPic(w);
     return;
   }
   const senses = w.senses.map(s => `<div class="fsense">${posPill(s.pos)}<span>${esc(s.text)}</span></div>`).join('');
   const ex = (w.before || w.after) ? `<div class="fex">${esc(w.before)}<b>${esc(w.blank || w.word)}</b>${esc(w.after)}</div>` : '';
   const tr = w.translation ? `<div class="ftr">${renderMarked(w.marked || w.translation)}</div>` : '';
   const src = w.source ? `<span class="srctag">${esc(w.source)}</span>` : '';
+  const pic = `<div class="fpic" id="flashPic" hidden style="height:${VocaPics.pictureHeight(w)}px"></div>`;   // 뜻 그림 칸 — 그림이 뜰 때까지 숨김(showFlashPic)
   box.className = 'flash back';
   if (w.ex2){                                               // 둘째 예문이 있는 단어: 뜻 ↔ 예문을 짝지어 비교(뜻이 둘이 아니면 뜻은 위에 모아 둔다)
     const pair = w.senses.length === 2, x = w.ex2;
     const sense = i => `<div class="fsense">${posPill(w.senses[i].pos)}<span>${esc(w.senses[i].text)}</span></div>`;
     const ex2 = `<div class="fex">${esc(x.before)}<b>${esc(x.blank || w.word)}</b>${esc(x.after)}</div>` + (x.translation ? `<div class="ftr">${renderMarked(x.marked || x.translation)}</div>` : '');
-    box.innerHTML = `<div class="fw">${esc(w.word)}</div>` + (pair ? '' : `<div class="fblock">${senses}</div>`) +
+    box.innerHTML = pic + `<div class="fw">${esc(w.word)}</div>` + (pair ? '' : `<div class="fblock">${senses}</div>`) +
       `<div class="fblock">${pair ? sense(0) : ''}${ex}${tr}</div><div class="fblock">${pair ? sense(1) : ''}${ex2}${src}</div>`;
     fitFlashWord();
+    showFlashPic(w);
     return;
   }
-  box.innerHTML = `<div class="fw">${esc(w.word)}</div><div class="fblock">${senses}</div>` + (ex || tr || src ? `<div class="fblock">${ex}${tr}${src}</div>` : '');
+  box.innerHTML = pic + `<div class="fw">${esc(w.word)}</div><div class="fblock">${senses}</div>` + (ex || tr || src ? `<div class="fblock">${ex}${tr}${src}</div>` : '');
   fitFlashWord();
+  showFlashPic(w);
+}
+/* 앞면을 보는 동안 그 단어의 그림 문서를 미리 읽어 둔다(세션 동안 기억) — 뒷면을 열 때 그림 칸이 늦게 열려 뜻·예문·[이전][다음]이 밀리지 않게.
+   정지 그림(asset)이면 renderPicture 가 쓸 이미지도 미리 받아 둔다. 다음 카드 것은 읽지 않는다. get 은 던지지 않는다 */
+function warmFlashPic(w){
+  if (!picStore) return;
+  picStore.get(w.word).then(pic => { const url = VocaPics.assetUrl(pic); if (url) new Image().src = url; });
+}
+/* 뒷면 뜻 그림: 그림 문서를 읽어(세션 동안 기억, 앞면에서 미리 읽어 둔 것) #flashPic 에 그린다.
+   읽는 사이 카드를 넘겼으면(차례표가 바뀜) 그리지 않는다 — 앞 단어 그림이 다음 카드에 뜨지 않게. 그림이 없거나 그릴 수 없으면 칸은 숨은 채(지금 모양 그대로),
+   그릴 수 있으면 칸이 바로 열리고(높이 고정) 이미지를 끝내 못 불러올 때만 다시 닫힌다(renderPicture).
+   처음엔 3번 움직이고 멈춘다(동작 줄이기면 처음부터 멈춘 장면, ↻ 는 1번). 카드에는 [다시 그리기]가 없다 — 다시 그리기 요청은 예문 고르기의 "그림 보기"에서 한다 */
+async function showFlashPic(w){
+  const token = ++flashPicToken, box = $('flashPic');
+  if (!picStore || !box) return;                             // 이 기기 저장(db 없음): 그림 없이
+  const pic = await picStore.get(w.word);
+  if (token !== flashPicToken || !pic) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  VocaPics.renderPicture(box, pic, {times: still ? 0 : 3});
 }
 /* 글자가 칸보다 넓으면 한 줄에 들어오도록 글자 크기를 줄인다. min px 로도 안 들어가면(아주 긴 구) 그때만 줄바꿈 */
 function fitOneLine(el, min){

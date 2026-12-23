@@ -13,15 +13,21 @@ test('parseMarkdown: buildMarkdown 을 거꾸로 — 덱 이름 · 품사별 뜻
   const r = parseMarkdown(md);
   assert.equal(r.deck, '노랭이::03.800점::DAY01');
   assert.deepEqual(r.rows, [
-    {word: 'apprentice', senses: [{pos: '명사', text: '견습생, 도제'}], example: 'I am his <b>apprentice</b>.', translation: "'내가 그의 견습생이다.'"},
-    {word: 'cease', senses: [{pos: '동사', text: '그치다'}, {pos: '명사', text: '중지 (계획·제의)'}], example: '', translation: ''},
-    {word: 'make A a regular habit', senses: [{pos: '', text: 'A 하는 습관을 들이다'}], example: "You can't <b>make drinking</b> alone <b>a regular habit</b>.", translation: '습관으로 만들면 안 돼.'},
-    {word: 'a*b', senses: [{pos: '', text: '별'}], example: '- Where? <b>a*b</b> &amp; &lt;i&gt; 1. x', translation: '# 해석 &amp; 끝'},
+    {word: 'apprentice', senses: [{pos: '명사', text: '견습생, 도제'}], example: 'I am his <b>apprentice</b>.', translation: "'내가 그의 견습생이다.'", example2: '', translation2: ''},
+    {word: 'cease', senses: [{pos: '동사', text: '그치다'}, {pos: '명사', text: '중지 (계획·제의)'}], example: '', translation: '', example2: '', translation2: ''},
+    {word: 'make A a regular habit', senses: [{pos: '', text: 'A 하는 습관을 들이다'}], example: "You can't <b>make drinking</b> alone <b>a regular habit</b>.", translation: '습관으로 만들면 안 돼.', example2: '', translation2: ''},
+    {word: 'a*b', senses: [{pos: '', text: '별'}], example: '- Where? <b>a*b</b> &amp; &lt;i&gt; 1. x', translation: '# 해석 &amp; 끝', example2: '', translation2: ''},
   ]);
 });
 
+test('parseMarkdown: 둘째 인용 블록은 둘째 예문(example2 · translation2)', () => {
+  const md = buildMarkdown('', [{word: 'lie', meaning: '눕다', example: 'I <b>lie</b> down.', translation: '나는 눕는다.', example2: 'I <b>lay</b> it.', translation2: '나는 그것을 놓았다.'}]);
+  const [r] = parseMarkdown(md).rows;
+  assert.deepEqual([r.example, r.translation, r.example2, r.translation2], ['I <b>lie</b> down.', '나는 눕는다.', 'I <b>lay</b> it.', '나는 그것을 놓았다.']);
+});
+
 test('parseMarkdown: 해석 없는 예문 · 제목 없는 글 · 마크다운이 아닌 글', () => {
-  assert.deepEqual(parseMarkdown('## x\n\n**뜻** 엑스\n\n> An **x**.\n'), {deck: '', rows: [{word: 'x', senses: [{pos: '', text: '엑스'}], example: 'An <b>x</b>.', translation: ''}]});
+  assert.deepEqual(parseMarkdown('## x\n\n**뜻** 엑스\n\n> An **x**.\n'), {deck: '', rows: [{word: 'x', senses: [{pos: '', text: '엑스'}], example: 'An <b>x</b>.', translation: '', example2: '', translation2: ''}]});
   assert.deepEqual(parseMarkdown('apple\t사과\n'), {deck: '', rows: []});
 });
 
@@ -73,6 +79,23 @@ test('예문고르기.html 에 넣은 마크다운 코드가 export_md.js 와 �
   assert.ok(m, '예문고르기.html 에 export_md.js 시작/끝 표시가 없음');
   const src = lf(fs.readFileSync(path.join(__dirname, '..', 'export_md.js'), 'utf8')).replace(/\nif \(typeof module[^\n]*\n?$/, '\n').trimEnd();
   assert.equal(m[1], src);
+});
+
+test('buildMarkdown: 둘째 예문(example2·translation2)은 첫 인용 블록 뒤에 빈 줄을 두고 같은 모양으로 · 없으면 출력이 그대로', () => {
+  const base = {word: 'report', meaning: '<span class="pos">동사</span>알리다<br><span class="pos">명사</span>보고서', example: 'Nana will <b>report</b> the news.', translation: '나나가 소식을 알릴 것이다.'};
+  assert.equal(buildMarkdown('', [{...base, example2: 'Rei read the <b>report</b> twice.', translation2: '레이는 그 보고서를 두 번 읽었다.'}]), [
+    '## report', '',
+    '**뜻** [동사] 알리다 · [명사] 보고서', '',
+    '> Nana will **report** the news.', '>', '> 나나가 소식을 알릴 것이다.', '',
+    '> Rei read the **report** twice.', '>', '> 레이는 그 보고서를 두 번 읽었다.', '',
+  ].join('\n'));
+  assert.equal(buildMarkdown('', [{...base, example2: '', translation2: ''}]), buildMarkdown('', [base]));   // 빈 둘째 예문은 없는 것과 같다
+  assert.equal(buildMarkdown('', [{word: 'w', meaning: '', example: '', translation: '', example2: 'A <b>w</b>.'}]), ['## w', '', '> A **w**.', ''].join('\n'));
+});
+
+test('export_md.js 는 앱 <script> 안에 그대로 들어가므로 </script 와 <!-- 가 없다', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'export_md.js'), 'utf8');
+  assert.ok(!src.includes('</script') && !src.includes('<!--'));
 });
 
 test('mdTitle: Anki 하위 덱 :: 를 › 로', () => {

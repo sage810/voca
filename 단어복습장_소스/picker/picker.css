@@ -61,6 +61,19 @@
 #picker .start:has(#pk-drop:not([hidden])) #pk-drop .inner{padding:32px 28px 30px}
 #picker .start:has(#pk-drop:not([hidden])) #pk-direct .inner{padding:24px 28px 26px}
 }
+/* 그림 보기 입구(#pk-picsEntry): 직접 입력 상자와 같은 .drop 말투. 대본 DB 올리기 판이나 첫 화면(파일 상자)이 보일 때만 보인다 — 덱 고르기·DB 불러오는 중에는 숨김.
+   넓은 화면의 첫 화면에서는 두 상자 아래에 한 줄로 길게 */
+#picker #pk-dbUp[hidden] ~ #pk-drop[hidden] ~ #pk-picsEntry{display:none}
+#picker #pk-picsEntry{margin-top:24px}
+#picker #pk-picsEntry .inner{padding:22px 32px 24px;text-align:left;display:flex;align-items:center;flex-wrap:wrap;gap:14px 24px}
+#picker #pk-picsEntry .pics-intro{flex:1 1 300px;min-width:0}
+#picker #pk-picsEntry h2{font-size:22px;margin:0 0 6px}
+#picker #pk-picsEntry p{margin:0}
+#picker #pk-picsEntry .pics-note{margin-top:10px;padding:8px 12px;border:var(--b-thin);border-radius:10px;background:var(--co1);color:var(--co1-ink);font-size:13px;line-height:1.5}
+#picker #pk-picsOpen{flex:none;min-height:44px}
+@media (min-width:1000px){
+#picker .start:has(#pk-drop:not([hidden])) #pk-picsEntry{grid-column:1/-1;margin-top:0}
+}
 #picker .dbstate{margin-top:20px;text-align:center;font-size:14px;color:var(--ink-muted)}
 #picker .dbstate.err{background:#fdf3f0;color:#8a4a3c;border:var(--b-thin);border-radius:11px;padding:14px 18px;text-align:left;box-shadow:var(--sh-sm)}
 #picker .work{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;max-width:1180px;margin:0 auto;padding:28px 24px 60px}
@@ -294,6 +307,61 @@
 #picker .word-pane .keys{text-align:left;line-height:2.1;margin-top:12px}
 #picker .pane-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 #picker .pane-actions .grow{flex:1}
+/* 뜻 그림 미리보기(뜻 바로 아래, 그림이 있을 때만): 그림 칸 높이 96px 고정 — renderPicture 가 칸을 바로 여므로 높이를 정해 둬야 아래가 밀리지 않는다.
+   칸 안 가운데 맞춤·↻ 는 단어복습장 그림 묶음(VocaPics)의 .pic-box 스타일 */
+#picker .pk-panepic{margin-top:14px;border:var(--b-thin);border-radius:11px;padding:10px 12px 12px;background:var(--paper);box-shadow:var(--sh-sm)}
+#picker .pk-panepic-img{height:96px}
+#picker .pk-panepic-row{display:flex;gap:8px;margin-top:10px}
+#picker .pk-panepic-row input{flex:1;min-width:0;min-height:44px;border:var(--b-thin);border-radius:9px;padding:6px 10px;font-size:14px;background:var(--input)}
+#picker .pk-panepic-row .btn{flex:none;min-height:44px;white-space:nowrap}
+/* 그림 보기 화면: 위 상자(고르는 칸 · 채우기 · 처음 화면으로) + 줄 목록. 줄 = 그림 칸(높이는 줄마다 인라인 128px·96px, 폭 256px = 2:1 그림) · 단어·뜻·상태 · 메모+[다시 그리기].
+   그림이 없거나 그릴 수 없는 줄은 그림 칸만 숨고(첫 칸이 비고) 글자·버튼은 제자리 — 칸마다 열을 정해 둔다 */
+#picker .picsview{max-width:1160px;margin:0 auto;padding:28px 24px 60px}
+#picker .pics-head{text-align:left}
+#picker .pics-head .inner{padding:16px 20px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px}
+#picker .pics-head h2{font-size:22px;margin:0 6px 0 0}
+#picker .pics-head select{min-height:44px;min-width:0;max-width:100%;border:var(--b-thin);border-radius:10px;padding:6px 10px;font:inherit;font-size:14px;color:var(--ink);background:var(--input)}
+#picker .pics-head .btn{min-height:44px}
+#picker .pics-head .grow{flex:1}
+#picker .pics-state{margin:16px 4px 12px;font-size:14px;color:var(--footer);min-height:1.5em}
+#picker .pics-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+#picker .pic-row{display:grid;grid-template-columns:256px minmax(0,1fr) minmax(240px,320px);align-items:center;gap:12px 20px;padding:14px 16px;background:var(--paper);border:var(--b-thin);border-radius:14px;box-shadow:var(--sh-sm)}
+#picker .pic-at{grid-column:1;grid-row:1}
+#picker .pic-text{grid-column:2;grid-row:1;min-width:0}
+#picker .pic-ask{grid-column:3;grid-row:1;display:flex;gap:8px}
+#picker .pic-word{font-family:var(--f-display);font-weight:800;font-size:24px;line-height:1.2;word-break:break-word}
+#picker .pic-mean{margin-top:4px;font-family:var(--f-head);font-weight:700;font-size:14px}
+#picker .pic-mean .ml{display:block;line-height:1.8}
+#picker .pic-status{display:inline-block;margin-top:6px;padding:1px 10px;border:var(--b-thin);border-radius:999px;font-family:var(--f-head);font-weight:700;font-size:12px;background:var(--panel)}
+#picker .pic-status[data-s="have"]{background:var(--co2)}
+#picker .pic-status[data-s="wait"]{background:var(--rules)}
+#picker .pic-status[data-s="redo"]{background:var(--sheet)}
+#picker .pic-status[data-s="none"]{border-style:dashed;color:var(--ink-muted)}
+#picker .pic-memo{flex:1;min-width:0;min-height:44px;border:var(--b-thin);border-radius:9px;padding:6px 10px;font-size:14px;background:var(--input)}
+#picker .pic-redo{flex:none;min-height:44px;white-space:nowrap}
+/* 다시 그리는 동안(앱 안 Claude): 줄 안 "그리는 중…"+[멈추기] · 못 그렸을 때 까닭 한 줄(작은 글자) — 둘 다 hidden 이면 자리를 차지하지 않는다 */
+#picker .pic-run,#picker .pk-panepic-run{display:flex;align-items:center;gap:10px;margin-top:8px;font-family:var(--f-head);font-weight:700;font-size:14px}
+#picker .pic-run[hidden],#picker .pk-panepic-run[hidden],#picker .pic-fail[hidden],#picker .pk-panepic-fail[hidden]{display:none}
+#picker .pic-run .btn,#picker .pk-panepic-run .btn{min-height:44px;white-space:nowrap}
+/* 여러 장 그리기: [단어장 그림 채우기] 옆 진행 글(위 상자 한 줄) · DAY 저장 뒤 [그림 그리기] 칸(작업 화면 옆 칸 맨 위) */
+#picker .pics-head .pic-run{margin-top:0}
+#picker .day-pics{flex:none;display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--paper);border:var(--b-thin);border-radius:14px;box-shadow:var(--sh-sm)}
+#picker .day-pics[hidden]{display:none}
+#picker .day-pics .btn{margin-top:0;white-space:normal}
+#picker .day-pics .pic-run{margin-top:0;flex-wrap:wrap}
+#picker .pic-fail,#picker .pk-panepic-fail{margin-top:8px;font-size:12px;line-height:1.6;color:var(--ink-muted)}
+/* 창이 좁아지면(아이패드 화면 나누기·Slide Over — 예문 고르기를 연 뒤에도 320px 안팎까지 줄 수 있다): 1000px 이하는 메모 줄을 아래로 내려 글자 열을 300px 넘게,
+   680px 이하는 한 열로 쌓는다 — 그림 칸은 가운데에 높이(128·96px)·2:1 그대로. 그림이 없는 줄은 그림 칸이 숨어 저절로 접힌다 */
+@media (max-width:1000px){
+#picker .pic-row{grid-template-columns:256px minmax(0,1fr)}
+#picker .pic-ask{grid-column:1/-1;grid-row:2}
+}
+@media (max-width:680px){
+#picker .picsview{padding:20px 12px 48px}
+#picker .pic-row{grid-template-columns:minmax(0,1fr);padding:12px}
+#picker .pic-at,#picker .pic-text,#picker .pic-ask{grid-column:1;grid-row:auto}
+#picker .pic-at{justify-self:center;max-width:100%}
+}
 #picker .cands{display:flex;flex-direction:column;gap:18px;min-width:0}
 #picker .cands>*{margin-top:0!important}
 #picker .cands:focus{outline:none}
