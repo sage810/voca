@@ -620,7 +620,7 @@ select.msi-field{width:100%;min-height:46px}
 
     </div>
 
-    <input type="file" id="fileInput" accept=".txt,.tsv,.csv" hidden>
+    <input type="file" id="fileInput" accept=".txt,.tsv,.csv,.md" hidden>
     <input type="file" id="backupInput" accept=".json,application/json" hidden>
 
     <div id="fabMenu" hidden>
@@ -778,6 +778,57 @@ function parseAnkiExport(text){
     words.push(w);
   }
   return words;
+}
+/* ============ 예문고르기 "MD 파일 내려받기" .md 파싱 ============
+   ## 단어 / **뜻** [품사] 뜻 · [품사] 뜻 / > 예문(**굵게** = 빈칸) / > / > 해석 — picker/export_md.js 의 buildMarkdown 을 거꾸로 읽는다 */
+function mdPieces(s){                                     // \X 이스케이프를 풀고 ** 굵게 경계로 나눈 조각들 [{t, bold}]
+  const parts = []; let cur = '', bold = false;
+  for (let i = 0; i < s.length; i++){
+    if (s[i] === '\\' && i + 1 < s.length){ cur += s[++i]; continue; }
+    if (s[i] === '*' && s[i+1] === '*'){ parts.push({t: cur, bold}); cur = ''; bold = !bold; i++; continue; }
+    cur += s[i];
+  }
+  parts.push({t: cur, bold});
+  return parts;
+}
+const mdText = s => mdPieces(s).map(p => p.t).join('').trim();
+function parseMarkdownDeck(text){
+  const words = [];
+  let cur = null;
+  const finish = () => {
+    if (!cur || !cur.word || cur.word === '(단어 없음)' || !cur.senses.length) return;
+    const q = cur.quote, gap = q.indexOf('');               // 빈 > 줄 앞은 예문, 뒤는 해석
+    const exLines = gap < 0 ? q : q.slice(0, gap), trLines = gap < 0 ? [] : q.slice(gap + 1).filter(Boolean);
+    const parts = mdPieces(exLines.join(' ')), join = ps => ps.map(p => p.t).join('');
+    const k = parts.findIndex(p => p.bold && p.t.trim());  // 첫 굵게가 빈칸
+    const translation = trLines.map(mdText).join(' ').trim();
+    words.push({
+      word: cur.word, senses: cur.senses,
+      before: k < 0 ? join(parts).trim() : join(parts.slice(0, k)),
+      blank: k < 0 ? cur.word : parts[k].t.trim(),
+      after: k < 0 ? '' : join(parts.slice(k + 1)),
+      translation, marked: makeHighlighted(translation, cur.senses),
+      source: ''
+    });
+  };
+  for (const raw of String(text).split(/\r?\n/)){
+    const line = raw.trim();
+    if (line.startsWith('## ')){ finish(); cur = {word: mdText(line.slice(3)), senses: [], quote: []}; continue; }
+    if (!cur) continue;
+    if (line.startsWith('**뜻**')){
+      cur.senses = line.slice(6).split(' · ').map(s => {
+        const m = s.trim().match(/^\[([^\]]+)\]\s*(.*)$/);
+        return {pos: m ? mdText(m[1]) : '', text: mdText(m ? m[2] : s)};
+      }).filter(s => s.text);
+    } else if (line === '>' || line.startsWith('> ')) cur.quote.push(line.slice(2).trim());
+  }
+  finish();
+  return words;
+}
+/* 오늘 날짜 단어장 이름 (예문고르기 직접 입력과 같은 꼴: 26.12.23.) */
+function todayDeckName(){
+  const d = new Date(), two = n => String(n).padStart(2, '0');
+  return two(d.getFullYear() % 100) + '.' + two(d.getMonth() + 1) + '.' + two(d.getDate()) + '.';
 }
 /* 예문고르기에서 복사해 온 글인지(Anki 내보내기 머리줄이 있는지) */
 function looksLikeAnkiExport(text){
@@ -1895,6 +1946,7 @@ $('fileInput').onchange = () => {
   const reader = new FileReader();
   reader.onload = () => {
     $('fileInput').value = '';
+    if (/\.md$/i.test(f.name)){ importMarkdownFile(String(reader.result||'')); return; }
     const words = parseAnkiExport(String(reader.result||''));
     if (!words.length){
       openDialog({title:'단어를 찾지 못했어요', message:'예문고르기에서 내보낸 Anki용 .txt 파일인지 확인해주세요.', noInput:true, okLabel:'확인'});
@@ -1911,6 +1963,29 @@ $('fileInput').onchange = () => {
   };
   reader.readAsText(f, 'utf-8');
 };
+/* 예문고르기에서 내려받은 .md: 이름은 오늘 날짜, 넣을 폴더는 고르게 한다(처음엔 지금 폴더) */
+async function importMarkdownFile(text){
+  const words = parseMarkdownDeck(text);
+  if (!words.length){
+    openDialog({title:'단어를 찾지 못했어요', message:'예문고르기에서 내려받은 MD 파일인지 확인해주세요.', noInput:true, okLabel:'확인'});
+    return;
+  }
+  const {options, byId} = await folderChoices();
+  const here = state.curFolder && options.some(o => o.value === String(state.curFolder.id)) ? String(state.curFolder.id) : options[0].value;
+  openDialog({
+    title: `단어 ${words.length}개를 찾았어요`,
+    value: todayDeckName(),
+    placeholder: '단어장 이름',
+    okLabel: '저장',
+    select: {label: '저장할 폴더', options, value: here},
+    onOk: async (name, fid) => {
+      await Store.addDeck(Number(fid), name, words);
+      const folder = byId.get(Number(fid));
+      if (folder) expandPath(folder.id);
+      await openBrowse(folder || null);
+    }
+  });
+}
 
 /* ----- 붙여넣기로 가져오기 (예문고르기의 "단어복습장으로 보내기" → Ctrl+V) ----- */
 function closePasteGuide(){ $('pasteGuide').hidden = true; $('pasteArea').value = ''; }
