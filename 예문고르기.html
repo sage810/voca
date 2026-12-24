@@ -389,6 +389,7 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
 <script src="sentences.js"></script>
 <script src="toeic.js"></script>
 <script src="upstage-key.local.js"></script>
+<script src="claude-key.local.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#panel">후보 문장으로 건너뛰기</a>
@@ -462,12 +463,19 @@ kbd{font-family:var(--f-display);font-weight:700;font-size:11px;background:var(-
     <details class="fold" data-fold="ai" open>
       <summary>AI 추천</summary>
       <div class="fold-body">
-        <div class="keyrow"><input id="apiKey" type="password" placeholder="Upstage API 키" aria-label="Upstage API 키" autocomplete="off"><button class="mini" id="keyClear" title="키 지우기">지우기</button></div>
+        <div class="keyrow"><input id="apiKey" type="password" placeholder="Claude API 키" aria-label="Claude API 키" autocomplete="off"><button class="mini" id="keyClear" title="키 지우기">지우기</button></div>
         <div class="ai-row">
           <select id="model" aria-label="모델">
-            <option value="solar-pro4">Solar Pro 4</option>
-            <option value="solar-pro3">Solar Pro 3</option>
-            <option value="solar-mini">Solar Mini</option>
+            <optgroup label="Claude">
+              <option value="claude-opus-5-5">Opus 5.5</option>
+              <option value="claude-sonnet-5-5">Sonnet 5.5</option>
+              <option value="claude-haiku-5-5">Haiku 5.5</option>
+            </optgroup>
+            <optgroup label="Upstage">
+              <option value="solar-pro4">Solar Pro 4</option>
+              <option value="solar-pro3">Solar Pro 3</option>
+              <option value="solar-mini">Solar Mini</option>
+            </optgroup>
           </select>
           <button class="btn primary sm" id="btnAiAll">전체 추천</button>
         </div>
@@ -817,6 +825,7 @@ const PREF_MIN = 6, PREF_MAX = 20;  // 우선 보여줄 문장 길이(단어 수
 const AI_PER_SERIES = 8, AI_MAX = 40; // AI에게 보낼 후보 수
 const DEFAULT_NOTETYPE = "노랭이 단어+";
 const KEY_STORE = "anki-example-picker:upstage-key";
+const KEY_STORE_CLAUDE = "anki-example-picker:claude-key";
 const POS_CLASS = {"명사":"pos-noun","동사":"pos-verb","형용사":"pos-adj","부사":"pos-adv","전치사":"pos-prep","접속사":"pos-conj","숙어":"pos-idiom"};
 
 /* 시리즈별 색: design-tokens의 activity 팔레트 */
@@ -1039,9 +1048,48 @@ function highlight(i, re){
 }
 const labelOf = i => DB.sources[DB.rows[i][0]][1];
 
-/* ============ Upstage Solar API ============ */
+/* ============ AI: Claude 또는 Upstage Solar ============ */
 const SYSTEM_PROMPT = "너는 토익 단어 학습용 Anki 카드를 만드는 도우미다. 설명 없이 올바른 JSON 객체 하나만 출력한다. 문자열 값 안에는 큰따옴표(\")를 쓰지 말고, 인용이 필요하면 작은따옴표(')를 쓴다.";
 function apiKey(){ return $("apiKey").value.trim(); }
+const isClaude = () => $("model").value.startsWith("claude-");
+const keyName = () => isClaude() ? "Claude" : "Upstage";
+const keyStore = () => isClaude() ? KEY_STORE_CLAUDE : KEY_STORE;   // 키는 회사마다 따로 저장
+function loadKey(){
+  const fileKey = (isClaude() ? window.ANTHROPIC_API_KEY : window.UPSTAGE_API_KEY) || "";   // *.local.js (이 PC 전용, 없으면 빈 값)
+  let saved = "";
+  try { saved = localStorage.getItem(keyStore()) || ""; } catch(e){}
+  $("apiKey").value = saved || fileKey;
+  $("apiKey").placeholder = `${keyName()} API 키`;
+  $("apiKey").setAttribute("aria-label", `${keyName()} API 키`);
+}
+
+/* Claude: 브라우저에서 바로 부른다. SDK 는 처음 쓸 때 CDN 에서 받아 둔다 */
+let claudeSDK = null;
+async function requestClaude(prompt, schema){
+  if (!claudeSDK) claudeSDK = import("https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.19.0/+esm");
+  let sdk;
+  try { sdk = await claudeSDK; }
+  catch(e){ claudeSDK = null; throw new Error("Claude 연결 도구를 받지 못했어요. 인터넷 연결을 확인하세요."); }
+  const model = $("model").value;
+  const client = new sdk.default({apiKey: apiKey(), dangerouslyAllowBrowser: true});
+  const params = {model, max_tokens:16000, system:SYSTEM_PROMPT,
+    messages:[{role:"user", content:prompt}],
+    output_config:{effort:"low", ...(schema ? {format:{type:"json_schema", schema:schema.schema}} : {})}};
+  // Opus·Sonnet 이 안전 검사로 답을 거절하면 서버가 다른 모델로 이어서 답하게 함(Haiku 는 지원 안 함)
+  if (!model.startsWith("claude-haiku")) Object.assign(params, {betas:["server-side-fallback-2026-07-01"], fallbacks:"default"});
+  let msg;
+  try { msg = await client.beta.messages.create(params); }
+  catch(e){
+    if (e instanceof sdk.AuthenticationError) throw new Error("API 키가 올바르지 않아요. Claude 콘솔에서 키를 다시 확인하세요.");
+    if (e instanceof sdk.PermissionDeniedError) throw new Error("이 API 키로는 이 모델을 쓸 수 없어요. Claude 콘솔에서 권한을 확인하세요.");
+    if (e instanceof sdk.RateLimitError) throw new Error("요청이 너무 많아요. 잠시 후 다시 시도하세요.");
+    if (e instanceof sdk.APIConnectionError) throw new Error("Claude 서버에 연결하지 못했어요. 인터넷 연결을 확인하세요.");
+    if (e instanceof sdk.APIError) throw new Error(`API 오류 (${e.status}): ${e.message}`);
+    throw e;
+  }
+  if (msg.stop_reason === "refusal") throw new Error("Claude가 이 요청에는 답하지 않았어요. 모델을 바꿔 다시 시도해 보세요.");
+  return msg.content.filter(b => b.type === "text").map(b => b.text).join("");
+}
 
 /* 응답 형식(JSON 스키마): 지원하지 않는 모델이면 자동으로 빼고 다시 보냄 */
 const POS_LIST = ["명사","동사","형용사","부사","전치사","접속사","숙어"];
@@ -1083,6 +1131,7 @@ function parseAIJson(text){
 }
 
 async function requestAI(prompt, maxTokens, schema){
+  if (isClaude()) return requestClaude(prompt, schema);   // Claude 는 생각하는 데도 토큰을 써서 maxTokens 대신 넉넉히
   const model = $("model").value;
   const body = {model, max_tokens:maxTokens||1500, temperature:0.2,
     messages:[{role:"system", content:SYSTEM_PROMPT},{role:"user", content:prompt}]};
@@ -1290,7 +1339,7 @@ ${list.join("\n")}
 }
 
 async function runAll(){
-  if (!apiKey()){ toast("먼저 Upstage API 키를 입력하세요."); $("apiKey").focus(); return; }
+  if (!apiKey()){ toast(`먼저 ${keyName()} API 키를 입력하세요.`); $("apiKey").focus(); return; }
   const idx = file.words.map((_,k)=>k).filter(k => state[k].status !== "kept" && file.words[k].meaning);
   idx.forEach(ensure);
   const todo = idx.filter(k => pools[k].total && !(state[k].ai && !state[k].ai.error));
@@ -1441,7 +1490,7 @@ async function addWord(){
   if (pools.length !== file.words.length || $("btnAddWord").disabled) return;   // 아직 목록을 준비하는 중이거나 뜻을 찾는 중
   const dup = file.words.findIndex(w => w.word.toLowerCase() === word.toLowerCase());
   if (dup < 0 && !meaning){
-    if (!apiKey()){ toast("뜻을 직접 적거나, AI 추천에 Upstage API 키를 넣으면 뜻을 자동으로 채워요."); return; }
+    if (!apiKey()){ toast(`뜻을 직접 적거나, AI 추천에 ${keyName()} API 키를 넣으면 뜻을 자동으로 채워요.`); return; }
     const btn = $("btnAddWord"), f = file;
     btn.disabled = true; btn.textContent = "뜻 찾는 중…";
     try { meaning = await lookupMeaning(word); } catch(e){ toast(e.message); }
@@ -1619,7 +1668,7 @@ function meaningHtml(k){
   if (file.words[k].meaning) return esc(file.words[k].meaning);
   if (fillBusy) return `<span class="nomean"><span class="spin">◌</span> 뜻을 찾는 중…</span>`;
   return apiKey() ? `<span class="nomean">뜻이 없어요. <button class="mini" id="fillOne">뜻 찾기</button></span>`
-                  : `<span class="nomean">뜻이 없어요. Upstage API 키를 넣으면 AI가 뜻을 찾아요.</span>`;
+                  : `<span class="nomean">뜻이 없어요. ${keyName()} API 키를 넣으면 AI가 뜻을 찾아요.</span>`;
 }
 
 /* 단어 목록이 화면 아래까지 딱 맞게: 남은 높이만큼 스크롤 영역으로 */
@@ -1699,7 +1748,7 @@ function aiSection(k){
   } else if (!ai){
     body = apiKey()
       ? `<div class="note">단어장 뜻과 같은 의미로 쓰인 문장을 AI가 골라줘요.<br><button class="btn primary" id="aiOne">AI로 찾기</button></div>`
-      : `<div class="note">왼쪽에 Upstage API 키를 넣으면 단어장 뜻에 맞는 예문을 AI가 골라줘요. 지금은 품사 규칙으로만 정렬돼 있어요.</div>`;
+      : `<div class="note">왼쪽에 ${keyName()} API 키를 넣으면 단어장 뜻에 맞는 예문을 AI가 골라줘요. 지금은 품사 규칙으로만 정렬돼 있어요.</div>`;
   } else if (ai.error){
     body = `<div class="note">${esc(ai.error)}<br><button class="btn" id="aiOne">다시 시도</button></div>`;
   } else {
@@ -1729,7 +1778,7 @@ function genSection(k){
   } else if (!gen){
     body = apiKey()
       ? `<div class="note">AI가 작품 줄거리에 맞춰 이 단어가 쓰인 문장을 새로 지어줘요. 실제 대본 문장은 아니에요.<br><button class="btn primary" id="genOne">예문 생성</button></div>`
-      : `<div class="note">왼쪽에 Upstage API 키를 넣으면 작품 줄거리에 맞춰 이 단어가 쓰인 문장을 AI가 새로 지어줘요.</div>`;
+      : `<div class="note">왼쪽에 ${keyName()} API 키를 넣으면 작품 줄거리에 맞춰 이 단어가 쓰인 문장을 AI가 새로 지어줘요.</div>`;
   } else if (gen.error){
     body = `<div class="note">${esc(gen.error)}<br><button class="btn" id="genOne">다시 시도</button></div>`;
   } else {
@@ -1897,13 +1946,13 @@ function renderPanel(){
   panel.querySelectorAll(".cand[data-i]").forEach(b => b.onclick = () => pick(+b.dataset.i));
   panel.querySelectorAll(".cand[data-t]").forEach(b => b.onclick = () => { const k = cur; remember(k); pickToeic(k, +b.dataset.t); afterChoice(); sendOne(k); });
   panel.querySelectorAll(".cand[data-g]").forEach(b => b.onclick = () => { const k = cur; remember(k); pickGen(k, +b.dataset.g); afterChoice(); sendOne(k); });
-  if ($("genOne")) $("genOne").onclick = () => { if (!apiKey()){ toast("먼저 Upstage API 키를 입력하세요."); return; } runGen(cur); };
+  if ($("genOne")) $("genOne").onclick = () => { if (!apiKey()){ toast(`먼저 ${keyName()} API 키를 입력하세요.`); return; } runGen(cur); };
   panel.querySelectorAll(".more").forEach(b => b.onclick = () => { p.offset[b.dataset.ser] = (p.offset[b.dataset.ser] || 0) + PER_SERIES; renderPanel(); });
   if ($("skip")) $("skip").onclick = skipNow;
   if ($("aiSkip")) $("aiSkip").onclick = skipNow;
   if ($("removeWord")) $("removeWord").onclick = removeWord;
   if ($("reset")) $("reset").onclick = () => { state[cur] = {status: backStatus(cur), ai: s.ai, gen: s.gen}; save(); renderList(); renderPanel(); };
-  if ($("aiOne")) $("aiOne").onclick = () => { if (!apiKey()){ toast("먼저 Upstage API 키를 입력하세요."); return; } runAI(cur); };
+  if ($("aiOne")) $("aiOne").onclick = () => { if (!apiKey()){ toast(`먼저 ${keyName()} API 키를 입력하세요.`); return; } runAI(cur); };
   if ($("aiMore")) $("aiMore").onclick = () => { p.aiMore = true; renderPanel(); const c = panel.querySelectorAll(".aibox:not(.tbox) .cand")[AI_SHOW]; if (c) c.focus({preventScroll:true}); };
   if ($("trBox")) $("trBox").oninput = e => { state[cur].translation = e.target.value; save(); };
   if ($("reTr")) $("reTr").onclick = () => translateOne(cur);
@@ -2209,18 +2258,26 @@ function showGuide(info){
 
 /* ============ 이벤트 ============ */
 initDB();
-$("apiKey").value = window.UPSTAGE_API_KEY || "";   // upstage-key.local.js (이 PC 전용, 없으면 빈 값)
-try { $("apiKey").value = localStorage.getItem(KEY_STORE) || $("apiKey").value; $("model").value = localStorage.getItem(KEY_STORE+":model") || $("model").value; } catch(e){}
-$("apiKey").oninput = e => {
-  try{ localStorage.setItem(KEY_STORE, e.target.value.trim()); }catch(_){}
+// 모델 저장 이름을 ":aimodel" 로 바꿔서, 전에 Solar 를 골라 뒀어도 처음 한 번은 Claude(맨 위 모델)로 시작
+try { $("model").value = localStorage.getItem(KEY_STORE+":aimodel") || $("model").value; } catch(e){}
+loadKey();
+const keyChanged = () => {
   keyTypedAt = Date.now();                      // 키를 입력하는 중에는 요청하지 않고, 멈추면 시작
   if (file) renderPanel();
   clearTimeout(window._keyT); window._keyT = setTimeout(() => { if (file){ fillMeanings(); autoAI(cur); } }, 1000);
 };
+$("apiKey").oninput = e => {
+  try{ localStorage.setItem(keyStore(), e.target.value.trim()); }catch(_){}
+  keyChanged();
+};
 try { const v = localStorage.getItem(KEY_STORE + ":auto"); if (v !== null) $("aiAuto").checked = v === "1"; } catch(e){}
 $("aiAuto").onchange = e => { try{ localStorage.setItem(KEY_STORE + ":auto", e.target.checked ? "1" : "0"); }catch(_){} if (file){ renderPanel(); } };
-$("model").onchange = e => { try{ localStorage.setItem(KEY_STORE+":model", e.target.value); }catch(_){} };
-$("keyClear").onclick = () => { $("apiKey").value = ""; try{ localStorage.removeItem(KEY_STORE); }catch(_){} toast("API 키를 이 브라우저에서 지웠어요."); if (file) renderPanel(); };
+$("model").onchange = e => {
+  const wasClaude = $("apiKey").placeholder.startsWith("Claude");
+  try{ localStorage.setItem(KEY_STORE+":aimodel", e.target.value); }catch(_){}
+  if (wasClaude !== isClaude()){ loadKey(); keyChanged(); }   // 회사가 바뀌면 그 회사 키로 바꿔 끼움
+};
+$("keyClear").onclick = () => { $("apiKey").value = ""; try{ localStorage.removeItem(keyStore()); }catch(_){} toast(`${keyName()} API 키를 이 브라우저에서 지웠어요.`); if (file) renderPanel(); };
 $("btnAiAll").onclick = runAll;
 $("btnToeicAll").onclick = () => { if (file) fillAllToeic(); else toast("먼저 단어장 파일을 올려주세요."); };
 toeicStatus();

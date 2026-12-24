@@ -15,7 +15,7 @@ voca/
 │  ├─ picker/                    예문 고르기(PC·태블릿) 화면 원본 + test/
 │  ├─ pics/                      단어 카드 뒷면 뜻 그림(레이·나나): 캐릭터 데이터 · 그리는 코드(앱 안 Claude 로 바로 그리기 포함) · 장면 확인 도구 + test/
 │  └─ dist/picker.js             picker/ 빌드 결과(아티팩트에 picker.js 로 같이 게시)
-├─ 예문고르기.html                로컬 대안판 예문 고르기(Upstage AI)
+├─ 예문고르기.html                로컬 대안판 예문 고르기(Claude API 또는 Upstage AI)
 ├─ build_db.py · build_toeic.py · collect_transcripts.py
 ├─ feedback-dev.mjs · tools/feedback-mode/
 ├─ PRODUCT.md · DESIGN.md · CLAUDE.md · PROJECT_MAP.md
@@ -50,7 +50,7 @@ voca/
 | `단어복습장_소스/pics/scenes/` | 예시 장면 `return.scene.svg`. 그린 장면의 원본은 db 이고 이 폴더에는 예시만 둔다 |
 | `단어복습장_소스/pics/test/` | 단위 시험(`chars` · `pics_core` · `pics_store` · `check_scene` · `pics_draw`)과 브라우저 확인 `app_pics.e2e.mjs`(카드 뒷면) · `picker_pics.e2e.mjs`(예문 고르기 그림 보기)(공용 `e2e_util.mjs`, 사진 폴더를 인자로 주면 휴대폰·PC 사진을 남긴다). `fixtures/` 는 예시 장면과 지어낸 짧은 대본 DB(실제 `sentences.js`·`toeic.js` 는 쓰지 않는다) |
 | `.claude/skills/word-pictures/SKILL.md` | 뜻 그림을 그리는 Claude 세션 절차 — `picq` 요청을 읽고 유형(움직임·쪼개기·비유·비교)을 골라 그린 뒤 `pics` 에 쓰고 요청을 지운다. 정지 그림은 ElevenLabs(크레딧은 묶음마다 사용자 승인) |
-| `예문고르기.html` | 단어복습장 안 예문 고르기와 같은 일을 하는 로컬 파일판. AI 가 Claude 대신 Upstage |
+| `예문고르기.html` | 단어복습장 안 예문 고르기와 같은 일을 하는 로컬 파일판. AI 는 내 API 키로 Claude(기본 Opus 5.5) 또는 Upstage Solar. 키는 `claude-key.local.js`·`upstage-key.local.js`(git 제외) |
 | `build_db.py` | `transcript/` → `sentences.js`(문장 DB). `build_toeic.py` 는 노랭이 예문 txt → `toeic.js` 로 같은 일 |
 | `collect_transcripts.py` | 드라마 대본·자막을 받아 `transcript/` 에 저장 |
 | `feedback-dev.mjs` · `tools/feedback-mode/` | HTML 에 피드백 오버레이를 끼워 보여 주는 로컬 서버(127.0.0.1:5199) → `.claude/feedback.md` 에 쌓임 |

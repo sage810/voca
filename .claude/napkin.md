@@ -26,7 +26,7 @@
    Do instead: npx 캐시의 playwright(`~/AppData/Local/npm-cache/_npx/*/node_modules/playwright`)를 절대 경로로 require 하고 `chromium.launch({channel: 'msedge'})` 로 스크립트를 돌린다(캐시된 chromium 판이 안 맞아 Edge 를 씀).
    [2026-12-22] 캐시가 비었으면 scratchpad 에 `npm i playwright-core@1.49.1` → `channel: 'chrome'`(Edge 159 는 바로 닫힘). Bash 샌드박스 안에서는 브라우저가 안 떠서 `dangerouslyDisableSandbox` 로 돌린다. 예문 고르기 후보는 `#pk-wordPane` 이 아니라 오른쪽 상자에 있고, "대본 문장" 상자는 접혀 있어 눌러 펼쳐야 `.cand` 가 보인다.
 9. **[2026-12-19] 이 PC 에는 Playwright 가 없어 위 5·8번 방식으로는 브라우저 확인을 못 함**
-   Do instead: 의존성 없는 `단어복습장_소스/pics/cdp.mjs`(헤드리스 Edge — `serve`·`openPage({initScripts})`: 클릭·키·스크린샷·콘솔 오류)로 확인한다. 가짜 `window.claude` 를 `initScripts` 로 넣는 예: `pics/test/app_pics.e2e.mjs`·`picker_pics.e2e.mjs`(사진 폴더를 인자로 주면 휴대폰·PC 사진을 남김).
+   Do instead: 의존성 없는 `단어복습장_소스/pics/cdp.mjs`(헤드리스 Edge — `await serve`(Promise 를 돌려줌)·`openPage({initScripts})`: 클릭·키·스크린샷·`page.errors`(배열) 콘솔 오류)로 확인한다. `예문고르기.html` 왼쪽 칸은 파일을 올리기 전엔 `#work` 가 hidden 이라 크기가 0 — `$('start').hidden=true; $('work').hidden=false` 로 펼쳐 찍는다. 가짜 `window.claude` 를 `initScripts` 로 넣는 예: `pics/test/app_pics.e2e.mjs`·`picker_pics.e2e.mjs`(사진 폴더를 인자로 주면 휴대폰·PC 사진을 남김).
 10. **[2026-12-19] 움직이는 그림(SVG `<img>` 속 CSS 애니메이션)을 헤드리스 가상 시간으로 찍으면 멈춘 채로 나옴 — 가상 시간은 SVG 이미지 안 애니메이션에 적용되지 않음**
    Do instead: 실제 시간으로 기다렸다가 찍는다(`단어복습장_소스/pics/check_scene.mjs` — 그림이 뜬 때부터 0.7·1.4·2.1·3.5초에 사진).
 
